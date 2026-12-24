@@ -1058,3 +1058,22 @@ window.renderInternalResultView = function (students, allSubs) {
     win.document.close();
   };
 })();
+(function hookInternalTabClicks() {
+  document.addEventListener("click", function (e) {
+    const btn = e.target.closest("button, [role='tab'], a");
+    if (!btn) return;
+    const txt = (btn.textContent || "").toLowerCase();
+    const id = (btn.id || "").toLowerCase();
+    if (
+      id.includes("internal") ||
+      txt.includes("આંતરિક") ||
+      txt.includes("internal")
+    ) {
+      setTimeout(function () {
+        if (typeof window.renderInternalBothModes === "function") {
+          window.renderInternalBothModes();
+        }
+      }, 120);
+    }
+  });
+})();
