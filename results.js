@@ -1,4 +1,4 @@
-// results.js — Kavyam Educational World (Phase 4: Std 9-10 Result Engine, Achievement, Grace, Rank & Print)
+// results.js — Kavyam Educational World (Dedicated Result Tab + Std 9-10 Result Engine, Achievement, Grace, Rank & Print)
 
 let resExam = "";
 let resSelectedStudentId = "";
@@ -10,34 +10,36 @@ function ensureResultStore() {
   return appData.results;
 }
 
-// Hook into Marksheet tab to add "🏆 પરિણામ (Result)" as 3rd sub-tab without editing marks.js
-(function attachResultTab() {
+// Clean Marksheet renderer (વર્ગ માર્કશીટ & અન્ય માર્કશીટ now have separate main tabs)
+(function attachCleanMarksheetLoader() {
   window.loadMarksheetView = function () {
     ensureMarksStore();
     ensureResultStore();
     const root = document.getElementById("view-marksheet");
     if (!root) return;
 
-    root.innerHTML = `
-      <div class="max-w-2xl grid grid-cols-3 bg-slate-200/80 p-1 rounded-2xl gap-1 no-print">
-        <button onclick="switchMarksMainMode('class')" class="py-2.5 px-2 rounded-xl text-xs font-extrabold transition min-h-[42px] ${mkMainMode === "class" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"}">
-          📋 વર્ગ ગુણપત્રક
-        </button>
-        <button onclick="switchMarksMainMode('subject')" class="py-2.5 px-2 rounded-xl text-xs font-extrabold transition min-h-[42px] ${mkMainMode === "subject" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"}">
-          📑 મારું ગુણપત્રક
-        </button>
-        <button onclick="switchMarksMainMode('result')" class="py-2.5 px-2 rounded-xl text-xs font-extrabold transition min-h-[42px] ${mkMainMode === "result" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"}">
-          🏆 પરિણામ
-        </button>
-      </div>
-      <div id="marksModuleBody" class="space-y-4"></div>
-    `;
+    root.innerHTML = `<div id="marksModuleBody" class="space-y-4"></div>`;
 
     if (mkMainMode === "class") renderClassMarksUI();
-    else if (mkMainMode === "subject") renderSubjectBookUI();
-    else renderResultModuleUI();
+    else renderSubjectBookUI();
   };
 })();
+
+// Entry point for dedicated 🏆 રીઝલ્ટ tab (called automatically by resources.js)
+function loadResultsView() {
+  ensureMarksStore();
+  ensureResultStore();
+  window.renderResultModuleUI();
+}
+
+function getResultContainerEl() {
+  const host = document.getElementById("resultTabHost");
+  if (host) {
+    host.className = "space-y-4";
+    return host;
+  }
+  return document.getElementById("marksModuleBody");
+}
 
 function resGrade(v, c2Min = 40) {
   if (v > 90) return "A1";
@@ -224,7 +226,8 @@ function assignRanks(results) {
 // RENDER RESULT MODULE UI
 // =========================================================
 function renderResultModuleUI() {
-  const body = document.getElementById("marksModuleBody");
+  const body = getResultContainerEl();
+  if (!body) return;
   const students = getActiveStudents();
   const std = String(appData.teacher.std || "10");
   const nine = std === "9";
@@ -257,7 +260,7 @@ function renderResultModuleUI() {
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full sm:w-auto flex-1">
           ${exams.map(ex => `
             <button onclick="resExam='${ex}';resSelectedStudentId='';renderResultModuleUI()"
-              class="py-2 px-2.5 rounded-xl text-xs font-extrabold transition min-h-[40px] ${resExam === ex ? "bg-indigo-600 text-white shadow-xs" : "bg-slate-100 text-slate-700"}">
+              class="py-2 px-2.5 rounded-xl text-xs font-extrabold transition min-h-[40px] ${resExam === ex ? "bg-indigo-600 text-white shadow-xs" : "bg-slate-800 text-slate-200"}">
               ${examLabels[ex]}
             </button>`).join("")}
         </div>
@@ -295,6 +298,7 @@ function renderResultModuleUI() {
 
 function renderInternalResultView(students, allSubs) {
   const ws = document.getElementById("resWorkspace");
+  if (!ws) return;
   ws.innerHTML = `
     <div id="resultPrintArea" class="grid grid-cols-1 md:grid-cols-2 gap-3">
       ${students.map(s => {
@@ -367,7 +371,7 @@ function renderClassResultTable(computed) {
                   <td class="py-2 px-2 font-extrabold border border-slate-200">${r.promotion || "–"}</td>` : ""}
                 <td class="py-2 px-2 font-extrabold border border-slate-200 ${stCls}">${r.status}</td>
                 <td class="py-2 px-2 border border-slate-200 no-print">
-                  <button onclick="resSelectedStudentId='${r.student.id}';renderResultModuleUI()" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-extrabold text-[11px]">
+                  <button onclick="resSelectedStudentId='${r.student.id}';renderResultModuleUI()" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-extrabold text-[11px]">
                     🔍 કાર્ડ / સુધારો
                   </button>
                 </td>
@@ -394,10 +398,10 @@ function renderSingleStudentResult(student, r, allSubs) {
 
   ws.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 no-print">
-      <button onclick="resSelectedStudentId='';renderResultModuleUI()" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">
+      <button onclick="resSelectedStudentId='';renderResultModuleUI()" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">
         ← આખા વર્ગનું પરિણામ
       </button>
-      <button onclick="printResultRegister()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
+      <button onclick="printResultRegister()" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">
         🖨️ આ વિદ્યાર્થીનું પરિણામ કાર્ડ Print
       </button>
     </div>
@@ -544,8 +548,8 @@ function renderStd9CorrectionPanel(student, r) {
         </table>
       </div>
       <div class="flex flex-wrap gap-2 mt-3">
-        <button onclick="saveStd9Corrections('${student.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-extrabold">💾 સુધારો Drive માં સેવ કરો</button>
-        <button onclick="resetStd9Corrections('${student.id}')" class="px-4 py-2 rounded-xl bg-rose-100 text-rose-700 font-extrabold">↺ મૂળ ગુણ પાછા લાવો</button>
+        <button onclick="saveStd9Corrections('${student.id}')" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-extrabold">💾 સુધારો Drive માં સેવ કરો</button>
+        <button onclick="resetStd9Corrections('${student.id}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-extrabold">↺ મૂળ ગુણ પાછા લાવો</button>
       </div>
     </details>
   `;
@@ -590,12 +594,13 @@ function printResultRegister() {
     </head><body>${area.outerHTML}<script>setTimeout(()=>{window.print()},600)<\/script></body></html>`);
   win.document.close();
 }
+
 // =========================================================
 // UPGRADED INTERNAL MARKSHEET (MASTER LANDSCAPE + SUBJECT PORTRAIT)
 // =========================================================
 let intViewMode = "master"; // "master" | "subject"
 let intSelectedSubKey = "Guj";
-let intAutoHwAct = true; // Default 5 + 5 for H.W. & Activity when exam marks exist
+let intAutoHwAct = true;
 
 const INT_MASTER_COLS = [
   { key: "Guj", label: "Guj", full: "Gujarati", aliases: ["guj", "gujarati", "ગુજરાતી"] },
@@ -672,8 +677,8 @@ function calcSubjectInternalRow(student, sub) {
   else if (rawS !== "" && rawS != null) s5 = rawS === "AB" ? 0 : (Number(rawS) * 5) / (maxS || 80);
 
   const hasAnyExam = f5 !== null || s5 !== null;
-  let hw = (i3 !== "" && i3 != null) ? (i3 === "AB" ? 0 : Number(i3)) : (hasAnyExam && intAutoHwAct ? 5 : null);
-  let act = (i4 !== "" && i4 != null) ? (i4 === "AB" ? 0 : Number(i4)) : (hasAnyExam && intAutoHwAct ? 5 : null);
+  let hw = (i3 !== "" && i3 != null) ? (i3 === "AB" ? 0 : Number(i3)) : (hasAnyExam && window.intAutoHwAct ? 5 : null);
+  let act = (i4 !== "" && i4 != null) ? (i4 === "AB" ? 0 : Number(i4)) : (hasAnyExam && window.intAutoHwAct ? 5 : null);
 
   let total = "";
   if (savedTot !== "" && savedTot != null) {
@@ -815,16 +820,6 @@ function printInternalHTML(htmlContent, orientation = "landscape", title = "Inte
   win.document.close();
 }
 
-function printCurrentInternalView() {
-  const students = getActiveStudents();
-  const allSubs = getClassSubjects();
-  if (intViewMode === "master") {
-    printInternalHTML(buildMasterInternalHTML(students, allSubs), "landscape", "Master Internal Marksheet");
-  } else {
-    printInternalHTML(buildSubjectInternalSheetHTML(students, allSubs, intSelectedSubKey), "portrait", `Internal Marksheet - ${intSelectedSubKey}`);
-  }
-}
-
 function printAllSubjectsInternal() {
   const students = getActiveStudents();
   const allSubs = getClassSubjects();
@@ -833,79 +828,14 @@ function printAllSubjectsInternal() {
   printInternalHTML(html, "portrait", "All Subjects Internal Marksheets");
 }
 
-// Override default Internal Result view & print button for Internal tab
-window.renderInternalResultView = function (students, allSubs) {
-  const ws = document.getElementById("resWorkspace");
-  if (!ws) return;
-
-  const activeDefs = INT_MASTER_COLS.filter(c => students.some(s => getStudentSubByKey(s, allSubs, c.key)));
-  if (!activeDefs.some(c => c.key === intSelectedSubKey) && activeDefs.length) {
-    intSelectedSubKey = activeDefs[0].key;
-  }
-
-  ws.innerHTML = `
-    <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3 no-print">
-      <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl gap-1 max-w-lg">
-        <button type="button" onclick="intViewMode='master';renderResultModuleUI()"
-          class="py-2 px-2 rounded-lg text-xs font-extrabold ${intViewMode === "master" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600"}">
-          📊 આખા વર્ગની (Landscape)
-        </button>
-        <button type="button" onclick="intViewMode='subject';renderResultModuleUI()"
-          class="py-2 px-2 rounded-lg text-xs font-extrabold ${intViewMode === "subject" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600"}">
-          📄 વિષય મુજબ (Portrait)
-        </button>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        ${intViewMode === "subject" ? `
-          <select onchange="intSelectedSubKey=this.value;renderResultModuleUI()"
-            class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold min-h-[40px]">
-            ${activeDefs.map(c => `<option value="${c.key}" ${c.key === intSelectedSubKey ? "selected" : ""}>${c.full}</option>`).join("")}
-          </select>` : `<span></span>`}
-
-        <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
-          <input type="checkbox" ${intAutoHwAct ? "checked" : ""} onchange="intAutoHwAct=this.checked;renderResultModuleUI()" class="w-4 h-4 accent-indigo-600">
-          <span>H.W. (5) + ACT. (5) ઓટો ભરો</span>
-        </label>
-
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="printCurrentInternalView()"
-            class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold min-h-[40px]">
-            🖨️ ${intViewMode === "master" ? "Master PDF / Print" : "આ વિષયની PDF / Print"}
-          </button>
-          ${intViewMode === "subject" ? `
-            <button type="button" onclick="printAllSubjectsInternal()"
-              class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold min-h-[40px]">
-              🖨️ બધા વિષયોની PDF
-            </button>` : ""}
-        </div>
-      </div>
-    </div>
-
-    ${intViewMode === "master"
-      ? buildMasterInternalHTML(students, allSubs)
-      : buildSubjectInternalSheetHTML(students, allSubs, intSelectedSubKey)}
-  `;
-};
-
-(function hookInternalPrintBtn() {
-  const origPrint = window.printResultRegister;
-  window.printResultRegister = function () {
-    if (typeof resExam !== "undefined" && resExam === "Internal") {
-      printCurrentInternalView();
-      return;
-    }
-    if (typeof origPrint === "function") origPrint();
-  };
-})();
 // =========================================================
 // FINAL FIX: INTERNAL MARKSHEET (MASTER LANDSCAPE + SUBJECT PORTRAIT)
-// & RESULT SHEET LANDSCAPE PRINT WITH ALL SUBJECT MARKS
+// & RESULT SHEET LANDSCAPE PRINT
 // =========================================================
 (function kavyamFinalResultAndInternalFix() {
-  if (typeof window.intViewMode === "undefined") window.intViewMode = "master";
-  if (typeof window.intSelectedSubKey === "undefined") window.intSelectedSubKey = "Guj";
-  if (typeof window.intAutoHwAct === "undefined") window.intAutoHwAct = true;
+  window.intViewMode = intViewMode;
+  window.intSelectedSubKey = intSelectedSubKey;
+  window.intAutoHwAct = intAutoHwAct;
 
   function safeStudents() {
     return typeof getActiveStudents === "function" ? getActiveStudents() : (appData?.students || []);
@@ -918,9 +848,8 @@ window.renderInternalResultView = function (students, allSubs) {
   function getInternalWorkspaceEl() {
     return (
       document.getElementById("resWorkspace") ||
-      document.getElementById("internalWorkspace") ||
-      document.getElementById("view-result") ||
-      document.getElementById("view-marksheet")
+      document.getElementById("resultTabHost") ||
+      document.getElementById("view-result")
     );
   }
 
@@ -941,25 +870,18 @@ window.renderInternalResultView = function (students, allSubs) {
       window.intSelectedSubKey = dropdownDefs[0].key;
     }
 
-    const masterHtml =
-      typeof buildMasterInternalHTML === "function"
-        ? buildMasterInternalHTML(students, allSubs)
-        : `<div class="bg-white rounded-2xl p-4 border text-sm font-bold text-rose-700">buildMasterInternalHTML મળ્યું નથી.</div>`;
-
-    const subjectHtml =
-      typeof buildSubjectInternalSheetHTML === "function"
-        ? buildSubjectInternalSheetHTML(students, allSubs, window.intSelectedSubKey)
-        : `<div class="bg-white rounded-2xl p-4 border text-sm font-bold text-rose-700">buildSubjectInternalSheetHTML મળ્યું નથી.</div>`;
+    const masterHtml = buildMasterInternalHTML(students, allSubs);
+    const subjectHtml = buildSubjectInternalSheetHTML(students, allSubs, window.intSelectedSubKey);
 
     ws.innerHTML = `
       <div class="no-print bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3 mb-3">
-        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl gap-1 max-w-lg">
+        <div class="grid grid-cols-2 bg-slate-800 p-1 rounded-xl gap-1 max-w-lg">
           <button type="button" onclick="window.intViewMode='master';window.renderInternalBothModes()"
-            class="py-2 px-2 rounded-lg text-xs font-extrabold ${window.intViewMode === "master" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600"}">
+            class="py-2 px-2 rounded-lg text-xs font-extrabold ${window.intViewMode === "master" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-300"}">
             📊 આખા વર્ગની (A4 Landscape)
           </button>
           <button type="button" onclick="window.intViewMode='subject';window.renderInternalBothModes()"
-            class="py-2 px-2 rounded-lg text-xs font-extrabold ${window.intViewMode === "subject" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600"}">
+            class="py-2 px-2 rounded-lg text-xs font-extrabold ${window.intViewMode === "subject" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-300"}">
             📄 વિષય મુજબ (A4 Portrait)
           </button>
         </div>
@@ -984,8 +906,8 @@ window.renderInternalResultView = function (students, allSubs) {
               🖨️ ${window.intViewMode === "master" ? "Master PDF / Print" : "આ વિષયની PDF / Print"}
             </button>
             ${window.intViewMode === "subject" ? `
-              <button type="button" onclick="if(typeof printAllSubjectsInternal==='function')printAllSubjectsInternal()"
-                class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold min-h-[40px]">
+              <button type="button" onclick="printAllSubjectsInternal()"
+                class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold min-h-[40px]">
                 🖨️ બધા વિષયોની PDF
               </button>` : ""}
           </div>
@@ -1005,40 +927,30 @@ window.renderInternalResultView = function (students, allSubs) {
     const students = safeStudents();
     const allSubs = safeSubs();
     if (window.intViewMode === "subject") {
-      if (typeof printInternalHTML === "function" && typeof buildSubjectInternalSheetHTML === "function") {
-        printInternalHTML(
-          buildSubjectInternalSheetHTML(students, allSubs, window.intSelectedSubKey),
-          "portrait",
-          `Internal Marksheet - ${window.intSelectedSubKey}`
-        );
-        return;
-      }
+      printInternalHTML(
+        buildSubjectInternalSheetHTML(students, allSubs, window.intSelectedSubKey),
+        "portrait",
+        `Internal Marksheet - ${window.intSelectedSubKey}`
+      );
     } else {
-      if (typeof printInternalHTML === "function" && typeof buildMasterInternalHTML === "function") {
-        printInternalHTML(buildMasterInternalHTML(students, allSubs), "landscape", "Master Internal Marksheet");
-        return;
-      }
+      printInternalHTML(buildMasterInternalHTML(students, allSubs), "landscape", "Master Internal Marksheet");
     }
-    if (typeof printCurrentInternalView === "function") printCurrentInternalView();
   };
 
-  // Hook Result UI render
   const origRenderResultUI = window.renderResultModuleUI;
-  if (typeof origRenderResultUI === "function") {
-    window.renderResultModuleUI = function (...args) {
-      const ret = origRenderResultUI.apply(this, args);
-      if (typeof resExam !== "undefined" && resExam === "Internal") {
-        renderInternalBothModes();
-      }
-      return ret;
-    };
-  }
+  window.renderResultModuleUI = function (...args) {
+    const ret = origRenderResultUI.apply(this, args);
+    if (typeof resExam !== "undefined" && resExam === "Internal") {
+      renderInternalBothModes();
+    }
+    return ret;
+  };
 
   window.printResultRegister = function () {
     if (typeof resExam !== "undefined" && resExam === "Internal") {
       return window.kavyamPrintInternalNow();
     }
-    const area = document.getElementById("resWorkspace") || document.getElementById("view-result");
+    const area = document.getElementById("resWorkspace") || document.getElementById("resultTabHost");
     if (!area) return;
 
     const win = window.open("", "_blank");
@@ -1058,6 +970,7 @@ window.renderInternalResultView = function (students, allSubs) {
     win.document.close();
   };
 })();
+
 // =========================================================
 // REPEAT TITLE + HEADER ON EVERY LANDSCAPE PRINT PAGE
 // =========================================================
