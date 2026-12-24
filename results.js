@@ -390,38 +390,44 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
           </table>
         </div>
 
-        <div class="lg:col-span-6 grid grid-cols-3 gap-1.5">
-          <table class="w-full border-collapse border border-slate-800 font-bold">
-            <tbody>
-              <tr><td class="border border-slate-700 px-1.5 py-1">NO OF STUDENTS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${totalInClass}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">APPEAR IN EXAM</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${appeared}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">PASS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-emerald-700">${passed}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">FAIL</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-rose-700">${failed}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">ABSENT</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${absent}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1 bg-indigo-50">PERCENTAGE</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold bg-indigo-50">${passPct}</td></tr>
-            </tbody>
-          </table>
+        <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-2">
+  <div class="overflow-x-auto">
+    <table class="w-full border-collapse border border-slate-800 font-bold whitespace-nowrap">
+      <tbody>
+        <tr><td class="border border-slate-700 px-1.5 py-1">NO OF STUDENTS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${totalInClass}</td></tr>
+        <tr><td class="border border-slate-700 px-1.5 py-1">APPEAR IN EXAM</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${appeared}</td></tr>
+        <tr><td class="border border-slate-700 px-1.5 py-1">PASS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-emerald-700">${passed}</td></tr>
+        <tr><td class="border border-slate-700 px-1.5 py-1">FAIL</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-rose-700">${failed}</td></tr>
+        <tr><td class="border border-slate-700 px-1.5 py-1">ABSENT</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${absent}</td></tr>
+        <tr><td class="border border-slate-700 px-1.5 py-1 bg-indigo-50">PERCENTAGE</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold bg-indigo-50">${passPct}</td></tr>
+      </tbody>
+    </table>
+  </div>
 
-          <table class="w-full border-collapse border border-slate-800 font-bold">
-            <thead><tr class="bg-slate-100"><th class="border border-slate-700 px-1.5 py-1 text-left">GRADE</th><th class="border border-slate-700 px-1 py-1">Count</th></tr></thead>
-            <tbody>
-              ${gradesOrder.map(g => `<tr><td class="border border-slate-700 px-1.5 py-0.5 text-left">${g}</td><td class="border border-slate-700 px-1 py-0.5 text-center">${gradeCounts[g]}</td></tr>`).join("")}
-              <tr class="bg-slate-100 font-extrabold"><td class="border border-slate-700 px-1.5 py-0.5">Total</td><td class="border border-slate-700 px-1 py-0.5 text-center">${appeared}</td></tr>
-            </tbody>
-          </table>
+  <div class="overflow-x-auto">
+    <table class="w-full border-collapse border border-slate-800 font-bold whitespace-nowrap">
+      <thead><tr class="bg-slate-100"><th class="border border-slate-700 px-1.5 py-1 text-left">GRADE</th><th class="border border-slate-700 px-1 py-1">Count</th></tr></thead>
+      <tbody>
+        ${gradesOrder.map(g => `<tr><td class="border border-slate-700 px-1.5 py-0.5 text-left">${g}</td><td class="border border-slate-700 px-1 py-0.5 text-center">${gradeCounts[g]}</td></tr>`).join("")}
+        <tr class="bg-slate-100 font-extrabold"><td class="border border-slate-700 px-1.5 py-0.5">Total</td><td class="border border-slate-700 px-1 py-0.5 text-center">${appeared}</td></tr>
+      </tbody>
+    </table>
+  </div>
 
-          <table class="w-full border-collapse border border-slate-800 font-bold">
-            <thead><tr class="bg-rose-50"><th class="border border-slate-700 px-1.5 py-1 text-left">Fail Subjects</th><th class="border border-slate-700 px-1 py-1">Students</th></tr></thead>
-            <tbody>
-              <tr><td class="border border-slate-700 px-1.5 py-1">1 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f1}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">2 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f2}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">3 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f3}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">More than 3</td><td class="border border-slate-700 px-1 py-1 text-center">${fMore}</td></tr>
-              <tr class="bg-rose-50 font-extrabold"><td class="border border-slate-700 px-1.5 py-1">Total Fail</td><td class="border border-slate-700 px-1 py-1 text-center">${fTotal}</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+  <div class="overflow-x-auto">
+    <table class="w-full border-collapse border border-slate-800 font-bold whitespace-nowrap">
+      <thead><tr class="bg-rose-50"><th class="border border-slate-700 px-1.5 py-1 text-left">Fail Subjects</th><th class="border border-slate-700 px-1 py-1">Students</th></tr></thead>
+      <tbody>
+        <tr><td class="border border-slate-700 px-1.5 py-1">1 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f1}</td></tr>
+        <tr><td class="border border-slate-700 px-1.5 py-1">2 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f2}</td></tr>
+        <tr><td class="border border-slate-700 px-1.5 py-1">3 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f3}</td></tr>
+        <tr><td class="border border-slate-700 px-1.5 py-1">More than 3</td><td class="border border-slate-700 px-1 py-1 text-center">${fMore}</td></tr>
+        <tr class="bg-rose-50 font-extrabold"><td class="border border-slate-700 px-1.5 py-1">Total Fail</td><td class="border border-slate-700 px-1 py-1 text-center">${fTotal}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
 
       <!-- Top 5 Ranks + Subject Grade Matrix -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
