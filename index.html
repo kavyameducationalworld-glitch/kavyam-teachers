@@ -2,7 +2,7 @@
 <html lang="gu">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>કાવ્યમ એજ્યુકેશનલ વર્લ્ડ — શિક્ષક પોર્ટલ</title>
 
   <!-- Tailwind CSS -->
@@ -50,569 +50,593 @@
     }
   </style>
 </head>
-<body class="bg-slate-200 text-slate-800 antialiased selection:bg-indigo-100">
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100">
 
   <!-- ========================================================= -->
-  <!-- DECORATIVE GOOGLE LOGIN SCREEN                            -->
+  <!-- RESPONSIVE DECORATIVE GOOGLE LOGIN SCREEN                 -->
   <!-- ========================================================= -->
-  <div id="loginScreen" class="max-w-md mx-auto min-h-screen bg-gradient-to-b from-indigo-950 via-indigo-900 to-slate-950 text-white flex flex-col justify-between p-6 shadow-2xl">
-    <div class="pt-6 text-center space-y-4">
-      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-indigo-950 font-extrabold text-3xl flex items-center justify-center shadow-lg shadow-amber-500/30">
-        K
+  <div id="loginScreen" class="min-h-screen bg-gradient-to-br from-indigo-950 via-indigo-900 to-slate-950 text-white flex items-center justify-center p-4 md:p-8">
+    <div class="w-full max-w-4xl bg-white/5 backdrop-blur-md border border-amber-300/25 rounded-3xl p-6 md:p-10 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <!-- Left: Brand + Login CTA -->
+      <div class="lg:col-span-6 text-center lg:text-left space-y-4">
+        <div class="w-16 h-16 mx-auto lg:mx-0 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-indigo-950 font-extrabold text-3xl flex items-center justify-center shadow-lg shadow-amber-500/30">
+          K
+        </div>
+        <div class="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200 text-xs font-bold">
+          ✨ ધોરણ ૯–૧૦ (General & Vocational) સ્માર્ટ પોર્ટલ
+        </div>
+        <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight leading-snug">
+          કાવ્યમ એજ્યુકેશનલ વર્લ્ડ
+        </h1>
+        <p class="text-xs md:text-sm text-indigo-200 leading-relaxed">
+          મોબાઇલ અને લેપટોપ — બંનેમાં એકસરખી ઝડપથી દૈનિક હાજરી, SwiftChat સમરી, WhatsApp ગ્રુપ/વાલી મેસેજ, 50+ ફીલ્ડ્સ વિદ્યાર્થી રજીસ્ટર અને Excel ઇમ્પોર્ટ મેનેજ કરો.
+        </p>
+        <div class="pt-2 space-y-2">
+          <button onclick="startLogin()" class="w-full sm:w-auto sm:min-w-[260px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-indigo-950 font-extrabold text-sm shadow-lg shadow-amber-500/30 active:scale-[0.98] transition flex items-center justify-center gap-2 min-h-[52px]">
+            <span>🔐</span>
+            <span>Google ખાતાથી લૉગિન કરો</span>
+          </button>
+          <p id="loginStatusMsg" class="text-xs text-amber-200 min-h-[18px]"></p>
+        </div>
       </div>
-      <div class="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200 text-[11px] font-bold">
-        ✨ ધોરણ ૯–૧૦ (General & Vocational) સ્માર્ટ પોર્ટલ
-      </div>
-      <h1 class="text-2xl font-extrabold tracking-tight leading-snug">
-        કાવ્યમ એજ્યુકેશનલ વર્લ્ડ
-      </h1>
-      <p class="text-xs text-indigo-200 leading-relaxed max-w-xs mx-auto">
-        દૈનિક હાજરી, SwiftChat સમરી, WhatsApp ગ્રુપ/વાલી મેસેજ, 50+ ફીલ્ડ્સ વિદ્યાર્થી રજીસ્ટર અને Excel ઇમ્પોર્ટ — બધું તમારા પોતાના Google Drive માં સુરક્ષિત.
-      </p>
-    </div>
 
-    <div class="space-y-3 my-6">
-      <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-3.5 flex items-center gap-3">
-        <span class="text-xl">⚡</span>
-        <div class="text-xs">
-          <p class="font-extrabold text-amber-200">૧૦ સેકન્ડમાં હાજરી + WhatsApp</p>
-          <p class="text-indigo-200 text-[11px]">ગેરહાજર રોલ લખતાં જ SwiftChat સમરી અને ગ્રુપ મેસેજ તૈયાર.</p>
+      <!-- Right: Feature Cards -->
+      <div class="lg:col-span-6 space-y-3">
+        <div class="bg-white/10 border border-white/15 rounded-2xl p-4 flex items-center gap-3.5">
+          <span class="text-2xl shrink-0">⚡</span>
+          <div>
+            <p class="font-extrabold text-amber-200 text-sm">૧૦ સેકન્ડમાં હાજરી + WhatsApp</p>
+            <p class="text-indigo-200 text-xs mt-0.5">ગેરહાજર રોલ લખતાં જ SwiftChat સમરી અને ગ્રુપ/વાલી મેસેજ તૈયાર.</p>
+          </div>
         </div>
-      </div>
-      <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-3.5 flex items-center gap-3">
-        <span class="text-xl">🔒</span>
-        <div class="text-xs">
-          <p class="font-extrabold text-amber-200">૧૦૦% પ્રાઇવેટ Google Drive</p>
-          <p class="text-indigo-200 text-[11px]">વિદ્યાર્થી ડેટા માત્ર તમારા પોતાના Drive (appDataFolder) માં સેવ થાય છે.</p>
+        <div class="bg-white/10 border border-white/15 rounded-2xl p-4 flex items-center gap-3.5">
+          <span class="text-2xl shrink-0">🔒</span>
+          <div>
+            <p class="font-extrabold text-amber-200 text-sm">૧૦૦% પ્રાઇવેટ Google Drive</p>
+            <p class="text-indigo-200 text-xs mt-0.5">વિદ્યાર્થી ડેટા માત્ર તમારા પોતાના Drive (appDataFolder) માં સેવ થાય છે.</p>
+          </div>
         </div>
-      </div>
-      <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-3.5 flex items-center gap-3">
-        <span class="text-xl">📥</span>
-        <div class="text-xs">
-          <p class="font-extrabold text-amber-200">Excel Template & ૪ વર્ગ પત્રકો</p>
-          <p class="text-indigo-200 text-[11px]">એકસાથે ૩૦૦ વિદ્યાર્થી અપલોડ અને જાતિ/લઘુમતી પ્રિન્ટ રિપોર્ટ્સ.</p>
+        <div class="bg-white/10 border border-white/15 rounded-2xl p-4 flex items-center gap-3.5">
+          <span class="text-2xl shrink-0">📥</span>
+          <div>
+            <p class="font-extrabold text-amber-200 text-sm">Excel Template & ૪ વર્ગ પત્રકો</p>
+            <p class="text-indigo-200 text-xs mt-0.5">એકસાથે ૩૦૦ વિદ્યાર્થી અપલોડ અને જાતિ/લઘુમતી પ્રિન્ટ રિપોર્ટ્સ.</p>
+          </div>
         </div>
+        <p class="text-center lg:text-right text-[11px] text-indigo-300 pt-1">By: Manish Sir • Kavyam Educational World</p>
       </div>
-    </div>
-
-    <div class="space-y-3 pb-4">
-      <button onclick="startLogin()" class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-500 text-indigo-950 font-extrabold text-sm shadow-lg shadow-amber-500/30 active:scale-[0.98] transition flex items-center justify-center gap-2 min-h-[54px]">
-        <span>🔐</span>
-        <span>Google ખાતાથી લૉગિન કરો</span>
-      </button>
-      <p id="loginStatusMsg" class="text-center text-[11px] text-amber-200 min-h-[16px]"></p>
-      <p class="text-center text-[10px] text-indigo-300">By: Manish Sir • Kavyam Educational World</p>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- MOBILE APP SHELL (VISIBLE AFTER LOGIN)                    -->
+  <!-- RESPONSIVE APP SHELL (MOBILE + LAPTOP/DESKTOP)            -->
   <!-- ========================================================= -->
-  <div id="appShell" class="hidden max-w-md mx-auto min-h-screen bg-slate-50 shadow-2xl relative flex flex-col overflow-x-hidden">
+  <div id="appShell" class="hidden min-h-screen flex flex-col lg:flex-row bg-slate-100">
 
-    <!-- FIXED TOP HEADER -->
-    <header class="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-indigo-700 text-white shadow-md">
-      <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
-        <div class="min-w-0 flex-1">
-          <h1 class="text-sm font-extrabold tracking-tight truncate leading-tight">કાવ્યમ એજ્યુકેશનલ વર્લ્ડ</h1>
-          <p id="headerClassLabel" class="text-[11px] font-bold text-indigo-100 truncate mt-0.5">
-            ધોરણ 10 - C • General • 2026-27
-          </p>
+    <!-- DESKTOP LEFT SIDEBAR (Visible on lg and above) -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-indigo-950 text-white shadow-xl z-40">
+      <div class="p-5 border-b border-white/10 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-indigo-950 font-extrabold text-xl flex items-center justify-center shrink-0">K</div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-extrabold truncate text-amber-200">કાવ્યમ એજ્યુકેશનલ વર્લ્ડ</h1>
+          <p class="text-[11px] text-indigo-300 truncate">શિક્ષક પોર્ટલ</p>
         </div>
+      </div>
 
-        <!-- Google Drive Sync Status Pill -->
-        <button onclick="syncWithDrive(true)" id="driveSyncPill" class="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-[11px] font-bold transition active:scale-95 min-h-[36px]">
-          <span id="driveDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="drivePillText">Drive સેવ</span>
+      <nav class="flex-1 p-3.5 space-y-1.5">
+        <button onclick="switchMainTab('register')" id="sideBtn-register" class="side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-extrabold bg-indigo-600 text-white shadow-sm transition">
+          <span>📋</span><span>વર્ગ રજીસ્ટર</span>
+        </button>
+        <button onclick="switchMainTab('marksheet')" id="sideBtn-marksheet" class="side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-indigo-200 hover:bg-white/10 transition">
+          <span>📊</span><span>માર્કશીટ</span>
+        </button>
+        <button onclick="switchMainTab('paper')" id="sideBtn-paper" class="side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-indigo-200 hover:bg-white/10 transition">
+          <span>📝</span><span>પેપર જનરેટર</span>
+        </button>
+        <button onclick="switchMainTab('more')" id="sideBtn-more" class="side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-indigo-200 hover:bg-white/10 transition">
+          <span>⚙️</span><span>પ્રોફાઇલ અને વધુ</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-white/10 space-y-2.5">
+        <div class="bg-white/10 rounded-xl p-3 text-xs">
+          <p id="sideTeacherName" class="font-extrabold text-amber-200 truncate">શિક્ષક</p>
+          <p id="sideSchoolName" class="text-[11px] text-indigo-200 truncate mt-0.5"></p>
+        </div>
+        <button onclick="logoutUser()" class="w-full py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-xs font-extrabold transition">
+          લૉગઆઉટ
         </button>
       </div>
-    </header>
+    </aside>
 
-    <!-- MAIN SCROLLABLE CONTENT AREA -->
-    <main class="flex-1 pt-[68px] pb-24 px-3.5 space-y-3.5">
+    <!-- RIGHT CONTENT COLUMN -->
+    <div class="flex-1 flex flex-col lg:pl-64 min-h-screen w-full">
 
-      <!-- ===================================================== -->
-      <!-- TAB 1: વર્ગ રજીસ્ટર (હાજરી / વિદ્યાર્થી / સંખ્યા પત્રક) -->
-      <!-- ===================================================== -->
-      <section id="view-register" class="tab-view space-y-3.5">
+      <!-- TOP HEADER (Sticky on both Mobile & Desktop) -->
+      <header class="sticky top-0 z-30 bg-indigo-700 lg:bg-white text-white lg:text-slate-800 shadow-md lg:shadow-xs lg:border-b lg:border-slate-200">
+        <div class="max-w-7xl mx-auto px-3.5 lg:px-6 py-2.5 lg:py-3 flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <h1 class="text-sm lg:hidden font-extrabold tracking-tight truncate leading-tight">કાવ્યમ એજ્યુકેશનલ વર્લ્ડ</h1>
+            <p id="headerClassLabel" class="text-[11px] lg:text-sm font-extrabold text-indigo-100 lg:text-indigo-900 truncate mt-0.5 lg:mt-0">
+              ધોરણ 10 - A • General • 2026-27
+            </p>
+          </div>
 
-        <!-- 3-Way Sub-Toggle -->
-        <div class="grid grid-cols-3 bg-slate-200/80 p-1 rounded-2xl gap-1">
-          <button onclick="switchRegisterSub('attendance')" id="subBtn-attendance" class="py-2 px-1.5 rounded-xl text-[11px] font-extrabold bg-white text-indigo-700 shadow-xs transition min-h-[42px]">
-            📋 હાજરી
-          </button>
-          <button onclick="switchRegisterSub('students')" id="subBtn-students" class="py-2 px-1.5 rounded-xl text-[11px] font-bold text-slate-600 transition min-h-[42px]">
-            👨‍🎓 વિદ્યાર્થી
-          </button>
-          <button onclick="switchRegisterSub('summary')" id="subBtn-summary" class="py-2 px-1.5 rounded-xl text-[11px] font-bold text-slate-600 transition min-h-[42px]">
-            📊 સંખ્યા પત્રક
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <!-- Google Drive Sync Status Pill -->
+            <button onclick="syncWithDrive(true)" id="driveSyncPill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 lg:bg-indigo-50 lg:hover:bg-indigo-100 border border-white/25 lg:border-indigo-200 text-[11px] lg:text-xs font-bold lg:text-indigo-800 transition active:scale-95 min-h-[36px]">
+              <span id="driveDot" class="w-2 h-2 rounded-full bg-emerald-400 lg:bg-emerald-500"></span>
+              <span id="drivePillText">Drive સેવ</span>
+            </button>
+          </div>
         </div>
+      </header>
 
-        <!-- SUB-VIEW 1A: રોજિંદી હાજરી -->
-        <div id="subView-attendance" class="space-y-3.5">
+      <!-- MAIN SCROLLABLE WORKSPACE -->
+      <main class="flex-1 w-full max-w-7xl mx-auto px-3.5 lg:px-6 pt-4 pb-24 lg:pb-10 space-y-4">
 
-          <!-- Date Selector Row -->
-          <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base">📅</span>
+        <!-- ===================================================== -->
+        <!-- TAB 1: વર્ગ રજીસ્ટર (હાજરી / વિદ્યાર્થી / સંખ્યા પત્રક) -->
+        <!-- ===================================================== -->
+        <section id="view-register" class="tab-view space-y-4">
+
+          <!-- 3-Way Sub-Toggle -->
+          <div class="max-w-xl grid grid-cols-3 bg-slate-200/80 p-1 rounded-2xl gap-1">
+            <button onclick="switchRegisterSub('attendance')" id="subBtn-attendance" class="py-2.5 px-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition min-h-[42px]">
+              📋 રોજિંદી હાજરી
+            </button>
+            <button onclick="switchRegisterSub('students')" id="subBtn-students" class="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[42px]">
+              👨‍🎓 વિદ્યાર્થી યાદી
+            </button>
+            <button onclick="switchRegisterSub('summary')" id="subBtn-summary" class="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[42px]">
+              📊 સંખ્યા પત્રક
+            </button>
+          </div>
+
+          <!-- SUB-VIEW 1A: રોજિંદી હાજરી (Responsive 2-Col on Laptop) -->
+          <div id="subView-attendance" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+            <!-- Left Control Column (Sticky on Laptop) -->
+            <div class="lg:col-span-5 xl:col-span-4 space-y-3.5 lg:sticky lg:top-[76px]">
+              <!-- Date Selector Row -->
+              <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base">📅</span>
+                  <div>
+                    <p class="text-[11px] font-semibold text-slate-400 leading-none">હાજરી તારીખ</p>
+                    <p id="displayDateText" class="text-sm font-extrabold text-slate-800 mt-0.5">--/--/----</p>
+                  </div>
+                </div>
+                <input type="date" id="attendanceDate" onchange="handleDateChange()" class="bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-500 min-h-[40px]">
+              </div>
+
+              <!-- Quick Absent Roll Number Input Card -->
+              <div class="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl p-3.5 border-2 border-indigo-200 shadow-xs space-y-2">
+                <label for="quickAbsentInput" class="block text-xs font-extrabold text-indigo-950">
+                  ⚡ ગેરહાજર રોલ નંબર લખો (અલ્પવિરામ અથવા સ્પેસથી)
+                </label>
+                <div class="flex gap-2">
+                  <input
+                    type="text"
+                    id="quickAbsentInput"
+                    oninput="handleQuickAbsentInput()"
+                    placeholder="દા.ત. 2, 5, 11"
+                    autocomplete="off"
+                    class="flex-1 min-w-0 rounded-xl border-2 border-indigo-300 bg-white px-3.5 py-2.5 text-base font-extrabold text-rose-600 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-indigo-600 min-h-[48px]"
+                  >
+                  <button onclick="resetAllPresent()" class="shrink-0 px-3.5 rounded-xl bg-white border-2 border-emerald-200 text-emerald-700 font-extrabold text-xs hover:bg-emerald-50 active:scale-95 transition min-h-[48px]">
+                    બધા હાજર
+                  </button>
+                </div>
+              </div>
+
+              <!-- Live VSK / SwiftChat Summary Box -->
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-slate-700">📊 SwiftChat (VSK) હાજરી સમરી</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">લાઇવ ગણતરી</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <div class="bg-slate-50 rounded-xl py-2 border border-slate-100">
+                    <p class="text-[11px] font-semibold text-slate-500">કુલ</p>
+                    <p id="sumTotal" class="text-lg font-extrabold text-slate-800">0</p>
+                  </div>
+                  <div class="bg-emerald-50 rounded-xl py-2 border border-emerald-100">
+                    <p class="text-[11px] font-semibold text-emerald-700">હાજર</p>
+                    <p id="sumPresent" class="text-lg font-extrabold text-emerald-600">0</p>
+                  </div>
+                  <div class="bg-rose-50 rounded-xl py-2 border border-rose-100">
+                    <p class="text-[11px] font-semibold text-rose-700">ગેરહાજર</p>
+                    <p id="sumAbsent" class="text-lg font-extrabold text-rose-600">0</p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <div class="bg-blue-50/70 px-3 py-2 rounded-xl border border-blue-100 flex items-center justify-between">
+                    <span class="font-bold text-blue-800">👦 કુમાર</span>
+                    <span class="font-extrabold text-blue-950">હા: <span id="sumBoysP">0</span> | ગે: <span id="sumBoysA" class="text-rose-600">0</span></span>
+                  </div>
+                  <div class="bg-pink-50/70 px-3 py-2 rounded-xl border border-pink-100 flex items-center justify-between">
+                    <span class="font-bold text-pink-800">👧 કન્યા</span>
+                    <span class="font-extrabold text-pink-950">હા: <span id="sumGirlsP">0</span> | ગે: <span id="sumGirlsA" class="text-rose-600">0</span></span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-0.5">
+                  <button onclick="copyVskSummary()" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold active:scale-95 transition min-h-[44px]">
+                    📋 સમરી કોપી
+                  </button>
+                  <a href="https://web.swiftchat.ai/" target="_blank" rel="noopener noreferrer" onclick="copyVskSummary(true)" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold active:scale-95 transition min-h-[44px]">
+                    ↗️ SwiftChat ખોલો
+                  </a>
+                </div>
+              </div>
+
+              <!-- Drive Save & WhatsApp Group Buttons -->
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="saveAttendanceToDrive()" class="py-3 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-sm active:scale-[0.98] transition min-h-[48px]">
+                  ☁️ હાજરી Drive સેવ
+                </button>
+                <button onclick="sendGroupWhatsApp()" class="flex items-center justify-center gap-1.5 py-3 px-3 rounded-2xl bg-[#25D366] hover:bg-[#1fb858] text-white font-extrabold text-xs shadow-sm active:scale-[0.98] transition min-h-[48px]">
+                  💬 WhatsApp ગ્રુપ
+                </button>
+              </div>
+            </div>
+
+            <!-- Right Student Attendance Cards Column -->
+            <div class="lg:col-span-7 xl:col-span-8 space-y-3">
+              <div class="flex items-center justify-between bg-white rounded-2xl px-4 py-3 border border-slate-200 shadow-xs">
+                <h2 class="text-sm font-extrabold text-slate-800">સક્રિય વિદ્યાર્થીઓ (<span id="studentCountLbl">0</span>)</h2>
+                <button onclick="openStudentFormModal()" class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold active:scale-95 transition min-h-[38px]">
+                  + નવો વિદ્યાર્થી
+                </button>
+              </div>
+
+              <div id="studentCardsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+            </div>
+          </div>
+
+          <!-- SUB-VIEW 1B: સંપૂર્ણ વિદ્યાર્થી મેનેજમેન્ટ (students.js) -->
+          <div id="subView-students" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm md:text-base font-extrabold text-slate-800">🎓 વિદ્યાર્થી માસ્ટર (ધો. ૯–૧૦ General & Vocational)</h2>
+                <button onclick="openStudentFormModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold active:scale-95 min-h-[40px]">
+                  + નવો વિદ્યાર્થી ઉમેરો
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                <div class="md:col-span-5">
+                  <input type="search" id="studentSearchInput" oninput="renderStudentMasterList()" placeholder="🔍 રોલ નં., GR, નામ અથવા UID શોધો..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-semibold min-h-[42px]">
+                </div>
+                <div class="md:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <button onclick="downloadStudentExcel('blank')" class="py-2.5 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-extrabold active:scale-95 min-h-[40px]">
+                    📄 Blank Excel
+                  </button>
+                  <button onclick="downloadStudentExcel('filled')" class="py-2.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold active:scale-95 min-h-[40px]">
+                    📥 Active Excel
+                  </button>
+                  <label class="col-span-2 flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+                    <input type="file" id="studentExcelFile" accept=".xlsx" class="flex-1 min-w-0 text-[11px] text-slate-600 file:mr-1.5 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-indigo-100 file:text-indigo-700">
+                    <button type="button" onclick="importStudentExcel()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-extrabold">
+                      ⬆️ Import
+                    </button>
+                  </label>
+                </div>
+              </div>
+
+              <details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-xs max-w-md">
+                <summary class="font-extrabold text-indigo-800 cursor-pointer">🎂 ઉંમર ગણવાની તારીખ (Exact Age)</summary>
+                <div class="flex items-center gap-2 mt-2">
+                  <input type="date" id="ageCalcDateInput" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold">
+                  <button onclick="saveAgeCalcDate()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">સાચવો</button>
+                </div>
+              </details>
+            </div>
+
+            <div id="studentMasterList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+          </div>
+
+          <!-- SUB-VIEW 1C: સંખ્યા પત્રક (જાતિ/લઘુમતી + ૪ પ્રિન્ટ ટેબલ) -->
+          <div id="subView-summary" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-xs grid grid-cols-2 gap-1.5 w-full sm:w-auto sm:min-w-[320px]">
+                <button onclick="setSummaryMode('enrolled')" id="sumMode-enrolled" class="py-2 px-3 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition min-h-[40px]">
+                  કુલ નોંધાયેલ સંખ્યા
+                </button>
+                <button onclick="setSummaryMode('present')" id="sumMode-present" class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition min-h-[40px]">
+                  આજની હાજર સંખ્યા
+                </button>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 w-full sm:w-auto no-print">
+                <button onclick="shareStrengthSummary(false)" class="py-2.5 px-3.5 rounded-xl bg-slate-800 text-white text-xs font-extrabold active:scale-95 min-h-[42px]">
+                  📋 કોપી
+                </button>
+                <button onclick="shareStrengthSummary(true)" class="py-2.5 px-3.5 rounded-xl bg-[#25D366] text-white text-xs font-extrabold active:scale-95 min-h-[42px]">
+                  💬 WhatsApp
+                </button>
+                <button onclick="printClassDetails()" class="py-2.5 px-3.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold active:scale-95 min-h-[42px]">
+                  🖨️ Print PDF
+                </button>
+              </div>
+            </div>
+
+            <div id="classDetailsPrintArea" class="space-y-3">
+              <div class="hidden print:block text-center border-b-2 border-slate-800 pb-2 mb-2">
+                <h2 id="printClassSchool" class="text-base font-extrabold"></h2>
+                <p id="printClassMeta" class="text-xs font-bold"></p>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- Table 1 -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div class="bg-indigo-50 px-3.5 py-2.5 border-b border-indigo-100 flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold text-indigo-950">૧ • કેટેગરી મુજબ (With Minority)</h3>
+                    <span id="catModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">કુલ નોંધાયેલ</span>
+                  </div>
+                  <table class="w-full text-xs text-center">
+                    <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                      <tr><th class="py-2 px-3 text-left">કેટેગરી</th><th class="py-2 px-2 text-blue-700">કુમાર</th><th class="py-2 px-2 text-pink-700">કન્યા</th><th class="py-2 px-3 text-slate-800">કુલ</th></tr>
+                    </thead>
+                    <tbody id="categorySummaryBody" class="divide-y divide-slate-100 font-semibold"></tbody>
+                  </table>
+                </div>
+
+                <!-- Table 2 -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div class="bg-sky-50 px-3.5 py-2.5 border-b border-sky-100">
+                    <h3 class="text-xs font-extrabold text-sky-950">૨ • કેટેગરી (Minority અલગ)</h3>
+                  </div>
+                  <table class="w-full text-xs text-center">
+                    <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                      <tr><th class="py-2 px-3 text-left">વિગત</th><th class="py-2 px-2 text-blue-700">કુમાર</th><th class="py-2 px-2 text-pink-700">કન્યા</th><th class="py-2 px-3 text-slate-800">કુલ</th></tr>
+                    </thead>
+                    <tbody id="withoutMinorityBody" class="divide-y divide-slate-100 font-semibold"></tbody>
+                  </table>
+                </div>
+
+                <!-- Table 3 -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div class="bg-amber-50 px-3.5 py-2.5 border-b border-amber-100">
+                    <h3 class="text-xs font-extrabold text-amber-950">૩ • લઘુમતી વિગત (હિન્દુ સિવાય)</h3>
+                  </div>
+                  <table class="w-full text-xs text-center">
+                    <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                      <tr><th class="py-2 px-3 text-left">ધર્મ</th><th class="py-2 px-2 text-blue-700">કુમાર</th><th class="py-2 px-2 text-pink-700">કન્યા</th><th class="py-2 px-3 text-slate-800">કુલ</th></tr>
+                    </thead>
+                    <tbody id="minoritySummaryBody" class="divide-y divide-slate-100 font-semibold"></tbody>
+                  </table>
+                </div>
+
+                <!-- Table 4 -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div class="bg-emerald-50 px-3.5 py-2.5 border-b border-emerald-100">
+                    <h3 class="text-xs font-extrabold text-emerald-950">૪ • વિષય મુજબ સંખ્યા (Subject-wise)</h3>
+                  </div>
+                  <table class="w-full text-xs text-center">
+                    <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                      <tr><th class="py-2 px-3 text-left">વિષય</th><th class="py-2 px-2 text-blue-700">કુમાર</th><th class="py-2 px-2 text-pink-700">કન્યા</th><th class="py-2 px-3 text-slate-800">કુલ</th></tr>
+                    </thead>
+                    <tbody id="subjectSummaryBody" class="divide-y divide-slate-100 font-semibold"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- TAB 2: શિક્ષક માર્કશીટ                                 -->
+        <!-- ===================================================== -->
+        <section id="view-marksheet" class="tab-view hidden space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            <div class="lg:col-span-6 bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs grid grid-cols-2 gap-2.5">
               <div>
-                <p class="text-[11px] font-semibold text-slate-400 leading-none">હાજરી તારીખ</p>
-                <p id="displayDateText" class="text-sm font-extrabold text-slate-800 mt-0.5">--/--/----</p>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">વિષય</label>
+                <select id="msSubject" onchange="loadMarksheetView()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800 min-h-[42px]">
+                  <option value="ગુજરાતી">ગુજરાતી</option>
+                  <option value="ગણિત" selected>ગણિત</option>
+                  <option value="વિજ્ઞાન">વિજ્ઞાન</option>
+                  <option value="સામાજિક વિજ્ઞાન">સામાજિક વિજ્ઞાન</option>
+                  <option value="અંગ્રેજી">અંગ્રેજી</option>
+                  <option value="હિન્દી">હિન્દી</option>
+                  <option value="સંસ્કૃત">સંસ્કૃત</option>
+                </select>
               </div>
-            </div>
-            <input type="date" id="attendanceDate" onchange="handleDateChange()" class="bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-500 min-h-[40px]">
-          </div>
-
-          <!-- Quick Absent Roll Number Input Card -->
-          <div class="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl p-3.5 border-2 border-indigo-200 shadow-xs space-y-2">
-            <label for="quickAbsentInput" class="block text-xs font-extrabold text-indigo-950">
-              ⚡ ગેરહાજર રોલ નંબર લખો (અલ્પવિરામ અથવા સ્પેસથી)
-            </label>
-            <div class="flex gap-2">
-              <input
-                type="text"
-                id="quickAbsentInput"
-                oninput="handleQuickAbsentInput()"
-                placeholder="દા.ત. 2, 5, 11"
-                autocomplete="off"
-                class="flex-1 min-w-0 rounded-xl border-2 border-indigo-300 bg-white px-3.5 py-2.5 text-base font-extrabold text-rose-600 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-indigo-600 min-h-[48px]"
-              >
-              <button onclick="resetAllPresent()" class="shrink-0 px-3.5 rounded-xl bg-white border-2 border-emerald-200 text-emerald-700 font-extrabold text-xs hover:bg-emerald-50 active:scale-95 transition min-h-[48px]">
-                બધા હાજર
-              </button>
-            </div>
-          </div>
-
-          <!-- Live VSK / SwiftChat Summary Box -->
-          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-slate-700">📊 SwiftChat (VSK) હાજરી સમરી</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">લાઇવ ગણતરી</span>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="bg-slate-50 rounded-xl py-2 border border-slate-100">
-                <p class="text-[11px] font-semibold text-slate-500">કુલ</p>
-                <p id="sumTotal" class="text-lg font-extrabold text-slate-800">0</p>
-              </div>
-              <div class="bg-emerald-50 rounded-xl py-2 border border-emerald-100">
-                <p class="text-[11px] font-semibold text-emerald-700">હાજર</p>
-                <p id="sumPresent" class="text-lg font-extrabold text-emerald-600">0</p>
-              </div>
-              <div class="bg-rose-50 rounded-xl py-2 border border-rose-100">
-                <p class="text-[11px] font-semibold text-rose-700">ગેરહાજર</p>
-                <p id="sumAbsent" class="text-lg font-extrabold text-rose-600">0</p>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2 text-xs">
-              <div class="bg-blue-50/70 px-3 py-2 rounded-xl border border-blue-100 flex items-center justify-between">
-                <span class="font-bold text-blue-800">👦 કુમાર</span>
-                <span class="font-extrabold text-blue-950">હા: <span id="sumBoysP">0</span> | ગે: <span id="sumBoysA" class="text-rose-600">0</span></span>
-              </div>
-              <div class="bg-pink-50/70 px-3 py-2 rounded-xl border border-pink-100 flex items-center justify-between">
-                <span class="font-bold text-pink-800">👧 કન્યા</span>
-                <span class="font-extrabold text-pink-950">હા: <span id="sumGirlsP">0</span> | ગે: <span id="sumGirlsA" class="text-rose-600">0</span></span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2 pt-0.5">
-              <button onclick="copyVskSummary()" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold active:scale-95 transition min-h-[44px]">
-                📋 સમરી કોપી
-              </button>
-              <a href="https://web.swiftchat.ai/" target="_blank" rel="noopener noreferrer" onclick="copyVskSummary(true)" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold active:scale-95 transition min-h-[44px]">
-                ↗️ SwiftChat ખોલો
-              </a>
-            </div>
-          </div>
-
-          <!-- WhatsApp Group & Drive Save Buttons -->
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="saveAttendanceToDrive()" class="py-3 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-sm active:scale-[0.98] transition min-h-[48px]">
-              ☁️ હાજરી Drive સેવ
-            </button>
-            <button onclick="sendGroupWhatsApp()" class="flex items-center justify-center gap-1.5 py-3 px-3 rounded-2xl bg-[#25D366] hover:bg-[#1fb858] text-white font-extrabold text-xs shadow-sm active:scale-[0.98] transition min-h-[48px]">
-              💬 WhatsApp ગ્રુપ
-            </button>
-          </div>
-
-          <!-- Active Student Attendance Cards -->
-          <div class="flex items-center justify-between pt-1">
-            <h2 class="text-sm font-extrabold text-slate-800">સક્રિય વિદ્યાર્થીઓ (<span id="studentCountLbl">0</span>)</h2>
-            <button onclick="openStudentFormModal()" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold active:scale-95 transition min-h-[38px]">
-              + નવો વિદ્યાર્થી
-            </button>
-          </div>
-
-          <div id="studentCardsList" class="space-y-2.5"></div>
-        </div>
-
-        <!-- SUB-VIEW 1B: સંપૂર્ણ વિદ્યાર્થી મેનેજમેન્ટ (students.js) -->
-        <div id="subView-students" class="hidden space-y-3.5">
-          <!-- Action Bar -->
-          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-extrabold text-slate-800">🎓 વિદ્યાર્થી માસ્ટર (ધો. ૯–૧૦)</h2>
-              <button onclick="openStudentFormModal()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold active:scale-95 min-h-[38px]">
-                + ઉમેરો
-              </button>
-            </div>
-
-            <!-- Search -->
-            <input type="search" id="studentSearchInput" oninput="renderStudentMasterList()" placeholder="🔍 રોલ નં., GR, નામ અથવા UID શોધો..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-semibold min-h-[42px]">
-
-            <!-- ExcelJS Import / Export -->
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="downloadStudentExcel('blank')" class="py-2.5 px-2 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 text-[11px] font-extrabold active:scale-95 min-h-[40px]">
-                📄 Blank Excel Template
-              </button>
-              <button onclick="downloadStudentExcel('filled')" class="py-2.5 px-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold active:scale-95 min-h-[40px]">
-                📥 Active Students Excel
-              </button>
-            </div>
-
-            <div class="flex items-center gap-2 pt-1">
-              <input type="file" id="studentExcelFile" accept=".xlsx" class="flex-1 text-[11px] text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-indigo-50 file:text-indigo-700">
-              <button onclick="importStudentExcel()" class="shrink-0 px-3 py-2 rounded-xl bg-slate-800 text-white text-[11px] font-extrabold active:scale-95 min-h-[38px]">
-                ⬆️ Import
-              </button>
-            </div>
-
-            <!-- Age Calculation Date -->
-            <details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-xs">
-              <summary class="font-extrabold text-indigo-800 cursor-pointer">🎂 ઉંમર ગણવાની તારીખ (Exact Age)</summary>
-              <div class="flex items-center gap-2 mt-2">
-                <input type="date" id="ageCalcDateInput" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold">
-                <button onclick="saveAgeCalcDate()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">સાચવો</button>
-              </div>
-            </details>
-          </div>
-
-          <!-- Full Master Roster Cards -->
-          <div id="studentMasterList" class="space-y-2.5"></div>
-        </div>
-
-        <!-- SUB-VIEW 1C: સંખ્યા પત્રક (જાતિ/લઘુમતી + ૪ પ્રિન્ટ ટેબલ) -->
-        <div id="subView-summary" class="hidden space-y-3.5">
-
-          <!-- Mode Toggle -->
-          <div class="bg-white rounded-2xl p-2 border border-slate-200 shadow-xs grid grid-cols-2 gap-1.5">
-            <button onclick="setSummaryMode('enrolled')" id="sumMode-enrolled" class="py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition min-h-[42px]">
-              કુલ નોંધાયેલ સંખ્યા
-            </button>
-            <button onclick="setSummaryMode('present')" id="sumMode-present" class="py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition min-h-[42px]">
-              આજની હાજર સંખ્યા
-            </button>
-          </div>
-
-          <!-- Printable 4 Class Detail Tables Container -->
-          <div id="classDetailsPrintArea" class="space-y-3.5">
-            <div class="hidden print:block text-center border-b-2 border-slate-800 pb-2 mb-2">
-              <h2 id="printClassSchool" class="text-base font-extrabold"></h2>
-              <p id="printClassMeta" class="text-xs font-bold"></p>
-            </div>
-
-            <!-- Table 1: કેટેગરી મુજબ (With Minority) -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div class="bg-indigo-50 px-3.5 py-2.5 border-b border-indigo-100 flex items-center justify-between">
-                <h3 class="text-xs font-extrabold text-indigo-950">૧ • કેટેગરી મુજબ (With Minority)</h3>
-                <span id="catModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">કુલ નોંધાયેલ</span>
-              </div>
-              <table class="w-full text-xs text-center">
-                <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                  <tr>
-                    <th class="py-2 px-3 text-left">કેટેગરી</th>
-                    <th class="py-2 px-2 text-blue-700">કુમાર</th>
-                    <th class="py-2 px-2 text-pink-700">કન્યા</th>
-                    <th class="py-2 px-3 text-slate-800">કુલ</th>
-                  </tr>
-                </thead>
-                <tbody id="categorySummaryBody" class="divide-y divide-slate-100 font-semibold"></tbody>
-              </table>
-            </div>
-
-            <!-- Table 2: Minority અલગ -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div class="bg-sky-50 px-3.5 py-2.5 border-b border-sky-100">
-                <h3 class="text-xs font-extrabold text-sky-950">૨ • કેટેગરી (Minority અલગ)</h3>
-              </div>
-              <table class="w-full text-xs text-center">
-                <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                  <tr>
-                    <th class="py-2 px-3 text-left">વિગત</th>
-                    <th class="py-2 px-2 text-blue-700">કુમાર</th>
-                    <th class="py-2 px-2 text-pink-700">કન્યા</th>
-                    <th class="py-2 px-3 text-slate-800">કુલ</th>
-                  </tr>
-                </thead>
-                <tbody id="withoutMinorityBody" class="divide-y divide-slate-100 font-semibold"></tbody>
-              </table>
-            </div>
-
-            <!-- Table 3: લઘુમતી સંખ્યા (હિન્દુ સિવાય) -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div class="bg-amber-50 px-3.5 py-2.5 border-b border-amber-100 flex items-center justify-between">
-                <h3 class="text-xs font-extrabold text-amber-950">૩ • લઘુમતી વિગત (હિન્દુ સિવાય)</h3>
-              </div>
-              <table class="w-full text-xs text-center">
-                <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                  <tr>
-                    <th class="py-2 px-3 text-left">ધર્મ</th>
-                    <th class="py-2 px-2 text-blue-700">કુમાર</th>
-                    <th class="py-2 px-2 text-pink-700">કન્યા</th>
-                    <th class="py-2 px-3 text-slate-800">કુલ</th>
-                  </tr>
-                </thead>
-                <tbody id="minoritySummaryBody" class="divide-y divide-slate-100 font-semibold"></tbody>
-              </table>
-            </div>
-
-            <!-- Table 4: Subject-wise Summary -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div class="bg-emerald-50 px-3.5 py-2.5 border-b border-emerald-100">
-                <h3 class="text-xs font-extrabold text-emerald-950">૪ • વિષય મુજબ સંખ્યા (Subject-wise)</h3>
-              </div>
-              <table class="w-full text-xs text-center">
-                <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                  <tr>
-                    <th class="py-2 px-3 text-left">વિષય</th>
-                    <th class="py-2 px-2 text-blue-700">કુમાર</th>
-                    <th class="py-2 px-2 text-pink-700">કન્યા</th>
-                    <th class="py-2 px-3 text-slate-800">કુલ</th>
-                  </tr>
-                </thead>
-                <tbody id="subjectSummaryBody" class="divide-y divide-slate-100 font-semibold"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Share / Print Buttons -->
-          <div class="grid grid-cols-3 gap-2 no-print">
-            <button onclick="shareStrengthSummary(false)" class="py-3 px-2 rounded-2xl bg-slate-800 text-white text-[11px] font-extrabold active:scale-95 min-h-[46px]">
-              📋 કોપી
-            </button>
-            <button onclick="shareStrengthSummary(true)" class="py-3 px-2 rounded-2xl bg-[#25D366] text-white text-[11px] font-extrabold active:scale-95 min-h-[46px]">
-              💬 WhatsApp
-            </button>
-            <button onclick="printClassDetails()" class="py-3 px-2 rounded-2xl bg-indigo-600 text-white text-[11px] font-extrabold active:scale-95 min-h-[46px]">
-              🖨️ Print PDF
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================================================== -->
-      <!-- TAB 2: શિક્ષક માર્કશીટ                                 -->
-      <!-- ===================================================== -->
-      <section id="view-marksheet" class="tab-view hidden space-y-3.5">
-        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-2.5">
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-500 mb-1">વિષય</label>
-              <select id="msSubject" onchange="loadMarksheetView()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2.5 text-xs font-bold text-slate-800 min-h-[44px]">
-                <option value="ગુજરાતી">ગુજરાતી</option>
-                <option value="ગણિત" selected>ગણિત</option>
-                <option value="વિજ્ઞાન">વિજ્ઞાન</option>
-                <option value="સામાજિક વિજ્ઞાન">સામાજિક વિજ્ઞાન</option>
-                <option value="અંગ્રેજી">અંગ્રેજી</option>
-                <option value="હિન્દી">હિન્દી</option>
-                <option value="સંસ્કૃત">સંસ્કૃત</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-500 mb-1">પરીક્ષા</label>
-              <select id="msExam" onchange="loadMarksheetView()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2.5 text-xs font-bold text-slate-800 min-h-[44px]">
-                <option value="એકમ કસોટી - 25 ગુણ" data-max="25">એકમ કસોટી - 25 ગુણ</option>
-                <option value="પ્રથમ પરીક્ષા - 50 ગુણ" data-max="50">પ્રથમ પરીક્ષા - 50 ગુણ</option>
-                <option value="વાર્ષિક / બોર્ડ - 80 ગુણ" data-max="80">વાર્ષિક / બોર્ડ - 80 ગુણ</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-4 gap-2 text-center">
-          <div class="bg-white rounded-xl p-2 border border-slate-200">
-            <p class="text-[10px] font-bold text-slate-400">કુલ</p>
-            <p id="msStatTotal" class="text-base font-extrabold text-slate-800">0</p>
-          </div>
-          <div class="bg-emerald-50 rounded-xl p-2 border border-emerald-200">
-            <p class="text-[10px] font-bold text-emerald-700">પાસ</p>
-            <p id="msStatPass" class="text-base font-extrabold text-emerald-600">0</p>
-          </div>
-          <div class="bg-rose-50 rounded-xl p-2 border border-rose-200">
-            <p class="text-[10px] font-bold text-rose-700">નાપાસ</p>
-            <p id="msStatFail" class="text-base font-extrabold text-rose-600">0</p>
-          </div>
-          <div class="bg-indigo-50 rounded-xl p-2 border border-indigo-200">
-            <p class="text-[10px] font-bold text-indigo-700">સરેરાશ %</p>
-            <p id="msStatAvg" class="text-base font-extrabold text-indigo-700">0%</p>
-          </div>
-        </div>
-
-        <button onclick="saveCurrentMarks(true)" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-sm active:scale-[0.98] transition min-h-[48px]">
-          💾 બધા ગુણ Drive માં સેવ કરો
-        </button>
-
-        <div id="marksheetList" class="space-y-2.5"></div>
-      </section>
-
-      <!-- ===================================================== -->
-      <!-- TAB 3: પેપર જનરેટર                                    -->
-      <!-- ===================================================== -->
-      <section id="view-paper" class="tab-view hidden space-y-3.5">
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
-          <h2 class="text-base font-extrabold text-slate-800">📝 પેપર જનરેટર</h2>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-500 mb-1">ધોરણ</label>
-              <select id="pgStd" onchange="updatePaperSubjects()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2.5 text-xs font-bold text-slate-800 min-h-[44px]">
-                <option value="ધો. 9">ધો. 9</option>
-                <option value="ધો. 10" selected>ધો. 10</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-500 mb-1">વિષય</label>
-              <select id="pgSubject" onchange="renderSelectableQuestions()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2.5 text-xs font-bold text-slate-800 min-h-[44px]"></select>
-            </div>
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-500 mb-1">પરીક્ષા પ્રકાર</label>
-            <select id="pgType" onchange="renderPaperPreview()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2.5 text-xs font-bold text-slate-800 min-h-[44px]">
-              <option value="એકમ કસોટી">એકમ કસોટી</option>
-              <option value="પ્રકરણ કસોટી">પ્રકરણ કસોટી</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-slate-700">✅ પ્રશ્નો પસંદ કરો</h3>
-            <span id="selectedPaperMarksBadge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800">કુલ ગુણ: 0</span>
-          </div>
-          <div id="questionBankList" class="space-y-2"></div>
-        </div>
-
-        <div id="paperPreviewCard" class="bg-white rounded-2xl p-4 border-2 border-slate-300 shadow-sm space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-200 pb-2 no-print">
-            <span class="text-xs font-extrabold text-indigo-700">📄 લાઇવ પેપર પ્રીવ્યુ</span>
-            <button onclick="printPaper()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold active:scale-95 min-h-[40px]">
-              🖨️ Print / PDF
-            </button>
-          </div>
-          <div id="paperPreviewBody" class="text-xs leading-relaxed text-slate-800 space-y-3"></div>
-        </div>
-      </section>
-
-      <!-- ===================================================== -->
-      <!-- TAB 4: વધુ (પ્રોફાઇલ, વર્ગ સેટિંગ્સ, Drive & GR)        -->
-      <!-- ===================================================== -->
-      <section id="view-more" class="tab-view hidden space-y-3.5">
-
-        <!-- Teacher Profile Card -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-extrabold text-lg shrink-0">શિ</div>
-              <div class="min-w-0">
-                <p id="profileTeacherName" class="text-sm font-extrabold text-slate-800 truncate"></p>
-                <p id="profileEmail" class="text-[11px] font-medium text-slate-500 truncate"></p>
-              </div>
-            </div>
-            <button onclick="logoutUser()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold">લૉગઆઉટ</button>
-          </div>
-
-          <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200 flex items-center justify-between gap-2">
-            <div>
-              <p class="text-[11px] font-extrabold text-emerald-900">☁️ Google Drive Sync (appDataFolder)</p>
-              <p id="driveLastSyncLbl" class="text-[10px] text-emerald-700">સુરક્ષિત પ્રાઇવેટ બેકઅપ</p>
-            </div>
-            <button onclick="loadFromDriveAppData(true)" class="px-3 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-extrabold active:scale-95">
-              ↻ રિફ્રેશ
-            </button>
-          </div>
-
-          <!-- Profile & Class Setup Form -->
-          <div class="pt-2 border-t border-slate-100 space-y-2.5">
-            <p class="text-xs font-extrabold text-indigo-800">⚙️ શિક્ષક અને વર્ગ સેટિંગ્સ (ધો. ૯–૧૦)</p>
-            <input type="text" id="tName" placeholder="શિક્ષકનું નામ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
-            <input type="text" id="tSchool" placeholder="શાળાનું નામ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
-            <div class="grid grid-cols-2 gap-2">
-              <input type="text" id="tUdise" placeholder="UDISE કોડ (11 અંક)" maxlength="11" inputmode="numeric" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
-              <input type="tel" id="tMobile" placeholder="મોબાઇલ (10 અંક)" maxlength="10" inputmode="numeric" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <select id="tRole" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold min-h-[42px]">
-                <option value="Class Teacher">વર્ગ શિક્ષક</option>
-                <option value="Subject Teacher">વિષય શિક્ષક</option>
-              </select>
-              <input type="text" id="tYear" value="2026-27" placeholder="શૈક્ષણિક વર્ષ" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <select id="tStd" onchange="onStdStreamChange()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold min-h-[42px]">
-                <option value="9">ધોરણ 9</option>
-                <option value="10" selected>ધોરણ 10</option>
-              </select>
-              <select id="tStream" onchange="onStdStreamChange()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold min-h-[42px]">
-                <option value="General">General</option>
-                <option value="Vocational">Vocational</option>
-              </select>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <select id="tMedium" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold min-h-[42px]">
-                <option value="Gujarati">Gujarati</option>
-                <option value="English">English</option>
-                <option value="Hindi">Hindi</option>
-              </select>
-              <input type="text" id="tDiv" value="A" placeholder="વર્ગ (A/B/C/D)" maxlength="5" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold uppercase min-h-[42px]">
-            </div>
-            <button onclick="saveTeacherProfile()" class="w-full py-3 rounded-xl bg-indigo-600 text-white text-xs font-extrabold active:scale-95 min-h-[46px]">
-              💾 પ્રોફાઇલ Drive & Master Sheet માં સાચવો
-            </button>
-          </div>
-        </div>
-
-        <!-- Class Settings: Subject Teachers & Board Seat Prefix (from students.js) -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-slate-800">👩‍🏫 વિષય શિક્ષકો અને બોર્ડ સીટ નંબર</h3>
-            <button onclick="openClassSettingsModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold">
-              સેટિંગ ખોલો
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-500">દરેક વિષયના શિક્ષકનું નામ અને ધોરણ ૧૦ માટે બોર્ડ સીટ નંબર પ્રિફિક્સ (દા.ત. B) અહીં સેટ કરો.</p>
-        </div>
-
-        <!-- Future Modules -->
-        <div class="space-y-2.5">
-          <h3 class="text-xs font-extrabold text-slate-500 px-1">ભવિષ્યના ઉપયોગી વિભાગો</h3>
-          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs flex items-start justify-between gap-3">
-            <div class="flex items-start gap-3">
-              <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">📜</div>
               <div>
-                <h4 class="text-xs font-extrabold text-slate-800">શિક્ષણ અને પરિપત્રો (GR)</h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">શિક્ષણ વિભાગના નવા GR, યોજનાઓ અને પરિપત્રો</p>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">પરીક્ષા</label>
+                <select id="msExam" onchange="loadMarksheetView()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800 min-h-[42px]">
+                  <option value="એકમ કસોટી - 25 ગુણ" data-max="25">એકમ કસોટી - 25 ગુણ</option>
+                  <option value="પ્રથમ પરીક્ષા - 50 ગુણ" data-max="50">પ્રથમ પરીક્ષા - 50 ગુણ</option>
+                  <option value="વાર્ષિક / બોર્ડ - 80 ગુણ" data-max="80">વાર્ષિક / બોર્ડ - 80 ગુણ</option>
+                </select>
               </div>
             </div>
-            <span class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">ટૂંક સમયમાં</span>
-          </div>
-          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs flex items-start justify-between gap-3">
-            <div class="flex items-start gap-3">
-              <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">🗳️</div>
-              <div>
-                <h4 class="text-xs font-extrabold text-slate-800">BLO / ચૂંટણી કામગીરી</h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">BLO, HLO ફોર્મ્સ, ચેકલિસ્ટ અને ચૂંટણી સાહિત્ય</p>
-              </div>
-            </div>
-            <span class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">ટૂંક સમયમાં</span>
-          </div>
-        </div>
-      </section>
-    </main>
 
-    <!-- FIXED BOTTOM NAVIGATION BAR -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
-      <div class="grid grid-cols-4 h-[66px]">
+            <div class="lg:col-span-6 grid grid-cols-4 gap-2 text-center">
+              <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+                <p class="text-[10px] font-bold text-slate-400">કુલ</p>
+                <p id="msStatTotal" class="text-base font-extrabold text-slate-800">0</p>
+              </div>
+              <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200">
+                <p class="text-[10px] font-bold text-emerald-700">પાસ</p>
+                <p id="msStatPass" class="text-base font-extrabold text-emerald-600">0</p>
+              </div>
+              <div class="bg-rose-50 rounded-xl p-2.5 border border-rose-200">
+                <p class="text-[10px] font-bold text-rose-700">નાપાસ</p>
+                <p id="msStatFail" class="text-base font-extrabold text-rose-600">0</p>
+              </div>
+              <div class="bg-indigo-50 rounded-xl p-2.5 border border-indigo-200">
+                <p class="text-[10px] font-bold text-indigo-700">સરેરાશ %</p>
+                <p id="msStatAvg" class="text-base font-extrabold text-indigo-700">0%</p>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="saveCurrentMarks(true)" class="w-full sm:w-auto sm:px-8 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-sm active:scale-[0.98] transition min-h-[46px]">
+            💾 બધા ગુણ Drive માં સેવ કરો
+          </button>
+
+          <div id="marksheetList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- TAB 3: પેપર જનરેટર (Split View on Laptop)              -->
+        <!-- ===================================================== -->
+        <section id="view-paper" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-5 space-y-3.5">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+              <h2 class="text-base font-extrabold text-slate-800">📝 પેપર જનરેટર</h2>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-500 mb-1">ધોરણ</label>
+                  <select id="pgStd" onchange="updatePaperSubjects()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2.5 text-xs font-bold text-slate-800 min-h-[44px]">
+                    <option value="ધો. 9">ધો. 9</option>
+                    <option value="ધો. 10" selected>ધો. 10</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-500 mb-1">વિષય</label>
+                  <select id="pgSubject" onchange="renderSelectableQuestions()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2.5 text-xs font-bold text-slate-800 min-h-[44px]"></select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">પરીક્ષા પ્રકાર</label>
+                <select id="pgType" onchange="renderPaperPreview()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2.5 text-xs font-bold text-slate-800 min-h-[44px]">
+                  <option value="એકમ કસોટી">એકમ કસોટી</option>
+                  <option value="પ્રકરણ કસોટી">પ્રકરણ કસોટી</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-extrabold text-slate-700">✅ પ્રશ્નો પસંદ કરો</h3>
+                <span id="selectedPaperMarksBadge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800">કુલ ગુણ: 0</span>
+              </div>
+              <div id="questionBankList" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div id="paperPreviewCard" class="bg-white rounded-2xl p-5 border-2 border-slate-300 shadow-sm space-y-3 lg:sticky lg:top-[76px]">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-2 no-print">
+                <span class="text-xs font-extrabold text-indigo-700">📄 લાઇવ પેપર પ્રીવ્યુ</span>
+                <button onclick="printPaper()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold active:scale-95 min-h-[40px]">
+                  🖨️ Print / PDF
+                </button>
+              </div>
+              <div id="paperPreviewBody" class="text-xs md:text-sm leading-relaxed text-slate-800 space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- TAB 4: વધુ (પ્રોફાઇલ, વર્ગ સેટિંગ્સ, Drive & GR)        -->
+        <!-- ===================================================== -->
+        <section id="view-more" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- Left: Teacher Profile -->
+          <div class="lg:col-span-7 bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-xs space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-extrabold text-lg shrink-0">શિ</div>
+                <div class="min-w-0">
+                  <p id="profileTeacherName" class="text-sm font-extrabold text-slate-800 truncate"></p>
+                  <p id="profileEmail" class="text-[11px] font-medium text-slate-500 truncate"></p>
+                </div>
+              </div>
+              <button onclick="logoutUser()" class="lg:hidden px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold">લૉગઆઉટ</button>
+            </div>
+
+            <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[11px] font-extrabold text-emerald-900">☁️ Google Drive Sync (appDataFolder)</p>
+                <p id="driveLastSyncLbl" class="text-[10px] text-emerald-700">સુરક્ષિત પ્રાઇવેટ બેકઅપ</p>
+              </div>
+              <button onclick="loadFromDriveAppData(true)" class="px-3 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-extrabold active:scale-95">
+                ↻ રિફ્રેશ
+              </button>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 space-y-2.5">
+              <p class="text-xs font-extrabold text-indigo-800">⚙️ શિક્ષક અને વર્ગ સેટિંગ્સ (ધો. ૯–૧૦)</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input type="text" id="tName" placeholder="શિક્ષકનું નામ" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+                <input type="text" id="tSchool" placeholder="શાળાનું નામ" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+                <input type="text" id="tUdise" placeholder="UDISE કોડ (11 અંક)" maxlength="11" inputmode="numeric" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+                <input type="tel" id="tMobile" placeholder="મોબાઇલ (10 અંક)" maxlength="10" inputmode="numeric" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+                <select id="tRole" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold min-h-[42px]">
+                  <option value="Class Teacher">વર્ગ શિક્ષક</option>
+                  <option value="Subject Teacher">વિષય શિક્ષક</option>
+                </select>
+                <input type="text" id="tYear" value="2026-27" placeholder="શૈક્ષણિક વર્ષ" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+                <select id="tStd" onchange="onStdStreamChange()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold min-h-[42px]">
+                  <option value="9">ધોરણ 9</option>
+                  <option value="10" selected>ધોરણ 10</option>
+                </select>
+                <select id="tStream" onchange="onStdStreamChange()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold min-h-[42px]">
+                  <option value="General">General</option>
+                  <option value="Vocational">Vocational</option>
+                </select>
+                <select id="tMedium" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold min-h-[42px]">
+                  <option value="Gujarati">Gujarati</option>
+                  <option value="English">English</option>
+                  <option value="Hindi">Hindi</option>
+                </select>
+                <input type="text" id="tDiv" value="A" placeholder="વર્ગ (A/B/C/D)" maxlength="5" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold uppercase min-h-[42px]">
+              </div>
+              <button onclick="saveTeacherProfile()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold active:scale-95 min-h-[46px]">
+                💾 પ્રોફાઇલ Drive & Master Sheet માં સાચવો
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Class Settings + Future Modules -->
+          <div class="lg:col-span-5 space-y-3.5">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-extrabold text-slate-800">👩‍🏫 વિષય શિક્ષકો અને બોર્ડ સીટ નંબર</h3>
+                <button onclick="openClassSettingsModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold">
+                  સેટિંગ ખોલો
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-500">દરેક વિષયના શિક્ષકનું નામ અને ધોરણ ૧૦ માટે બોર્ડ સીટ નંબર પ્રિફિક્સ (દા.ત. B) અહીં સેટ કરો.</p>
+            </div>
+
+            <div class="space-y-2.5">
+              <h3 class="text-xs font-extrabold text-slate-500 px-1">ભવિષ્યના ઉપયોગી વિભાગો</h3>
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">📜</div>
+                  <div>
+                    <h4 class="text-xs font-extrabold text-slate-800">શિક્ષણ અને પરિપત્રો (GR)</h4>
+                    <p class="text-[11px] text-slate-500 mt-0.5">શિક્ષણ વિભાગના નવા GR, યોજનાઓ અને પરિપત્રો</p>
+                  </div>
+                </div>
+                <span class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">ટૂંક સમયમાં</span>
+              </div>
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">🗳️</div>
+                  <div>
+                    <h4 class="text-xs font-extrabold text-slate-800">BLO / ચૂંટણી કામગીરી</h4>
+                    <p class="text-[11px] text-slate-500 mt-0.5">BLO, HLO ફોર્મ્સ, ચેકલિસ્ટ અને ચૂંટણી સાહિત્ય</p>
+                  </div>
+                </div>
+                <span class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">ટૂંક સમયમાં</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- MOBILE FIXED BOTTOM NAVIGATION BAR (Hidden on lg and above) -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+      <div class="grid grid-cols-4 h-[64px]">
         <button onclick="switchMainTab('register')" id="navBtn-register" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-indigo-700 font-extrabold">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
           <span class="text-[11px]">વર્ગ રજીસ્ટર</span>
@@ -632,24 +656,24 @@
       </div>
     </nav>
 
-    <!-- FULL 50+ FIELD STUDENT ADD/EDIT MODAL (POPULATED BY students.js) -->
-    <div id="studentModal" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/60 backdrop-blur-xs">
-      <div class="w-full max-w-md bg-white rounded-t-3xl p-4 shadow-2xl max-h-[94vh] overflow-y-auto space-y-3">
-        <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto"></div>
+    <!-- RESPONSIVE STUDENT MODAL (Bottom Sheet on Mobile, Centered Wide Dialog on Laptop) -->
+    <div id="studentModal" class="fixed inset-0 z-50 hidden items-end md:items-center justify-center bg-slate-900/60 backdrop-blur-xs md:p-4">
+      <div class="w-full max-w-2xl bg-white rounded-t-3xl md:rounded-3xl p-4 md:p-6 shadow-2xl max-h-[94vh] overflow-y-auto space-y-3">
+        <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto md:hidden"></div>
         <div class="flex items-center justify-between sticky top-0 bg-white py-1 z-10 border-b border-slate-100">
-          <h3 id="studentModalTitle" class="text-sm font-extrabold text-indigo-900">નવો વિદ્યાર્થી નોંધણી</h3>
+          <h3 id="studentModalTitle" class="text-sm md:text-base font-extrabold text-indigo-900">નવો વિદ્યાર્થી નોંધણી</h3>
           <button onclick="closeStudentFormModal()" class="p-1.5 rounded-full bg-slate-100 text-slate-600 min-h-[36px] min-w-[36px]">✕</button>
         </div>
         <form id="studentMasterForm" onsubmit="handleSaveStudentMaster(event)" class="space-y-3"></form>
       </div>
     </div>
 
-    <!-- CLASS SETTINGS MODAL (SUBJECT TEACHERS & BOARD SEAT NOS) -->
-    <div id="classSettingsModal" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/60 backdrop-blur-xs">
-      <div class="w-full max-w-md bg-white rounded-t-3xl p-4 shadow-2xl max-h-[92vh] overflow-y-auto space-y-3">
-        <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto"></div>
+    <!-- RESPONSIVE CLASS SETTINGS MODAL -->
+    <div id="classSettingsModal" class="fixed inset-0 z-50 hidden items-end md:items-center justify-center bg-slate-900/60 backdrop-blur-xs md:p-4">
+      <div class="w-full max-w-lg bg-white rounded-t-3xl md:rounded-3xl p-4 md:p-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-3">
+        <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto md:hidden"></div>
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-          <h3 class="text-sm font-extrabold text-indigo-900">⚙️ વર્ગ સેટિંગ્સ</h3>
+          <h3 class="text-sm md:text-base font-extrabold text-indigo-900">⚙️ વર્ગ સેટિંગ્સ</h3>
           <button onclick="closeClassSettingsModal()" class="p-1.5 rounded-full bg-slate-100 text-slate-600 min-h-[36px] min-w-[36px]">✕</button>
         </div>
         <div id="classSettingsBody" class="space-y-3"></div>
@@ -657,7 +681,7 @@
     </div>
 
     <!-- TOAST NOTIFICATION -->
-    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+    <div id="toast" class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
       <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-center gap-2 text-xs font-bold text-center">
         <span id="toastIcon">✅</span>
         <span id="toastMsg">સફળતાપૂર્વક સેવ થયું!</span>
@@ -689,8 +713,8 @@
       },
       classSettings: { ageDate: "", seatPrefix: "", subjectTeachers: {}, seatNos: {} },
       students: [],
-      attendance: {}, // { "YYYY-MM-DD": { type: "W", absentRolls: [2, 5] } }
-      marks: {},      // { "subject|exam": { roll: score } }
+      attendance: {},
+      marks: {},
       updatedAt: ""
     };
 
@@ -727,7 +751,6 @@
       return `ધોરણ ${t.std || "10"} - ${t.div || "A"}`;
     }
 
-    // --- Google OAuth ---
     function initOAuth() {
       if (!window.google || !google.accounts || !google.accounts.oauth2) return false;
       if (!tokenClient) {
@@ -783,11 +806,10 @@
       updatePaperSubjects();
     }
 
-    // --- Drive appDataFolder Sync ---
     function setDrivePill(state, text) {
       const dot = document.getElementById("driveDot");
       const lbl = document.getElementById("drivePillText");
-      dot.className = "w-2 h-2 rounded-full " + (state === "ok" ? "bg-emerald-400" : state === "busy" ? "bg-amber-300 animate-pulse" : "bg-rose-400");
+      dot.className = "w-2 h-2 rounded-full " + (state === "ok" ? "bg-emerald-400 lg:bg-emerald-500" : state === "busy" ? "bg-amber-300 animate-pulse" : "bg-rose-400");
       lbl.textContent = text;
     }
 
@@ -858,11 +880,12 @@
       }
     }
 
-    // --- Profile & Master Sheet Sync ---
     function hydrateProfileUI() {
       const t = appData.teacher;
       document.getElementById("profileTeacherName").textContent = t.name || "શિક્ષક";
       document.getElementById("profileEmail").textContent = t.email || "";
+      document.getElementById("sideTeacherName").textContent = t.name || "શિક્ષક";
+      document.getElementById("sideSchoolName").textContent = t.school || "શાળાની વિગત ઉમેરો";
       document.getElementById("headerClassLabel").textContent =
         `ધોરણ ${t.std || "10"} - ${t.div || "A"} • ${t.stream || "General"} • ${t.year || "2026-27"}`;
       document.getElementById("tName").value = t.name || "";
@@ -917,7 +940,6 @@
       showToast("પ્રોફાઇલ Drive અને Master Sheet માં સેવ થઈ ગઈ!", "✅");
     }
 
-    // --- Attendance Helpers (Preserving Yesterday's Exact Mobile UX) ---
     function getActiveStudents() {
       return appData.students
         .filter(s => (s.status || "Active") === "Active")
@@ -928,7 +950,6 @@
       const rec = appData.attendance[currentDate];
       if (!rec) return new Set();
       if (Array.isArray(rec.absentRolls)) return new Set(rec.absentRolls.map(Number));
-      // Backward compatibility with old { studentId: "A" } format
       const s = new Set();
       getActiveStudents().forEach(st => { if (rec[st.id] === "A") s.add(Number(st.roll)); });
       return s;
@@ -1004,8 +1025,8 @@
 
       const container = document.getElementById("studentCardsList");
       if (!total) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-dashed border-slate-300 text-xs text-slate-500">
-          હજી કોઈ વિદ્યાર્થી ઉમેરેલ નથી. ઉપર <b>+ નવો વિદ્યાર્થી</b> અથવા <b>👨‍🎓 વિદ્યાર્થી → Excel Import</b> વાપરો.
+        container.innerHTML = `<div class="md:col-span-2 bg-white rounded-2xl p-6 text-center border border-dashed border-slate-300 text-xs text-slate-500">
+          હજી કોઈ વિદ્યાર્થી ઉમેરેલ નથી. ઉપર <b>+ નવો વિદ્યાર્થી</b> અથવા <b>👨‍🎓 વિદ્યાર્થી યાદી → Excel Import</b> વાપરો.
         </div>`;
       } else {
         container.innerHTML = "";
@@ -1062,7 +1083,6 @@
       document.getElementById("sumGirlsA").textContent = gA;
     }
 
-    // --- WhatsApp & SwiftChat ---
     function copyTextFallback(text) {
       const ta = document.createElement("textarea");
       ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
@@ -1113,7 +1133,6 @@
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
-    // --- Marksheet (Syncs with Drive) ---
     function getMaxMarks() {
       const sel = document.getElementById("msExam");
       return parseFloat(sel.options[sel.selectedIndex].getAttribute("data-max")) || 25;
@@ -1220,7 +1239,6 @@
       if (notify) await syncWithDrive(true);
     }
 
-    // --- Paper Generator ---
     function updatePaperSubjects() {
       const subSelect = document.getElementById("pgSubject");
       subSelect.innerHTML = `<option value="ગણિત">ગણિત</option><option value="વિજ્ઞાન">વિજ્ઞાન</option>`;
@@ -1286,14 +1304,22 @@
       window.print();
     }
 
-    // --- Navigation ---
     function switchMainTab(tab) {
       document.querySelectorAll(".tab-view").forEach(v => v.classList.add("hidden"));
       document.getElementById(`view-${tab}`).classList.remove("hidden");
+
+      // Update Mobile Bottom Nav
       document.querySelectorAll(".bottom-nav-btn").forEach(b => {
         b.className = "bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold";
       });
       document.getElementById(`navBtn-${tab}`).className = "bottom-nav-btn flex flex-col items-center justify-center gap-1 text-indigo-700 font-extrabold";
+
+      // Update Desktop Sidebar Nav
+      document.querySelectorAll(".side-nav-btn").forEach(b => {
+        b.className = "side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-indigo-200 hover:bg-white/10 transition";
+      });
+      document.getElementById(`sideBtn-${tab}`).className = "side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-extrabold bg-indigo-600 text-white shadow-sm transition";
+
       if (tab === "marksheet") loadMarksheetView();
       if (tab === "paper") renderPaperPreview();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1304,8 +1330,8 @@
         const active = k === sub;
         document.getElementById(`subView-${k}`).classList.toggle("hidden", !active);
         document.getElementById(`subBtn-${k}`).className = active
-          ? "py-2 px-1.5 rounded-xl text-[11px] font-extrabold bg-white text-indigo-700 shadow-xs transition min-h-[42px]"
-          : "py-2 px-1.5 rounded-xl text-[11px] font-bold text-slate-600 transition min-h-[42px]";
+          ? "py-2.5 px-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition min-h-[42px]"
+          : "py-2.5 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[42px]";
       });
       if (sub === "students") renderStudentMasterList();
       if (sub === "summary") renderStrengthSummary();
@@ -1329,7 +1355,6 @@
       toastTimer = setTimeout(() => t.classList.add("opacity-0", "translate-y-4"), 2600);
     }
 
-    // Auto-login on page load
     window.addEventListener("load", async () => {
       try {
         const saved = JSON.parse(localStorage.getItem(AUTH_CACHE_KEY) || "null");
@@ -1344,7 +1369,7 @@
     });
   </script>
 
-  <!-- PHASE 1 MODULE: STD 9-10 STUDENT MASTER, EXCELJS & 4 CLASS TABLES -->
+  <!-- PHASE 1 MODULE -->
   <script src="./students.js"></script>
 </body>
 </html>
