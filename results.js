@@ -1108,3 +1108,65 @@ window.renderInternalResultView = function (students, allSubs) {
     };
   }
 })();
+// =========================================================
+// INTERNAL ENTRY MOBILE FIT: SHOW ONLY ROLL NO (NO SCROLL)
+// =========================================================
+(function kavyamInternalEntryRollOnly() {
+  function applyRollOnlyToInternalEntry() {
+    const scope =
+      document.getElementById("marksInternalWorkspace") ||
+      document.getElementById("internalMarksEntryBox") ||
+      document.getElementById("view-marksheet");
+    if (!scope) return;
+
+    scope.querySelectorAll("table").forEach(tbl => {
+      const headers = [...tbl.querySelectorAll("thead th")];
+      if (!headers.length) return;
+
+      const hasInternalCols = headers.some(th =>
+        /ભાગ\s*1|FIRST|કુલ\s*\/?\s*20|TOTAL/i.test(th.textContent || "")
+      );
+      if (!hasInternalCols) return;
+
+      const firstTh = headers[0];
+      if (firstTh && /રોલ|roll/i.test(firstTh.textContent || "")) {
+        firstTh.textContent = "રોલ";
+        firstTh.style.width = "54px";
+        firstTh.style.minWidth = "54px";
+        firstTh.style.textAlign = "center";
+      }
+
+      tbl.querySelectorAll("tbody tr").forEach(tr => {
+        const firstTd = tr.children[0];
+        if (!firstTd) return;
+        if (!firstTd.dataset.origHtml) firstTd.dataset.origHtml = firstTd.innerHTML;
+
+        const txt = (firstTd.textContent || "").trim();
+        const m = txt.match(/^\d+/);
+        if (m) {
+          firstTd.textContent = m[0];
+          firstTd.style.textAlign = "center";
+          firstTd.style.fontWeight = "800";
+          firstTd.style.whiteSpace = "nowrap";
+        }
+      });
+
+      const wrap = tbl.parentElement;
+      if (wrap) {
+        wrap.style.overflowX = "hidden";
+      }
+      tbl.style.width = "100%";
+      tbl.style.tableLayout = "fixed";
+    });
+  }
+
+  const obs = new MutationObserver(() => applyRollOnlyToInternalEntry());
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+  } else {
+    document.addEventListener("DOMContentLoaded", () => {
+      obs.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+  setInterval(applyRollOnlyToInternalEntry, 700);
+})();
