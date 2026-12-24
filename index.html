@@ -181,21 +181,16 @@
         <section id="view-register" class="tab-view space-y-4">
 
           <!-- 3-Way Sub-Toggle -->
-          <div class="max-w-xl grid grid-cols-3 bg-slate-200/80 p-1 rounded-2xl gap-1">
-            <button onclick="switchRegisterSub('attendance')" id="subBtn-attendance" class="py-2.5 px-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition min-h-[42px]">
-              📋 રોજિંદી હાજરી
-            </button>
-            <button onclick="switchRegisterSub('students')" id="subBtn-students" class="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[42px]">
-              👨‍🎓 વિદ્યાર્થી યાદી
-            </button>
-            <button onclick="switchRegisterSub('summary')" id="subBtn-summary" class="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[42px]">
-              📊 સંખ્યા પત્રક
-            </button>
-          </div>
+          <div class="max-w-2xl grid grid-cols-2 sm:grid-cols-4 bg-slate-200/80 p-1 rounded-2xl gap-1">
+  <button onclick="switchRegisterSub('attendance')" id="subBtn-attendance" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition min-h-[40px]">📋 દૈનિક હાજરી</button>
+  <button onclick="switchRegisterSub('attPro')" id="subBtn-attPro" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[40px]">📅 માસિક & રજા</button>
+  <button onclick="switchRegisterSub('students')" id="subBtn-students" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[40px]">👨‍🎓 વિદ્યાર્થી યાદી</button>
+  <button onclick="switchRegisterSub('summary')" id="subBtn-summary" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[40px]">📊 સંખ્યા પત્રક</button>
+</div>
 
           <!-- SUB-VIEW 1A: રોજિંદી હાજરી (Responsive 2-Col on Laptop) -->
           <div id="subView-attendance" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-
+<div id="subView-attPro" class="hidden space-y-3.5"></div>
             <!-- Left Control Column (Sticky on Laptop) -->
             <div class="lg:col-span-5 xl:col-span-4 space-y-3.5 lg:sticky lg:top-[76px]">
               <!-- Date Selector Row -->
@@ -1327,16 +1322,17 @@
     }
 
     function switchRegisterSub(sub) {
-      ["attendance", "students", "summary"].forEach(k => {
-        const active = k === sub;
-        document.getElementById(`subView-${k}`).classList.toggle("hidden", !active);
-        document.getElementById(`subBtn-${k}`).className = active
-          ? "py-2.5 px-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition min-h-[42px]"
-          : "py-2.5 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[42px]";
-      });
-      if (sub === "students") renderStudentMasterList();
-      if (sub === "summary") renderStrengthSummary();
-    }
+  ["attendance", "attPro", "students", "summary"].forEach(k => {
+    const active = k === sub;
+    document.getElementById(`subView-${k}`).classList.toggle("hidden", !active);
+    document.getElementById(`subBtn-${k}`).className = active
+      ? "py-2 px-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition min-h-[40px]"
+      : "py-2 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[40px]";
+  });
+  if (sub === "attPro" && typeof renderAttendancePro === "function") renderAttendancePro();
+  if (sub === "students") renderStudentMasterList();
+  if (sub === "summary") renderStrengthSummary();
+}
 
     function renderAllViews() {
       syncQuickAbsentInput();
@@ -1371,6 +1367,7 @@
   </script>
 
   <!-- PHASE 1 MODULE -->
-  <script src="./students.js"></script>
+ <script src="./students.js"></script>
+<script src="./attendance.js"></script>
 </body>
 </html>
