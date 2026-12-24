@@ -22,15 +22,15 @@ function normalizeStudentRecord(s) {
   };
   const religion = relMap[s.religion] || s.religion || "હિન્દુ";
   const builtName = [s.firstName, s.fatherName, s.surname].filter(Boolean).join(" ").trim();
-const fullName = builtName || s.name || "";
+  const fullName = builtName || s.name || "";
 
   return {
     id: s.id || ("st_" + Date.now() + "_" + Math.floor(Math.random() * 100000)),
     roll: Number(s.roll) || 0,
     grNo: String(s.grNo || ""),
-    surname: s.surname || "",
     firstName: s.firstName || "",
     fatherName: s.fatherName || "",
+    surname: s.surname || "",
     motherName: s.motherName || "",
     name: fullName,
     gender,
@@ -71,7 +71,6 @@ const fullName = builtName || s.name || "";
   };
 }
 
-// --- Exact Age Calculation ---
 function calcExactAge(dobISO, refISO) {
   if (!dobISO || !refISO) return "";
   const dob = new Date(dobISO + "T00:00:00");
@@ -91,7 +90,6 @@ async function saveAgeCalcDate() {
   await syncWithDrive(true);
 }
 
-// --- Render Master Student List ---
 function renderStudentMasterList() {
   const box = document.getElementById("studentMasterList");
   if (!box) return;
@@ -133,7 +131,6 @@ function renderStudentMasterList() {
   }).join("");
 }
 
-// --- Full 50+ Field Add/Edit Student Form ---
 let editingStudentId = null;
 
 function openStudentFormModal(id = null) {
@@ -164,10 +161,6 @@ function openStudentFormModal(id = null) {
       <div class="grid grid-cols-2 gap-2 pt-2">
         ${inp("fRoll", "રોલ નંબર", s ? s.roll : nextRoll, "number", true, 'min="1" inputmode="numeric"')}
         ${inp("fGr", "G.R. નંબર", s?.grNo, "text", true)}
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        ${inp("fSurname", "અટક (Surname)", s?.surname, "text", true)}
-        ${inp("fFirstName", "વિદ્યાર્થીનું નામ", s?.firstName, "text", true)}
       </div>
       <div class="grid grid-cols-2 gap-2">
         ${inp("fFirstName", "વિદ્યાર્થીનું નામ", s?.firstName, "text", true)}
@@ -289,8 +282,8 @@ async function handleSaveStudentMaster(e) {
 
   const rec = normalizeStudentRecord({
     id: editingStudentId || undefined,
-    roll, grNo: v("fGr"), surname: v("fSurname"), firstName: v("fFirstName"),
-    fatherName: v("fFatherName"), motherName: v("fMotherName"),
+    roll, grNo: v("fGr"), firstName: v("fFirstName"), fatherName: v("fFatherName"),
+    surname: v("fSurname"), motherName: v("fMotherName"),
     name: [v("fFirstName"), v("fFatherName"), v("fSurname")].filter(Boolean).join(" "),
     gender: v("fGender"), category: v("fCategory"), religion: v("fReligion"),
     subCaste: v("fSubCaste"), birthDate: v("fDob"),
@@ -325,7 +318,6 @@ async function deleteStudentRecord(id) {
   await syncWithDrive(true);
 }
 
-// --- 4 Class Detail Tables ---
 function setSummaryMode(mode) {
   summaryMode = mode;
   const isEnr = mode === "enrolled";
@@ -417,9 +409,6 @@ function shareStrengthSummary(toWhatsApp) {
   else { copyTextFallback(txt); showToast("સંખ્યા પત્રક કોપી થઈ ગયું!", "📋"); }
 }
 
-// =========================================================
-// EXCELJS LOADER, BLANK TEMPLATE DOWNLOAD & SMART IMPORT
-// =========================================================
 const EXCEL_COLS = [
   { key: "roll", header: "Roll No.", req: true, aliases: ["roll", "roll no", "roll no."] },
   { key: "grNo", header: "GR No.", req: true, aliases: ["gr", "gr no", "gr no.", "g.r. no"] },
@@ -602,7 +591,6 @@ async function importStudentExcel() {
   }
 }
 
-// --- Class Settings Modal (Subject Teachers & Board Seat Prefix) ---
 function openClassSettingsModal() {
   const isTen = String(appData.teacher.std) === "10";
   const subjects = ["ગુજરાતી", "અંગ્રેજી", "ગણિત", "વિજ્ઞાન", "સામાજિક વિજ્ઞાન", "હિન્દી", "સંસ્કૃત", "P.T.", "Computer", "Drawing", "Music"];
