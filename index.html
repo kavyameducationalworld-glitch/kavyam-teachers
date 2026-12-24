@@ -804,6 +804,7 @@
       document.getElementById("displayDateText").textContent = formatDDMMYYYY(currentDate);
       await loadFromDriveAppData(false);
       updatePaperSubjects();
+      switchMainTab("more");
     }
 
     function setDrivePill(state, text) {
