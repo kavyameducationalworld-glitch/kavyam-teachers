@@ -1085,54 +1085,67 @@ function downloadSubjectBookPDF(bookId, title) {
   setTimeout(run, 2000);
 })();
 // =========================================================
-// INTERNAL ENTRY MOBILE FIT: SHOW ONLY ROLL NO (NO SCROLL)
+// INTERNAL ENTRY MOBILE FIT: SHOW ONLY ROLL NO (NO ID NEEDED)
 // =========================================================
 (function kavyamInternalEntryRollOnly() {
   function applyRollOnlyToInternalEntry() {
-    const scope =
-      document.getElementById("marksInternalWorkspace") ||
-      document.getElementById("internalMarksEntryBox") ||
-      document.getElementById("view-marksheet");
-    if (!scope) return;
+    document.querySelectorAll("table").forEach(tbl => {
+      const firstRow = tbl.querySelector("thead tr") || tbl.querySelector("tr");
+      if (!firstRow) return;
 
-    scope.querySelectorAll("table").forEach(tbl => {
-      const headers = [...tbl.querySelectorAll("thead th")];
-      if (!headers.length) return;
+      const headers = [...firstRow.querySelectorAll("th, td")];
+      if (headers.length < 5) return;
 
-      const hasInternalCols = headers.some(th =>
-        /ભાગ\s*1|FIRST|કુલ\s*\/?\s*20|TOTAL/i.test(th.textContent || "")
-      );
-      if (!hasInternalCols) return;
+      const headerTexts = headers.map(h => (h.textContent || "").trim());
+      const isInternalEntryTable =
+        headerTexts.some(t => /ભાગ\s*1/i.test(t)) &&
+        headerTexts.some(t => /કુલ/i.test(t));
+      if (!isInternalEntryTable) return;
 
+      // 1. Header: "રોલ • નામ" -> "રોલ"
       const firstTh = headers[0];
-      if (firstTh && /રોલ|roll/i.test(firstTh.textContent || "")) {
+      if (/રોલ/i.test(firstTh.textContent || "")) {
         firstTh.textContent = "રોલ";
-        firstTh.style.width = "54px";
-        firstTh.style.minWidth = "54px";
+        firstTh.style.width = "46px";
         firstTh.style.textAlign = "center";
+        firstTh.style.padding = "8px 4px";
       }
 
-      tbl.querySelectorAll("tbody tr").forEach(tr => {
-        const firstTd = tr.children[0];
-        if (!firstTd) return;
-        if (!firstTd.dataset.origHtml) firstTd.dataset.origHtml = firstTd.innerHTML;
+      // 2. Rows: "1. NAYKA AAROHI..." -> "1"
+      const rows = tbl.querySelectorAll("tbody tr");
+      rows.forEach(tr => {
+        if (tr === firstRow) return;
+        const td = tr.children[0];
+        if (!td) return;
 
-        const txt = (firstTd.textContent || "").trim();
-        const m = txt.match(/^\d+/);
+        const txt = (td.textContent || "").trim();
+        const m = txt.match(/^(\d+)/);
         if (m) {
-          firstTd.textContent = m[0];
-          firstTd.style.textAlign = "center";
-          firstTd.style.fontWeight = "800";
-          firstTd.style.whiteSpace = "nowrap";
+          if (!td.title && txt.length > m[1].length) td.title = txt;
+          if (td.textContent.trim() !== m[1]) td.textContent = m[1];
+          td.style.textAlign = "center";
+          td.style.fontWeight = "800";
+          td.style.padding = "8px 4px";
+          td.style.whiteSpace = "nowrap";
         }
+
+        // Mobile fit: compact inputs inside this table
+        tr.querySelectorAll("input").forEach(inp => {
+          inp.style.width = "100%";
+          inp.style.maxWidth = "56px";
+          inp.style.minWidth = "0";
+          inp.style.padding = "4px 2px";
+          inp.style.textAlign = "center";
+        });
       });
 
-      const wrap = tbl.parentElement;
-      if (wrap) {
-        wrap.style.overflowX = "hidden";
-      }
+      // 3. Fit table inside mobile screen
       tbl.style.width = "100%";
+      tbl.style.minWidth = "0";
       tbl.style.tableLayout = "fixed";
+      if (tbl.parentElement) {
+        tbl.parentElement.style.overflowX = "hidden";
+      }
     });
   }
 
@@ -1144,5 +1157,5 @@ function downloadSubjectBookPDF(bookId, title) {
       obs.observe(document.body, { childList: true, subtree: true });
     });
   }
-  setInterval(applyRollOnlyToInternalEntry, 700);
+  setInterval(applyRollOnlyToInternalEntry, 500);
 })();
