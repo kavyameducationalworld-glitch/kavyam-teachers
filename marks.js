@@ -1084,3 +1084,66 @@ function downloadSubjectBookPDF(bookId, title) {
   setTimeout(run, 800);
   setTimeout(run, 2000);
 })();
+// =========================================================
+// SAFE INTERNAL ENTRY MOBILE FIT: ONLY ROLL NO (NO LOOP)
+// =========================================================
+(function kavyamInternalEntryRollOnlySafe() {
+  function applyRollOnly() {
+    document.querySelectorAll("table").forEach(tbl => {
+      if (tbl.dataset.kavyamRollFixed === "1") return;
+
+      const firstRow = tbl.querySelector("thead tr") || tbl.querySelector("tr");
+      if (!firstRow) return;
+
+      const headers = [...firstRow.querySelectorAll("th, td")];
+      if (headers.length < 5) return;
+
+      const headerTexts = headers.map(h => (h.textContent || "").trim());
+      const isInternalTable =
+        headerTexts.some(t => /ભાગ\s*1/i.test(t)) &&
+        headerTexts.some(t => /કુલ/i.test(t));
+      if (!isInternalTable) return;
+
+      // Mark first so it never runs twice on the same table
+      tbl.dataset.kavyamRollFixed = "1";
+
+      const firstTh = headers[0];
+      if (firstTh && firstTh.textContent.trim() !== "રોલ") {
+        firstTh.textContent = "રોલ";
+        firstTh.style.width = "46px";
+        firstTh.style.textAlign = "center";
+        firstTh.style.padding = "8px 4px";
+      }
+
+      tbl.querySelectorAll("tbody tr").forEach(tr => {
+        const td = tr.children[0];
+        if (!td) return;
+        const txt = (td.textContent || "").trim();
+        const m = txt.match(/^(\d+)/);
+        if (m && txt !== m[1]) {
+          td.title = txt;
+          td.textContent = m[1];
+          td.style.textAlign = "center";
+          td.style.fontWeight = "800";
+          td.style.padding = "8px 4px";
+          td.style.whiteSpace = "nowrap";
+        }
+        tr.querySelectorAll("input").forEach(inp => {
+          inp.style.width = "100%";
+          inp.style.maxWidth = "56px";
+          inp.style.minWidth = "0";
+          inp.style.padding = "4px 2px";
+          inp.style.textAlign = "center";
+        });
+      });
+
+      tbl.style.width = "100%";
+      tbl.style.minWidth = "0";
+      tbl.style.tableLayout = "fixed";
+      if (tbl.parentElement) tbl.parentElement.style.overflowX = "hidden";
+    });
+  }
+
+  // No MutationObserver — lightweight check only
+  setInterval(applyRollOnly, 800);
+})();
