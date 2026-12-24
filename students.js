@@ -1,4 +1,4 @@
-// students.js — Kavyam Educational World (Std 9-10 General & Vocational + Upgraded Excel Import/Export)
+// students.js — Kavyam Educational World (Std 9-10 General & Vocational + Clean Excel Import/Export)
 
 const VOCATIONAL_TRADES = [
   "Assistant Beauty Therapist", "Assistant Mason", "Assistant Plumber General",
@@ -90,63 +90,15 @@ async function saveAgeCalcDate() {
   await syncWithDrive(true);
 }
 
-// --- Dedicated Clean Excel Import & Blank Template Card ---
-function ensureStudentExcelPanel() {
-  const subView = document.getElementById("subView-students");
-  if (!subView || document.getElementById("studentExcelProCard")) return;
-
-  // Hide old compact file label if present in index.html
-  const oldFile = document.getElementById("studentExcelFile");
-  if (oldFile && oldFile.closest("label")) oldFile.closest("label").classList.add("hidden");
-
-  const card = document.createElement("div");
-  card.id = "studentExcelProCard";
-  card.className = "bg-gradient-to-br from-indigo-50/90 to-white rounded-2xl p-4 border-2 border-indigo-200 shadow-xs space-y-3";
-  card.innerHTML = `
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <h3 class="text-xs md:text-sm font-extrabold text-indigo-950">📥 Excel દ્વારા વિદ્યાર્થી Import & Blank Template</h3>
-        <p class="text-[11px] text-slate-600 mt-0.5">પહેલાં Blank Template ડાઉનલોડ કરી વિગતો ભરો (લાલ ખાનાં ફરજિયાત), પછી નીચેથી અપલોડ કરો.</p>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <button type="button" onclick="downloadStudentExcel('blank')"
-        class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs active:scale-95 min-h-[44px]">
-        📄 Blank Excel Template ડાઉનલોડ
-      </button>
-      <button type="button" onclick="downloadStudentExcel('filled')"
-        class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs active:scale-95 min-h-[44px]">
-        📥 Active Students Excel ડાઉનલોડ
-      </button>
-    </div>
-
-    <div class="bg-white rounded-xl p-3 border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-      <input type="file" id="studentExcelProInput" accept=".xlsx"
-        class="flex-1 text-xs text-slate-700 file:mr-2.5 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-extrabold file:bg-indigo-100 file:text-indigo-800">
-      <button type="button" onclick="importStudentExcel()"
-        class="shrink-0 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold active:scale-95 min-h-[42px]">
-        ⬆️ Excel તપાસો અને Import કરો
-      </button>
-    </div>
-    <p id="studentExcelStatus" class="text-[11px] font-bold text-indigo-800 empty:hidden"></p>
-  `;
-
-  const listEl = document.getElementById("studentMasterList");
-  if (listEl) subView.insertBefore(card, listEl);
-  else subView.appendChild(card);
-}
-
 // --- Render Master Student List ---
 function renderStudentMasterList() {
-  ensureStudentExcelPanel();
   const box = document.getElementById("studentMasterList");
   if (!box) return;
   const q = (document.getElementById("studentSearchInput")?.value || "").trim().toLowerCase();
   const refDate = appData.classSettings.ageDate || "";
   const list = [...appData.students]
     .sort((a, b) => (Number(a.roll) || 9999) - (Number(b.roll) || 9999))
-    .filter(s => !q || [s.roll, s.grNo, s.name, s.uid, s.whatsapp].join(" ").toLowerCase().includes(q));
+    .filter(s => !q || [s.roll, s.grNo, s.name, s.uid, s.whatsapp, s.fatherMobile].join(" ").toLowerCase().includes(q));
 
   if (!list.length) {
     box.innerHTML = `<div class="md:col-span-2 xl:col-span-3 bg-white rounded-2xl p-6 text-center border border-dashed border-slate-300 text-xs text-slate-500">કોઈ વિદ્યાર્થી મળ્યો નથી. ઉપરથી <b>+ નવો વિદ્યાર્થી ઉમેરો</b> અથવા <b>Excel Import</b> વાપરો.</div>`;
@@ -158,22 +110,23 @@ function renderStudentMasterList() {
     const inactive = s.status !== "Active";
     return `
       <div class="bg-white rounded-2xl p-3 border ${inactive ? "border-rose-200 bg-rose-50/40" : "border-slate-200"} shadow-xs flex items-center justify-between gap-2">
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 flex-1 cursor-pointer" onclick="if(typeof showStudentFullProfileById==='function')showStudentFullProfileById('${s.id}')">
           <div class="flex items-center gap-1.5">
-            <span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 text-[11px] font-extrabold">#${s.roll}</span>
+            <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-white text-[11px] font-extrabold">#${s.roll}</span>
             <p class="text-xs font-extrabold text-slate-800 truncate">${s.name}</p>
           </div>
           <div class="flex flex-wrap items-center gap-1 mt-1 text-[10px] font-bold text-slate-500">
             <span class="px-1.5 py-0.5 rounded bg-slate-100">GR: ${s.grNo || "-"}</span>
             <span class="px-1.5 py-0.5 rounded bg-slate-100">${s.gender} • ${s.category}</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-100">${s.thirdLang || ""}${appData.teacher.std === "10" ? " • " + (s.mathsType || "Basic") : ""}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-100">${s.thirdLang || ""}${String(appData.teacher.std) === "10" ? " • " + (s.mathsType || "Basic") : ""}</span>
             ${ageTxt ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">🎂 ${ageTxt}</span>` : ""}
             ${inactive ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">${s.status}</span>` : ""}
           </div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          <button onclick="openStudentFormModal('${s.id}')" class="px-2.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold">✎</button>
-          <button onclick="deleteStudentRecord('${s.id}')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-extrabold">🗑️</button>
+          <button title="બધી 50+ વિગતો જુઓ" onclick="if(typeof showStudentFullProfileById==='function')showStudentFullProfileById('${s.id}')" class="px-2.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">👁️</button>
+          <button title="સુધારો" onclick="openStudentFormModal('${s.id}')" class="px-2.5 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">✎</button>
+          <button title="કાઢી નાખો" onclick="deleteStudentRecord('${s.id}')" class="px-2.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">🗑️</button>
         </div>
       </div>`;
   }).join("");
@@ -300,7 +253,7 @@ function openStudentFormModal(id = null) {
       </div>
     </details>
 
-    <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm shadow-md active:scale-[0.98] min-h-[48px]">
+    <button type="submit" class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-indigo-800 text-white font-extrabold text-sm shadow-md active:scale-[0.98] min-h-[48px]">
       💾 વિદ્યાર્થી Drive માં સેવ કરો
     </button>
   `;
@@ -372,10 +325,10 @@ function setSummaryMode(mode) {
   summaryMode = mode;
   const isEnr = mode === "enrolled";
   document.getElementById("sumMode-enrolled").className = isEnr
-    ? "py-2 px-3 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition min-h-[40px]"
+    ? "py-2 px-3 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition min-h-[40px]"
     : "py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition min-h-[40px]";
   document.getElementById("sumMode-present").className = !isEnr
-    ? "py-2 px-3 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition min-h-[40px]"
+    ? "py-2 px-3 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition min-h-[40px]"
     : "py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition min-h-[40px]";
   document.getElementById("catModeBadge").textContent = isEnr ? "કુલ નોંધાયેલ" : "આજની હાજર";
   renderStrengthSummary();
@@ -553,7 +506,6 @@ async function downloadStudentExcel(mode) {
       getActiveStudents().forEach(s => sh.addRow(EXCEL_COLS.map(c => s[c.key] || "")));
     }
 
-    // Add Guide Sheet
     const g = wb.addWorksheet("Guide");
     g.columns = [{ width: 26 }, { width: 16 }, { width: 48 }];
     g.addRow(["કોલમ (Field)", "નિયમ", "વિગત / વિકલ્પો"]);
@@ -578,19 +530,17 @@ async function downloadStudentExcel(mode) {
 }
 
 async function importStudentExcel() {
-  const statusEl = document.getElementById("studentExcelStatus");
   try {
-    const fileInput = document.getElementById("studentExcelProInput") || document.getElementById("studentExcelFile");
+    const fileInput = document.getElementById("studentExcelFile");
     const file = fileInput?.files?.[0];
     if (!file) { showToast("પહેલા .xlsx ફાઇલ પસંદ કરો", "⚠️"); return; }
-    if (statusEl) statusEl.textContent = "⏳ Excel ફાઇલ તપાસી રહ્યા છીએ...";
+    showToast("Excel ફાઇલ તપાસી રહ્યા છીએ...", "⏳");
 
     const wb = await loadExcelJS();
     await wb.xlsx.load(await file.arrayBuffer());
     const sh = wb.getWorksheet("Students") || wb.worksheets[0];
     if (!sh) throw new Error("Excel માં Students શીટ મળી નથી.");
 
-    // Map headers flexibly (supports both Kavyam Template & old ShalaVargMitra Excel)
     const colMap = {};
     for (let c = 1; c <= sh.columnCount; c++) {
       const h = String(sh.getCell(1, c).value ?? "").trim().toLowerCase();
@@ -635,16 +585,14 @@ async function importStudentExcel() {
     }
 
     const summaryMsg = `${added.length} નવા વિદ્યાર્થી મળ્યા${skippedDup ? ` (${skippedDup} ડુપ્લિકેટ રોલ છોડ્યા)` : ""}. ઉમેરવા છે?`;
-    if (statusEl) statusEl.textContent = summaryMsg;
     if (!confirm(summaryMsg)) return;
 
     appData.students.push(...added);
     if (fileInput) fileInput.value = "";
     renderAllViews();
     await syncWithDrive(true);
-    if (statusEl) statusEl.textContent = `✅ ${added.length} વિદ્યાર્થીઓ Drive માં સેવ થઈ ગયા!`;
+    showToast(`${added.length} વિદ્યાર્થીઓ Drive માં સેવ થઈ ગયા!`, "✅");
   } catch (err) {
-    if (statusEl) statusEl.textContent = "❌ " + err.message;
     showToast(err.message, "❌");
   }
 }
@@ -670,7 +618,7 @@ function openClassSettingsModal() {
           <input data-sub="${sub}" value="${(cs.subjectTeachers?.[sub] || "").replace(/"/g, "&quot;")}" placeholder="શિક્ષકનું નામ" class="cs-sub-inp flex-1 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold">
         </div>`).join("")}
     </div>
-    <button onclick="saveClassSettings()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-xs min-h-[44px]">
+    <button onclick="saveClassSettings()" class="w-full py-3 rounded-2xl bg-slate-900 hover:bg-indigo-800 text-white font-extrabold text-xs min-h-[44px]">
       💾 વર્ગ સેટિંગ્સ સાચવો
     </button>
   `;
@@ -696,5 +644,6 @@ async function saveClassSettings() {
   });
   appData.classSettings.subjectTeachers = map;
   closeClassSettingsModal();
+  if (typeof renderSubjectTeachersSummary === "function") renderSubjectTeachersSummary();
   await syncWithDrive(true);
 }
