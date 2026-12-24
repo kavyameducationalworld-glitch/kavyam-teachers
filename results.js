@@ -590,3 +590,311 @@ function printResultRegister() {
     </head><body>${area.outerHTML}<script>setTimeout(()=>{window.print()},600)<\/script></body></html>`);
   win.document.close();
 }
+// =========================================================
+// UPGRADED INTERNAL MARKSHEET (MASTER LANDSCAPE + SUBJECT PORTRAIT)
+// =========================================================
+let intViewMode = "master"; // "master" | "subject"
+let intSelectedSubKey = "Guj";
+let intAutoHwAct = true; // Default 5 + 5 for H.W. & Activity when exam marks exist
+
+const INT_MASTER_COLS = [
+  { key: "Guj", label: "Guj", full: "Gujarati", aliases: ["guj", "gujarati", "ગુજરાતી"] },
+  { key: "Eng", label: "Eng", full: "English", aliases: ["eng", "english", "અંગ્રેજી"] },
+  { key: "Hin", label: "Hin", full: "Hindi", aliases: ["hin", "hindi", "હિન્દી"] },
+  { key: "SK", label: "SK", full: "Sanskrit", aliases: ["sk", "sanskrit", "સંસ્કૃત"] },
+  { key: "SS", label: "SS", full: "Social Science", aliases: ["ss", "social", "social science", "soc. science", "સામાજિક વિજ્ઞાન", "સા.વિ."] },
+  { key: "Sci", label: "Sci", full: "Science", aliases: ["sci", "science", "વિજ્ઞાન"] },
+  { key: "Maths", label: "Maths", full: "Maths", aliases: ["math", "maths", "mathematics", "ગણિત"] },
+  { key: "PT", label: "PT", full: "P.T.", aliases: ["pt", "p.t.", "p.t", "શારીરિક શિક્ષણ"], opt: true },
+  { key: "Draw", label: "Draw", full: "Drawing", aliases: ["draw", "drawing", "ચિત્ર"], opt: true },
+  { key: "Comp", label: "Comp", full: "Computer", aliases: ["comp", "computer", "કોમ્પ્યુટર"], opt: true },
+  { key: "Music", label: "Music", full: "Music", aliases: ["music", "સંગીત"], opt: true }
+];
+
+const INT_OPT_THPR = [
+  { key: "PT", th: "PT Th", pr: "PT Pr" },
+  { key: "Draw", th: "Dr Th", pr: "Dr Pr" },
+  { key: "Comp", th: "Com Th", pr: "Com Pr" },
+  { key: "Music", th: "Music Th", pr: "Music Pr" }
+];
+
+function matchSubDef(sub, def) {
+  const sId = String(sub.id || "").toLowerCase().trim();
+  const sName = String(sub.name || "").toLowerCase().trim();
+  return def.aliases.some(a => sId === a || sName === a || sId.includes(a) || sName.includes(a));
+}
+
+function getStudentSubByKey(student, allSubs, key) {
+  const def = INT_MASTER_COLS.find(c => c.key === key);
+  if (!def) return null;
+  return allSubs.find(sub => sub.match(student) && matchSubDef(sub, def)) || null;
+}
+
+function getSubjectExaminerName(def) {
+  const map = appData?.classSettings?.subjectTeachers || {};
+  for (const [k, v] of Object.entries(map)) {
+    const low = k.toLowerCase().trim();
+    if (v && (low === def.full.toLowerCase() || def.aliases.some(a => low === a || low.includes(a)))) {
+      return v;
+    }
+  }
+  return "";
+}
+
+function formatInternalStudentName(s) {
+  const sur = (s.surname || "").trim().toUpperCase();
+  const fn = (s.firstName || "").trim().toUpperCase();
+  const fInit = (s.fatherName || "").trim() ? (s.fatherName.trim()[0].toUpperCase() + ".") : "";
+  if (sur || fn) return `${sur} ${fn} ${fInit}`.trim();
+  return String(s.name || "").toUpperCase();
+}
+
+function calcSubjectInternalRow(student, sub) {
+  if (!sub) return null;
+  const std = String(appData?.teacher?.std || "10");
+  const maxF = typeof sub.maxFor === "function" ? sub.maxFor("First") : (std === "9" ? 50 : 80);
+  const maxS = typeof sub.maxFor === "function" ? sub.maxFor("Second") : (std === "9" ? 50 : 80);
+
+  const rawF = getStudentMarkVal(student.id, `First / ${sub.id}`);
+  const rawS = getStudentMarkVal(student.id, `Second / ${sub.id}`);
+  const i1 = getStudentMarkVal(student.id, `Internal 1 / ${sub.id}`);
+  const i2 = getStudentMarkVal(student.id, `Internal 2 / ${sub.id}`);
+  const i3 = getStudentMarkVal(student.id, `Internal 3 / ${sub.id}`);
+  const i4 = getStudentMarkVal(student.id, `Internal 4 / ${sub.id}`);
+  const savedTot = getStudentMarkVal(student.id, `Internal / ${sub.id}`);
+
+  let f5 = null;
+  if (i1 !== "" && i1 != null) f5 = i1 === "AB" ? 0 : Number(i1);
+  else if (rawF !== "" && rawF != null) f5 = rawF === "AB" ? 0 : (Number(rawF) * 5) / (maxF || 80);
+
+  let s5 = null;
+  if (i2 !== "" && i2 != null) s5 = i2 === "AB" ? 0 : Number(i2);
+  else if (rawS !== "" && rawS != null) s5 = rawS === "AB" ? 0 : (Number(rawS) * 5) / (maxS || 80);
+
+  const hasAnyExam = f5 !== null || s5 !== null;
+  let hw = (i3 !== "" && i3 != null) ? (i3 === "AB" ? 0 : Number(i3)) : (hasAnyExam && intAutoHwAct ? 5 : null);
+  let act = (i4 !== "" && i4 != null) ? (i4 === "AB" ? 0 : Number(i4)) : (hasAnyExam && intAutoHwAct ? 5 : null);
+
+  let total = "";
+  if (savedTot !== "" && savedTot != null) {
+    total = savedTot;
+  } else if (hasAnyExam || hw !== null || act !== null) {
+    total = Math.round((f5 || 0) + (s5 || 0) + (hw || 0) + (act || 0));
+  }
+
+  return {
+    f5: f5 !== null && !isNaN(f5) ? f5.toFixed(2) : "",
+    s5: s5 !== null && !isNaN(s5) ? s5.toFixed(2) : "",
+    hw: hw !== null && !isNaN(hw) ? hw : "",
+    act: act !== null && !isNaN(act) ? act : "",
+    total
+  };
+}
+
+function buildMasterInternalHTML(students, allSubs) {
+  const t = appData.teacher || {};
+  return `
+    <div id="internalPrintArea" class="bg-white rounded-2xl border border-slate-300 p-3 overflow-x-auto">
+      <div class="text-center mb-2">
+        <h2 class="text-base font-extrabold uppercase tracking-wide text-slate-900">${t.school || "BAI AVABAI HIGH SCHOOL, VALSAD"}</h2>
+        <p class="text-xs font-extrabold uppercase text-indigo-950">INTERNAL MARKSHEET</p>
+        <div class="flex justify-between items-center text-xs font-extrabold text-slate-700 mt-1 px-1">
+          <span>YEAR: ${t.year || "2026-27"}</span>
+          <span>STD &amp; DIV: ${t.std || "10"}-${t.div || ""}</span>
+        </div>
+      </div>
+
+      <table class="w-full text-[11px] text-center border-collapse border border-slate-800 whitespace-nowrap">
+        <thead>
+          <tr class="bg-slate-100 font-extrabold text-slate-900">
+            <th class="border border-slate-800 px-1 py-1.5">Roll No</th>
+            <th class="border border-slate-800 px-1 py-1.5">G.R. No</th>
+            <th class="border border-slate-800 px-2 py-1.5 text-left">Name</th>
+            ${INT_MASTER_COLS.map(c => `<th class="border border-slate-800 px-1 py-1.5">${c.label}</th>`).join("")}
+            ${INT_OPT_THPR.map(o => `<th class="border border-slate-800 px-1 py-1.5">${o.th}</th><th class="border border-slate-800 px-1 py-1.5">${o.pr}</th>`).join("")}
+          </tr>
+        </thead>
+        <tbody>
+          ${students.map(s => `
+            <tr>
+              <td class="border border-slate-700 px-1 py-1 font-bold">${s.roll}</td>
+              <td class="border border-slate-700 px-1 py-1">${s.grNo || ""}</td>
+              <td class="border border-slate-700 px-1.5 py-1 text-left font-semibold">${formatInternalStudentName(s)}</td>
+              ${INT_MASTER_COLS.map(c => {
+                const sub = getStudentSubByKey(s, allSubs, c.key);
+                const row = calcSubjectInternalRow(s, sub);
+                return `<td class="border border-slate-700 px-1 py-1 font-bold">${row ? row.total : ""}</td>`;
+              }).join("")}
+              ${INT_OPT_THPR.map(o => {
+                const sub = getStudentSubByKey(s, allSubs, o.key);
+                const th = sub ? (getStudentMarkVal(s.id, `Board Theory / ${sub.id}`) || "") : "";
+                const pr = sub ? (getStudentMarkVal(s.id, `Board Practical / ${sub.id}`) || "") : "";
+                return `<td class="border border-slate-700 px-1 py-1">${th}</td><td class="border border-slate-700 px-1 py-1">${pr}</td>`;
+              }).join("")}
+            </tr>`).join("")}
+          <tr class="font-extrabold">
+            <td colspan="3" class="border border-slate-800 px-2 py-3 text-right">Signature</td>
+            ${INT_MASTER_COLS.map(() => `<td class="border border-slate-800"></td>`).join("")}
+            ${INT_OPT_THPR.map(() => `<td class="border border-slate-800"></td><td class="border border-slate-800"></td>`).join("")}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function buildSubjectInternalSheetHTML(students, allSubs, subKey) {
+  const t = appData.teacher || {};
+  const def = INT_MASTER_COLS.find(c => c.key === subKey) || INT_MASTER_COLS[0];
+  const examiner = getSubjectExaminerName(def);
+
+  return `
+    <div class="sub-int-page bg-white rounded-2xl border border-slate-300 p-4 max-w-2xl mx-auto">
+      <div class="text-center border-b-2 border-slate-800 pb-2 mb-2">
+        <h2 class="text-base font-extrabold uppercase text-slate-900">${t.school || "BAI AVABAI HIGH SCHOOL, VALSAD"}</h2>
+        <p class="text-xs font-extrabold uppercase text-indigo-950">INTERNAL MARKSHEET</p>
+        <div class="grid grid-cols-2 text-xs font-extrabold text-slate-800 mt-1.5 text-left gap-y-0.5">
+          <div>STD &amp; DIV: <span class="font-bold">${t.std || "10"}-${t.div || ""}</span></div>
+          <div class="text-right">YEAR: <span class="font-bold">${t.year || "2026-27"}</span></div>
+          <div>Subject: <span class="text-indigo-900">${def.full}</span></div>
+          <div class="text-right">Total Marks: <span>20</span></div>
+        </div>
+      </div>
+
+      <table class="w-full text-xs text-center border-collapse border border-slate-800">
+        <thead>
+          <tr class="bg-slate-100 font-extrabold text-slate-900">
+            <th class="border border-slate-800 py-1.5 px-2">Roll No</th>
+            <th class="border border-slate-800 py-1.5 px-2">FIRST (5)</th>
+            <th class="border border-slate-800 py-1.5 px-2">SECOND (5)</th>
+            <th class="border border-slate-800 py-1.5 px-2">H.W. (5)</th>
+            <th class="border border-slate-800 py-1.5 px-2">ACT. (5)</th>
+            <th class="border border-slate-800 py-1.5 px-2 bg-indigo-50">TOTAL (20)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${students.map(s => {
+            const sub = getStudentSubByKey(s, allSubs, def.key);
+            const row = calcSubjectInternalRow(s, sub);
+            return `
+              <tr>
+                <td class="border border-slate-700 py-1 px-2 font-bold">${s.roll}</td>
+                <td class="border border-slate-700 py-1 px-2">${row ? row.f5 : ""}</td>
+                <td class="border border-slate-700 py-1 px-2">${row ? row.s5 : ""}</td>
+                <td class="border border-slate-700 py-1 px-2">${row ? row.hw : ""}</td>
+                <td class="border border-slate-700 py-1 px-2">${row ? row.act : ""}</td>
+                <td class="border border-slate-700 py-1 px-2 font-extrabold bg-indigo-50/40">${row ? row.total : ""}</td>
+              </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+
+      <div class="mt-4 pt-2 flex justify-between items-center text-xs font-extrabold text-slate-800">
+        <span>Examiner's Name: <span class="underline decoration-dotted">${examiner || "______________________"}</span></span>
+        <span>Signature: __________________</span>
+      </div>
+    </div>
+  `;
+}
+
+function printInternalHTML(htmlContent, orientation = "landscape", title = "Internal Marksheet") {
+  const win = window.open("", "_blank");
+  win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>${title}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <style>
+      body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 6px; color: #0f172a; }
+      table { page-break-inside: auto; }
+      tr { page-break-inside: avoid; page-break-after: auto; }
+      thead { display: table-header-group; }
+      .sub-int-page { page-break-after: always; border: none !important; padding: 4px !important; max-width: 100% !important; }
+      .sub-int-page:last-child { page-break-after: auto; }
+      @media print { @page { size: A4 ${orientation}; margin: 7mm; } }
+    </style>
+  </head><body>${htmlContent}<script>setTimeout(()=>{window.print()},650)<\/script></body></html>`);
+  win.document.close();
+}
+
+function printCurrentInternalView() {
+  const students = getActiveStudents();
+  const allSubs = getClassSubjects();
+  if (intViewMode === "master") {
+    printInternalHTML(buildMasterInternalHTML(students, allSubs), "landscape", "Master Internal Marksheet");
+  } else {
+    printInternalHTML(buildSubjectInternalSheetHTML(students, allSubs, intSelectedSubKey), "portrait", `Internal Marksheet - ${intSelectedSubKey}`);
+  }
+}
+
+function printAllSubjectsInternal() {
+  const students = getActiveStudents();
+  const allSubs = getClassSubjects();
+  const activeDefs = INT_MASTER_COLS.filter(c => students.some(s => getStudentSubByKey(s, allSubs, c.key)));
+  const html = activeDefs.map(c => buildSubjectInternalSheetHTML(students, allSubs, c.key)).join("");
+  printInternalHTML(html, "portrait", "All Subjects Internal Marksheets");
+}
+
+// Override default Internal Result view & print button for Internal tab
+window.renderInternalResultView = function (students, allSubs) {
+  const ws = document.getElementById("resWorkspace");
+  if (!ws) return;
+
+  const activeDefs = INT_MASTER_COLS.filter(c => students.some(s => getStudentSubByKey(s, allSubs, c.key)));
+  if (!activeDefs.some(c => c.key === intSelectedSubKey) && activeDefs.length) {
+    intSelectedSubKey = activeDefs[0].key;
+  }
+
+  ws.innerHTML = `
+    <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3 no-print">
+      <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl gap-1 max-w-lg">
+        <button type="button" onclick="intViewMode='master';renderResultModuleUI()"
+          class="py-2 px-2 rounded-lg text-xs font-extrabold ${intViewMode === "master" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600"}">
+          📊 આખા વર્ગની (Landscape)
+        </button>
+        <button type="button" onclick="intViewMode='subject';renderResultModuleUI()"
+          class="py-2 px-2 rounded-lg text-xs font-extrabold ${intViewMode === "subject" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600"}">
+          📄 વિષય મુજબ (Portrait)
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        ${intViewMode === "subject" ? `
+          <select onchange="intSelectedSubKey=this.value;renderResultModuleUI()"
+            class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold min-h-[40px]">
+            ${activeDefs.map(c => `<option value="${c.key}" ${c.key === intSelectedSubKey ? "selected" : ""}>${c.full}</option>`).join("")}
+          </select>` : `<span></span>`}
+
+        <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+          <input type="checkbox" ${intAutoHwAct ? "checked" : ""} onchange="intAutoHwAct=this.checked;renderResultModuleUI()" class="w-4 h-4 accent-indigo-600">
+          <span>H.W. (5) + ACT. (5) ઓટો ભરો</span>
+        </label>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="printCurrentInternalView()"
+            class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold min-h-[40px]">
+            🖨️ ${intViewMode === "master" ? "Master PDF / Print" : "આ વિષયની PDF / Print"}
+          </button>
+          ${intViewMode === "subject" ? `
+            <button type="button" onclick="printAllSubjectsInternal()"
+              class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold min-h-[40px]">
+              🖨️ બધા વિષયોની PDF
+            </button>` : ""}
+        </div>
+      </div>
+    </div>
+
+    ${intViewMode === "master"
+      ? buildMasterInternalHTML(students, allSubs)
+      : buildSubjectInternalSheetHTML(students, allSubs, intSelectedSubKey)}
+  `;
+};
+
+(function hookInternalPrintBtn() {
+  const origPrint = window.printResultRegister;
+  window.printResultRegister = function () {
+    if (typeof resExam !== "undefined" && resExam === "Internal") {
+      printCurrentInternalView();
+      return;
+    }
+    if (typeof origPrint === "function") origPrint();
+  };
+})();
