@@ -1058,3 +1058,53 @@ window.renderInternalResultView = function (students, allSubs) {
     win.document.close();
   };
 })();
+// =========================================================
+// REPEAT TITLE + HEADER ON EVERY LANDSCAPE PRINT PAGE
+// =========================================================
+(function kavyamRepeatLandscapePrintHeader() {
+  const origPrintInternal = window.printInternalHTML;
+  if (typeof origPrintInternal === "function") {
+    window.printInternalHTML = function (htmlContent, orientation = "landscape", title = "Internal Marksheet") {
+      if (orientation !== "landscape") {
+        return origPrintInternal(htmlContent, orientation, title);
+      }
+
+      const temp = document.createElement("div");
+      temp.innerHTML = htmlContent;
+
+      const titleBlock = temp.querySelector(".text-center");
+      const table = temp.querySelector("table");
+      if (titleBlock && table) {
+        let thead = table.querySelector("thead");
+        if (!thead) {
+          thead = document.createElement("thead");
+          table.prepend(thead);
+        }
+        const repeatRow = document.createElement("tr");
+        repeatRow.className = "kavyam-print-title-row";
+        const th = document.createElement("th");
+        th.colSpan = 100;
+        th.className = "border border-slate-800 bg-white px-2 py-1.5 text-center font-extrabold";
+        th.innerHTML = titleBlock.innerHTML;
+        repeatRow.appendChild(th);
+        thead.prepend(repeatRow);
+        titleBlock.remove();
+      }
+
+      const win = window.open("", "_blank");
+      win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>${title}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
+        <script src="https://cdn.tailwindcss.com"><\/script>
+        <style>
+          body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 6px; color: #0f172a; }
+          table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
+          thead { display: table-header-group; }
+          tr { page-break-inside: avoid; page-break-after: auto; }
+          .kavyam-print-title-row th { text-align: center; }
+          @media print { @page { size: A4 landscape; margin: 7mm; } }
+        </style>
+      </head><body>${temp.innerHTML}<script>setTimeout(()=>window.print(),650)<\/script></body></html>`);
+      win.document.close();
+    };
+  }
+})();
