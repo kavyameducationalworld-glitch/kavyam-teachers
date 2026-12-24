@@ -799,6 +799,7 @@
       document.getElementById("displayDateText").textContent = formatDDMMYYYY(currentDate);
       await loadFromDriveAppData(false);
       updatePaperSubjects();
+      if (typeof initAdminPortal === "function") initAdminPortal();
       switchMainTab("more");
     }
 
@@ -1370,5 +1371,6 @@
 <script src="./students.js"></script>
   <script src="./attendance.js"></script>
   <script src="./marks.js"></script>
+   <script src="./admin.js"></script>
 </body>
 </html>
