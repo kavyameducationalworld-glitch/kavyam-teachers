@@ -898,16 +898,163 @@ window.renderInternalResultView = function (students, allSubs) {
     if (typeof origPrint === "function") origPrint();
   };
 })();
-(function lockInternalResultView() {
-  const origRender = window.renderResultModuleUI;
-  if (typeof origRender === "function") {
-    window.renderResultModuleUI = function (...args) {
-      origRender.apply(this, args);
-      if (typeof resExam !== "undefined" && resExam === "Internal" && typeof window.renderInternalResultView === "function") {
-        const students = typeof getActiveStudents === "function" ? getActiveStudents() : [];
-        const allSubs = typeof getClassSubjects === "function" ? getClassSubjects() : [];
-        window.renderInternalResultView(students, allSubs);
+// =========================================================
+// FINAL FIX: INTERNAL MARKSHEET (MASTER LANDSCAPE + SUBJECT PORTRAIT)
+// & RESULT SHEET LANDSCAPE PRINT WITH ALL SUBJECT MARKS
+// =========================================================
+(function kavyamFinalResultAndInternalFix() {
+  if (typeof window.intViewMode === "undefined") window.intViewMode = "master";
+  if (typeof window.intSelectedSubKey === "undefined") window.intSelectedSubKey = "Guj";
+  if (typeof window.intAutoHwAct === "undefined") window.intAutoHwAct = true;
+
+  function safeStudents() {
+    return typeof getActiveStudents === "function" ? getActiveStudents() : (appData?.students || []);
+  }
+
+  function safeSubs() {
+    return typeof getClassSubjects === "function" ? getClassSubjects() : [];
+  }
+
+  function getInternalWorkspaceEl() {
+    return (
+      document.getElementById("resWorkspace") ||
+      document.getElementById("internalWorkspace") ||
+      document.getElementById("view-result") ||
+      document.getElementById("view-marksheet")
+    );
+  }
+
+  function renderInternalBothModes() {
+    const ws = getInternalWorkspaceEl();
+    if (!ws) return;
+
+    const students = safeStudents();
+    const allSubs = safeSubs();
+    const cols = typeof INT_MASTER_COLS !== "undefined" ? INT_MASTER_COLS : [];
+
+    const activeDefs = cols.filter(c =>
+      students.some(s => typeof getStudentSubByKey === "function" && getStudentSubByKey(s, allSubs, c.key))
+    );
+    const dropdownDefs = activeDefs.length ? activeDefs : cols;
+
+    if (dropdownDefs.length && !dropdownDefs.some(c => c.key === window.intSelectedSubKey)) {
+      window.intSelectedSubKey = dropdownDefs[0].key;
+    }
+
+    const masterHtml =
+      typeof buildMasterInternalHTML === "function"
+        ? buildMasterInternalHTML(students, allSubs)
+        : `<div class="bg-white rounded-2xl p-4 border text-sm font-bold text-rose-700">buildMasterInternalHTML મળ્યું નથી.</div>`;
+
+    const subjectHtml =
+      typeof buildSubjectInternalSheetHTML === "function"
+        ? buildSubjectInternalSheetHTML(students, allSubs, window.intSelectedSubKey)
+        : `<div class="bg-white rounded-2xl p-4 border text-sm font-bold text-rose-700">buildSubjectInternalSheetHTML મળ્યું નથી.</div>`;
+
+    ws.innerHTML = `
+      <div class="no-print bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3 mb-3">
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl gap-1 max-w-lg">
+          <button type="button" onclick="window.intViewMode='master';window.renderInternalBothModes()"
+            class="py-2 px-2 rounded-lg text-xs font-extrabold ${window.intViewMode === "master" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600"}">
+            📊 આખા વર્ગની (A4 Landscape)
+          </button>
+          <button type="button" onclick="window.intViewMode='subject';window.renderInternalBothModes()"
+            class="py-2 px-2 rounded-lg text-xs font-extrabold ${window.intViewMode === "subject" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600"}">
+            📄 વિષય મુજબ (A4 Portrait)
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          ${window.intViewMode === "subject" ? `
+            <select onchange="window.intSelectedSubKey=this.value;window.renderInternalBothModes()"
+              class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold min-h-[40px]">
+              ${dropdownDefs.map(c => `<option value="${c.key}" ${c.key === window.intSelectedSubKey ? "selected" : ""}>${c.full || c.label}</option>`).join("")}
+            </select>` : `<span></span>`}
+
+          <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" ${window.intAutoHwAct ? "checked" : ""}
+              onchange="window.intAutoHwAct=this.checked;window.renderInternalBothModes()"
+              class="w-4 h-4 accent-indigo-600">
+            <span>H.W. (5) + ACT. (5) ઓટો ભરો</span>
+          </label>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="window.kavyamPrintInternalNow()"
+              class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold min-h-[40px]">
+              🖨️ ${window.intViewMode === "master" ? "Master PDF / Print" : "આ વિષયની PDF / Print"}
+            </button>
+            ${window.intViewMode === "subject" ? `
+              <button type="button" onclick="if(typeof printAllSubjectsInternal==='function')printAllSubjectsInternal()"
+                class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold min-h-[40px]">
+                🖨️ બધા વિષયોની PDF
+              </button>` : ""}
+          </div>
+        </div>
+      </div>
+
+      ${window.intViewMode === "master" ? masterHtml : subjectHtml}
+    `;
+  }
+
+  window.renderInternalBothModes = renderInternalBothModes;
+  window.renderInternalResultView = function () {
+    renderInternalBothModes();
+  };
+
+  window.kavyamPrintInternalNow = function () {
+    const students = safeStudents();
+    const allSubs = safeSubs();
+    if (window.intViewMode === "subject") {
+      if (typeof printInternalHTML === "function" && typeof buildSubjectInternalSheetHTML === "function") {
+        printInternalHTML(
+          buildSubjectInternalSheetHTML(students, allSubs, window.intSelectedSubKey),
+          "portrait",
+          `Internal Marksheet - ${window.intSelectedSubKey}`
+        );
+        return;
       }
+    } else {
+      if (typeof printInternalHTML === "function" && typeof buildMasterInternalHTML === "function") {
+        printInternalHTML(buildMasterInternalHTML(students, allSubs), "landscape", "Master Internal Marksheet");
+        return;
+      }
+    }
+    if (typeof printCurrentInternalView === "function") printCurrentInternalView();
+  };
+
+  // Hook Result UI render
+  const origRenderResultUI = window.renderResultModuleUI;
+  if (typeof origRenderResultUI === "function") {
+    window.renderResultModuleUI = function (...args) {
+      const ret = origRenderResultUI.apply(this, args);
+      if (typeof resExam !== "undefined" && resExam === "Internal") {
+        renderInternalBothModes();
+      }
+      return ret;
     };
   }
+
+  window.printResultRegister = function () {
+    if (typeof resExam !== "undefined" && resExam === "Internal") {
+      return window.kavyamPrintInternalNow();
+    }
+    const area = document.getElementById("resWorkspace") || document.getElementById("view-result");
+    if (!area) return;
+
+    const win = window.open("", "_blank");
+    win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>Result Sheet</title>
+      <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
+      <script src="https://cdn.tailwindcss.com"><\/script>
+      <style>
+        body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 6px; color: #0f172a; }
+        table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        th, td { border: 1px solid #334155; padding: 3px 4px; text-align: center; white-space: nowrap; }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; }
+        .no-print { display: none !important; }
+        @media print { @page { size: A4 landscape; margin: 6mm; } }
+      </style>
+    </head><body>${area.innerHTML}<script>setTimeout(()=>window.print(),600)<\/script></body></html>`);
+    win.document.close();
+  };
 })();
