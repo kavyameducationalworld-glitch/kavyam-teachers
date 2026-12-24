@@ -411,7 +411,7 @@ function renderClassInternalEntry(sub) {
               if (autoVal && autoVal !== "AB") {
                 return `<span class="font-bold text-indigo-800">${autoVal}</span>`;
               }
-              return `<input type="number" step="0.5" min="0" max="5" value="${curVal}" placeholder="${autoVal === "AB" ? "0-5" : "0-5"}"
+              return `<input type="number" step="0.5" min="0" max="5" value="${curVal}" placeholder="0-5"
                 data-sid="${s.id}" data-sub="${sub.id}" data-part="${partNo}" oninput="onInternalPartChange(this)"
                 class="w-full max-w-[46px] md:max-w-[68px] text-center rounded-lg border border-slate-300 py-1 px-0.5 font-bold text-xs">`;
             };
@@ -584,6 +584,18 @@ async function saveMarksToDrive() {
 // =========================================================
 // PART 2: SUBJECT TEACHER MARKSHEET + INTERNAL 20 + EDIT/DELETE + A4 PDF
 // =========================================================
+function getSbExamList(book) {
+  return String(book.std) === "9"
+    ? ["First", "Second", "Annual", "Internal", ...SB_UNIT_TESTS]
+    : ["First", "Second", "Internal", ...SB_UNIT_TESTS];
+}
+
+function onSbExamSelect(val) {
+  sbExam = val;
+  sbTab = val === "Internal" ? "internal" : "entry";
+  renderSubjectBookUI();
+}
+
 function ensureBookInternal(book) {
   if (!book.internal || typeof book.internal !== "object") {
     book.internal = { ut1: "Unit 1", ut2: "Unit 2", p1: [], p2: [], p3: [], p4: [] };
@@ -644,8 +656,8 @@ function renderSubjectBookUI() {
   body.innerHTML = `
     <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3">
       <div class="grid grid-cols-2 sm:grid-cols-4 bg-slate-100 p-1 rounded-xl gap-1">
-        <button onclick="sbTab='entry';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "entry" ? "bg-indigo-600 text-white" : "text-slate-600"}">📝 ગુણ એન્ટ્રી</button>
-        <button onclick="sbTab='internal';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "internal" ? "bg-indigo-600 text-white" : "text-slate-600"}">🧮 આંતરિક (20)</button>
+        <button onclick="sbTab='entry';if(sbExam==='Internal')sbExam='First';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "entry" ? "bg-indigo-600 text-white" : "text-slate-600"}">📝 ગુણ એન્ટ્રી</button>
+        <button onclick="onSbExamSelect('Internal')" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "internal" ? "bg-indigo-600 text-white" : "text-slate-600"}">🧮 આંતરિક (20)</button>
         <button onclick="sbTab='pdf';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "pdf" ? "bg-indigo-600 text-white" : "text-slate-600"}">🖨️ A4 PDF</button>
         <button onclick="sbTab='new';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "new" ? "bg-indigo-600 text-white" : "text-slate-600"}">➕ નવો વર્ગ</button>
       </div>
@@ -745,7 +757,7 @@ function renderEditSubjectBookForm(book) {
         <button onclick="saveEditSubjectBook('${book.id}')" class="flex-1 py-3 rounded-xl bg-indigo-600 text-white text-xs font-extrabold min-h-[44px]">
           💾 ફેરફાર સેવ કરો
         </button>
-        <button onclick="sbTab='entry';renderSubjectBookUI()" class="px-4 py-3 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold min-h-[44px]">
+        <button onclick="sbTab='entry';if(sbExam==='Internal')sbExam='First';renderSubjectBookUI()" class="px-4 py-3 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold min-h-[44px]">
           રદ કરો
         </button>
       </div>
@@ -801,6 +813,7 @@ async function saveEditSubjectBook(bookId) {
   });
 
   sbTab = "entry";
+  if (sbExam === "Internal") sbExam = "First";
   renderSubjectBookUI();
   await syncWithDrive(true);
   showToast("વર્ગની વિગતો અપડેટ થઈ ગઈ!", "✅");
@@ -815,6 +828,7 @@ async function deleteSubjectBook(bookId) {
   store.subjectBooks = store.subjectBooks.filter(x => x.id !== bookId);
   sbBookId = store.subjectBooks[0]?.id || "";
   sbTab = store.subjectBooks.length ? "entry" : "new";
+  sbExam = "First";
   renderSubjectBookUI();
   await syncWithDrive(true);
   showToast("વર્ગ કાઢી નાખવામાં આવ્યો!", "🗑️");
@@ -841,8 +855,10 @@ function sbRowTotal(t, row) {
 
 function renderSubjectBookEntry(book) {
   const ws = document.getElementById("sbWorkspace");
-  const exams = ["First", "Second", book.std === "9" ? "Annual" : "Board", ...SB_UNIT_TESTS];
+  const exams = getSbExamList(book);
   if (!exams.includes(sbExam)) sbExam = "First";
+  if (sbExam === "Internal") return renderSubjectBookInternal(book);
+
   const t = getOrCreateTest(book, sbExam);
   const limits = t.split ? t.split.split("+").map(Number) : null;
 
@@ -850,8 +866,8 @@ function renderSubjectBookEntry(book) {
     <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
       <div>
         <label class="block text-[11px] font-bold text-slate-500 mb-1">પરીક્ષા</label>
-        <select onchange="sbExam=this.value;renderSubjectBookUI()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold min-h-[42px]">
-          ${exams.map(e => `<option value="${e}" ${e === sbExam ? "selected" : ""}>${e.replace(/^Unit /, "Unit Test ")}</option>`).join("")}
+        <select onchange="onSbExamSelect(this.value)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold min-h-[42px]">
+          ${exams.map(e => `<option value="${e}" ${e === sbExam ? "selected" : ""}>${e === "Internal" ? "Internal (20)" : e.replace(/^Unit /, "Unit Test ")}</option>`).join("")}
         </select>
       </div>
       <div>
@@ -931,6 +947,7 @@ function renderSubjectBookInternal(book) {
   const ws = document.getElementById("sbWorkspace");
   const intr = ensureBookInternal(book);
   const isNine = String(book.std) === "9";
+  sbExam = "Internal";
 
   const lbl1 = isNine ? intr.ut1.replace("Unit ", "UT ") : "First";
   const lbl2 = isNine ? intr.ut2.replace("Unit ", "UT ") : "Second";
@@ -938,6 +955,13 @@ function renderSubjectBookInternal(book) {
   const lbl4 = isNine ? "ભાગ 4" : "ACT.";
 
   ws.innerHTML = `
+    <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs max-w-xs">
+      <label class="block text-[11px] font-bold text-slate-500 mb-1">પરીક્ષા</label>
+      <select onchange="onSbExamSelect(this.value)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold min-h-[42px]">
+        ${getSbExamList(book).map(e => `<option value="${e}" ${e === "Internal" ? "selected" : ""}>${e === "Internal" ? "Internal (20)" : e.replace(/^Unit /, "Unit Test ")}</option>`).join("")}
+      </select>
+    </div>
+
     <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 space-y-2.5 text-xs text-indigo-950">
       <div class="font-extrabold">
         🧮 આંતરિક માર્કશીટ (20 ગુણ) — ધો. ${book.std}-${book.div} • ${book.subject}
