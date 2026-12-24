@@ -1,4 +1,4 @@
-// students.js — Kavyam Educational World (Std 9-10 General & Vocational Student Master)
+// students.js — Kavyam Educational World (Std 9-10 General & Vocational + Upgraded Excel Import/Export)
 
 const VOCATIONAL_TRADES = [
   "Assistant Beauty Therapist", "Assistant Mason", "Assistant Plumber General",
@@ -14,12 +14,17 @@ const CATEGORIES = ["GEN", "OBC", "SC", "ST"];
 const STATUSES = ["Active", "Left", "Transferred", "Dropout"];
 
 function normalizeStudentRecord(s) {
-  const gender = (s.gender === "Male" || s.gender === "કુમાર") ? "કુમાર" : "કન્યા";
-  const relMap = { Hindu: "હિન્દુ", Muslim: "મુસ્લિમ", Christian: "ખ્રિસ્તી", Parsi: "પારસી", Jain: "જૈન", Sikh: "શીખ", Buddhist: "બૌદ્ધ", Other: "અન્ય" };
+  const gRaw = String(s.gender || "").trim();
+  const gender = (gRaw === "Male" || gRaw === "M" || gRaw === "કુમાર" || gRaw === "Boy") ? "કુમાર" : "કન્યા";
+  const relMap = {
+    Hindu: "હિન્દુ", Muslim: "મુસ્લિમ", Christian: "ખ્રિસ્તી", Parsi: "પારસી",
+    Jain: "જૈન", Sikh: "શીખ", Buddhist: "બૌદ્ધ", Other: "અન્ય"
+  };
   const religion = relMap[s.religion] || s.religion || "હિન્દુ";
   const fullName = s.name || [s.surname, s.firstName, s.fatherName].filter(Boolean).join(" ").trim();
+
   return {
-    id: s.id || ("st_" + Date.now() + "_" + Math.floor(Math.random() * 10000)),
+    id: s.id || ("st_" + Date.now() + "_" + Math.floor(Math.random() * 100000)),
     roll: Number(s.roll) || 0,
     grNo: String(s.grNo || ""),
     surname: s.surname || "",
@@ -31,7 +36,7 @@ function normalizeStudentRecord(s) {
     birthDate: s.birthDate || "",
     religion,
     subCaste: s.subCaste || "",
-    category: s.category || "GEN",
+    category: (s.category || "GEN").toUpperCase(),
     joiningDate: s.joiningDate || "",
     prevSchool: s.prevSchool || "",
     prevSchoolType: s.prevSchoolType || "Government",
@@ -85,8 +90,56 @@ async function saveAgeCalcDate() {
   await syncWithDrive(true);
 }
 
+// --- Dedicated Clean Excel Import & Blank Template Card ---
+function ensureStudentExcelPanel() {
+  const subView = document.getElementById("subView-students");
+  if (!subView || document.getElementById("studentExcelProCard")) return;
+
+  // Hide old compact file label if present in index.html
+  const oldFile = document.getElementById("studentExcelFile");
+  if (oldFile && oldFile.closest("label")) oldFile.closest("label").classList.add("hidden");
+
+  const card = document.createElement("div");
+  card.id = "studentExcelProCard";
+  card.className = "bg-gradient-to-br from-indigo-50/90 to-white rounded-2xl p-4 border-2 border-indigo-200 shadow-xs space-y-3";
+  card.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h3 class="text-xs md:text-sm font-extrabold text-indigo-950">📥 Excel દ્વારા વિદ્યાર્થી Import & Blank Template</h3>
+        <p class="text-[11px] text-slate-600 mt-0.5">પહેલાં Blank Template ડાઉનલોડ કરી વિગતો ભરો (લાલ ખાનાં ફરજિયાત), પછી નીચેથી અપલોડ કરો.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <button type="button" onclick="downloadStudentExcel('blank')"
+        class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs active:scale-95 min-h-[44px]">
+        📄 Blank Excel Template ડાઉનલોડ
+      </button>
+      <button type="button" onclick="downloadStudentExcel('filled')"
+        class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs active:scale-95 min-h-[44px]">
+        📥 Active Students Excel ડાઉનલોડ
+      </button>
+    </div>
+
+    <div class="bg-white rounded-xl p-3 border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+      <input type="file" id="studentExcelProInput" accept=".xlsx"
+        class="flex-1 text-xs text-slate-700 file:mr-2.5 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-extrabold file:bg-indigo-100 file:text-indigo-800">
+      <button type="button" onclick="importStudentExcel()"
+        class="shrink-0 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold active:scale-95 min-h-[42px]">
+        ⬆️ Excel તપાસો અને Import કરો
+      </button>
+    </div>
+    <p id="studentExcelStatus" class="text-[11px] font-bold text-indigo-800 empty:hidden"></p>
+  `;
+
+  const listEl = document.getElementById("studentMasterList");
+  if (listEl) subView.insertBefore(card, listEl);
+  else subView.appendChild(card);
+}
+
 // --- Render Master Student List ---
 function renderStudentMasterList() {
+  ensureStudentExcelPanel();
   const box = document.getElementById("studentMasterList");
   if (!box) return;
   const q = (document.getElementById("studentSearchInput")?.value || "").trim().toLowerCase();
@@ -96,7 +149,7 @@ function renderStudentMasterList() {
     .filter(s => !q || [s.roll, s.grNo, s.name, s.uid, s.whatsapp].join(" ").toLowerCase().includes(q));
 
   if (!list.length) {
-    box.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-dashed border-slate-300 text-xs text-slate-500">કોઈ વિદ્યાર્થી મળ્યો નથી.</div>`;
+    box.innerHTML = `<div class="md:col-span-2 xl:col-span-3 bg-white rounded-2xl p-6 text-center border border-dashed border-slate-300 text-xs text-slate-500">કોઈ વિદ્યાર્થી મળ્યો નથી. ઉપરથી <b>+ નવો વિદ્યાર્થી ઉમેરો</b> અથવા <b>Excel Import</b> વાપરો.</div>`;
     return;
   }
 
@@ -152,7 +205,6 @@ function openStudentFormModal(id = null) {
     </div>`;
 
   document.getElementById("studentMasterForm").innerHTML = `
-    <!-- Section 1: વ્યક્તિગત માહિતી -->
     <details open class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2.5">
       <summary class="text-xs font-extrabold text-indigo-800 cursor-pointer">૧. વ્યક્તિગત માહિતી (ફરજિયાત)</summary>
       <div class="grid grid-cols-2 gap-2 pt-2">
@@ -178,7 +230,6 @@ function openStudentFormModal(id = null) {
       </div>
     </details>
 
-    <!-- Section 2: વિષય પસંદગી -->
     <details open class="bg-indigo-50/50 rounded-2xl p-3 border border-indigo-200 space-y-2.5">
       <summary class="text-xs font-extrabold text-indigo-800 cursor-pointer">૨. વિષય પસંદગી (${appData.teacher.std} - ${appData.teacher.stream})</summary>
       <div class="grid grid-cols-2 gap-2 pt-2">
@@ -189,7 +240,6 @@ function openStudentFormModal(id = null) {
       ${isVoc ? sel("fVocTrade", "Vocational Trade *", ["", ...VOCATIONAL_TRADES], s?.vocationalTrade || "") : ""}
     </details>
 
-    <!-- Section 3: શાળા અને ઓળખ નંબરો -->
     <details class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2.5">
       <summary class="text-xs font-extrabold text-indigo-800 cursor-pointer">૩. શાળા અને ઓળખ (UID / PEN / APAAR)</summary>
       <div class="grid grid-cols-2 gap-2 pt-2">
@@ -213,7 +263,6 @@ function openStudentFormModal(id = null) {
       </div>
     </details>
 
-    <!-- Section 4: સંપર્ક અને પરિવાર -->
     <details class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2.5">
       <summary class="text-xs font-extrabold text-indigo-800 cursor-pointer">૪. સંપર્ક, પરિવાર અને BPL / દિવ્યાંગ</summary>
       <div class="grid grid-cols-2 gap-2 pt-2">
@@ -236,7 +285,6 @@ function openStudentFormModal(id = null) {
       </div>
     </details>
 
-    <!-- Section 5: સરનામું -->
     <details class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2.5">
       <summary class="text-xs font-extrabold text-indigo-800 cursor-pointer">૫. સરનામું</summary>
       <div class="space-y-2 pt-2">
@@ -319,16 +367,16 @@ async function deleteStudentRecord(id) {
   await syncWithDrive(true);
 }
 
-// --- 4 Class Detail Tables (ShalaVargMitra + Mobile સંખ્યા પત્રક) ---
+// --- 4 Class Detail Tables ---
 function setSummaryMode(mode) {
   summaryMode = mode;
   const isEnr = mode === "enrolled";
   document.getElementById("sumMode-enrolled").className = isEnr
-    ? "py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition min-h-[42px]"
-    : "py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition min-h-[42px]";
+    ? "py-2 px-3 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition min-h-[40px]"
+    : "py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition min-h-[40px]";
   document.getElementById("sumMode-present").className = !isEnr
-    ? "py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition min-h-[42px]"
-    : "py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition min-h-[42px]";
+    ? "py-2 px-3 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition min-h-[40px]"
+    : "py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition min-h-[40px]";
   document.getElementById("catModeBadge").textContent = isEnr ? "કુલ નોંધાયેલ" : "આજની હાજર";
   renderStrengthSummary();
 }
@@ -367,20 +415,15 @@ function renderStrengthSummary() {
   const list = getSummaryList();
   const isMinor = s => s.religion && s.religion !== "હિન્દુ" && s.religion !== "Hindu";
 
-  // 1. With Minority
   renderSummaryRows("categorySummaryBody", CATEGORIES.map(c => [c, list.filter(s => s.category === c)]), "કુલ");
-
-  // 2. Minority અલગ
   renderSummaryRows("withoutMinorityBody", [
     ...CATEGORIES.map(c => [c + " (હિન્દુ)", list.filter(s => !isMinor(s) && s.category === c)]),
     ["લઘુમતી (Minority)", list.filter(isMinor)]
   ], "કુલ", "bg-sky-50 text-sky-950 border-sky-200");
 
-  // 3. Minority Details
   const mins = ["મુસ્લિમ", "ખ્રિસ્તી", "પારસી", "જૈન", "શીખ", "બૌદ્ધ", "અન્ય"];
   renderSummaryRows("minoritySummaryBody", mins.map(m => [m, list.filter(s => s.religion === m)]), "કુલ લઘુમતી", "bg-amber-50 text-amber-950 border-amber-200");
 
-  // 4. Subject-wise
   const subRows = [
     ["હિન્દી", list.filter(s => s.thirdLang === "હિન્દી")],
     ["સંસ્કૃત", list.filter(s => s.thirdLang === "સંસ્કૃત")],
@@ -416,48 +459,62 @@ function shareStrengthSummary(toWhatsApp) {
   else { copyTextFallback(txt); showToast("સંખ્યા પત્રક કોપી થઈ ગયું!", "📋"); }
 }
 
-// --- ExcelJS Loader, Template Download & Bulk Import (300 Students) ---
+// =========================================================
+// EXCELJS LOADER, BLANK TEMPLATE DOWNLOAD & SMART IMPORT
+// =========================================================
 const EXCEL_COLS = [
-  { key: "roll", header: "Roll No.", req: true },
-  { key: "grNo", header: "GR No.", req: true },
-  { key: "surname", header: "Surname", req: true },
-  { key: "firstName", header: "Student Name", req: true },
-  { key: "fatherName", header: "Father Name", req: true },
-  { key: "motherName", header: "Mother Name", req: false },
-  { key: "gender", header: "Gender", req: true, opts: ["કુમાર", "કન્યા"] },
-  { key: "birthDate", header: "Birth Date (YYYY-MM-DD)", req: false },
-  { key: "religion", header: "Religion", req: true, opts: RELIGIONS },
-  { key: "subCaste", header: "Sub Caste", req: false },
-  { key: "category", header: "Category", req: true, opts: CATEGORIES },
-  { key: "thirdLang", header: "Third Language", req: false, opts: ["હિન્દી", "સંસ્કૃત"] },
-  { key: "mathsType", header: "Maths (Basic/Standard)", req: false, opts: ["Basic", "Standard"] },
-  { key: "optionalSub", header: "Optional Subject", req: false, opts: ["P.T.", "Computer", "Drawing", "Music"] },
-  { key: "vocationalTrade", header: "Vocational Trade", req: false },
-  { key: "whatsapp", header: "WhatsApp No", req: false },
-  { key: "fatherMobile", header: "Father Mobile", req: false },
-  { key: "uid", header: "UID", req: false },
-  { key: "pen", header: "PEN", req: false },
-  { key: "apaar", header: "APAAR ID", req: false },
-  { key: "joiningDate", header: "Joining Date", req: false },
-  { key: "bpl", header: "BPL", req: false, opts: ["No", "Yes"] },
-  { key: "bplNo", header: "BPL No", req: false },
-  { key: "disability", header: "Disability", req: false, opts: ["No", "Yes"] },
-  { key: "address", header: "Address", req: false },
-  { key: "village", header: "Village/City", req: false },
-  { key: "taluka", header: "Taluka", req: false },
-  { key: "district", header: "District", req: false },
-  { key: "pincode", header: "Pincode", req: false }
+  { key: "roll", header: "Roll No.", req: true, aliases: ["roll", "roll no", "roll no."] },
+  { key: "grNo", header: "GR No.", req: true, aliases: ["gr", "gr no", "gr no.", "g.r. no"] },
+  { key: "surname", header: "Surname", req: true, aliases: ["surname", "અટક"] },
+  { key: "firstName", header: "Student Name", req: true, aliases: ["student name", "name", "નામ"] },
+  { key: "fatherName", header: "Father Name", req: true, aliases: ["father name", "father's name", "પિતાનું નામ"] },
+  { key: "motherName", header: "Mother Name", req: false, aliases: ["mother name", "mother's name"] },
+  { key: "gender", header: "Gender", req: true, opts: ["કુમાર", "કન્યા"], aliases: ["gender", "male / female"] },
+  { key: "birthDate", header: "Birth Date", req: false, note: "YYYY-MM-DD", aliases: ["birth date", "birthdate", "birth date (yyyy-mm-dd)"] },
+  { key: "religion", header: "Religion", req: true, opts: RELIGIONS, aliases: ["religion", "cast"] },
+  { key: "subCaste", header: "Sub Caste", req: false, aliases: ["sub caste", "sub-cast"] },
+  { key: "category", header: "Category", req: true, opts: CATEGORIES, aliases: ["category"] },
+  { key: "thirdLang", header: "Third Language", req: false, opts: ["હિન્દી", "સંસ્કૃત"], aliases: ["third language", "hindi/sk"] },
+  { key: "mathsType", header: "Mathematics", req: false, opts: ["Basic", "Standard"], aliases: ["mathematics", "maths", "maths (basic/standard)"] },
+  { key: "optionalSub", header: "Optional Subject", req: false, opts: ["P.T.", "Computer", "Drawing", "Music"], aliases: ["optional subject", "pt / draw/ comp"] },
+  { key: "vocationalTrade", header: "Vocational Trade", req: false, aliases: ["vocational trade", "trade"] },
+  { key: "whatsapp", header: "WhatsApp", req: false, aliases: ["whatsapp", "whatsapp no"] },
+  { key: "fatherMobile", header: "Father Mobile", req: false, aliases: ["father mobile", "father's mobile", "mobile number"] },
+  { key: "uid", header: "UID", req: false, aliases: ["uid", "uid no."] },
+  { key: "pen", header: "PEN", req: false, aliases: ["pen"] },
+  { key: "apaar", header: "APAAR ID", req: false, aliases: ["apaar id", "apaar"] },
+  { key: "joiningDate", header: "School Joining Date", req: false, note: "YYYY-MM-DD", aliases: ["school joining date", "joining date"] },
+  { key: "prevSchool", header: "Previous School Name", req: false, aliases: ["previous school name"] },
+  { key: "fatherProfession", header: "Father Profession", req: false, aliases: ["father profession", "father's profession"] },
+  { key: "annualIncome", header: "Annual Income", req: false, aliases: ["annual income"] },
+  { key: "childOfWidow", header: "Child of Widow", req: false, opts: ["No", "Yes"], aliases: ["child of widow"] },
+  { key: "bpl", header: "BPL", req: false, opts: ["No", "Yes"], aliases: ["bpl"] },
+  { key: "bplNo", header: "BPL No.", req: false, aliases: ["bpl no", "bpl no."] },
+  { key: "disability", header: "Disability", req: false, opts: ["No", "Yes"], aliases: ["disability", "physical handicaped"] },
+  { key: "address", header: "Address", req: false, aliases: ["address", "house / society"] },
+  { key: "village", header: "Village / City", req: false, aliases: ["village / city", "village/city"] },
+  { key: "taluka", header: "Taluka", req: false, aliases: ["taluka", "taluko"] },
+  { key: "district", header: "District", req: false, aliases: ["district"] },
+  { key: "pincode", header: "PIN Code", req: false, aliases: ["pin code", "pincode"] }
 ];
 
 async function loadExcelJS() {
   if (window.ExcelJS) return new ExcelJS.Workbook();
-  await new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
-    s.onload = resolve;
-    s.onerror = () => reject(new Error("ExcelJS લોડ થઈ શક્યું નથી."));
-    document.head.appendChild(s);
-  });
+  const urls = [
+    "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"
+  ];
+  for (const url of urls) {
+    if (window.ExcelJS) break;
+    await new Promise(resolve => {
+      const s = document.createElement("script");
+      s.src = url;
+      s.onload = resolve;
+      s.onerror = resolve;
+      document.head.appendChild(s);
+    });
+  }
+  if (!window.ExcelJS) throw new Error("ExcelJS લોડ થઈ શક્યું નથી. ઇન્ટરનેટ તપાસો.");
   return new ExcelJS.Workbook();
 }
 
@@ -466,16 +523,28 @@ async function downloadStudentExcel(mode) {
     showToast("Excel ફાઇલ તૈયાર થઈ રહી છે...", "⏳");
     const wb = await loadExcelJS();
     const sh = wb.addWorksheet("Students", { views: [{ state: "frozen", xSplit: 2, ySplit: 1 }] });
-    sh.columns = EXCEL_COLS.map(c => ({ header: c.header, key: c.key, width: Math.max(15, c.header.length + 4), style: { numFmt: "@" } }));
-    sh.getRow(1).height = 24;
+    sh.columns = EXCEL_COLS.map(c => ({ header: c.header, key: c.key, width: Math.max(15, c.header.length + 5), style: { numFmt: "@" } }));
+    sh.getRow(1).height = 26;
+
+    const pinkFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE4E6" } };
+    const headFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } };
 
     EXCEL_COLS.forEach((c, idx) => {
-      const cell = sh.getCell(1, idx + 1);
-      cell.font = { bold: true, color: { argb: c.req ? "FF842633" : "FFFFFFFF" } };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: c.req ? "FFFFE1E1" : "FF1E3A8A" } };
-      if (mode === "blank" && c.opts) {
+      const hCell = sh.getCell(1, idx + 1);
+      hCell.font = { bold: true, color: { argb: c.req ? "FF881337" : "FFFFFFFF" } };
+      hCell.fill = c.req ? pinkFill : headFill;
+      hCell.alignment = { vertical: "middle", horizontal: "center" };
+
+      if (mode === "blank") {
         for (let r = 2; r <= 301; r++) {
-          sh.getCell(r, idx + 1).dataValidation = { type: "list", allowBlank: !c.req, formulae: ['"' + c.opts.join(",") + '"'] };
+          const cell = sh.getCell(r, idx + 1);
+          if (c.req) {
+            cell.fill = pinkFill;
+            cell.border = { bottom: { style: "thin", color: { argb: "FFFDA4AF" } }, right: { style: "thin", color: { argb: "FFFDA4AF" } } };
+          }
+          if (c.opts) {
+            cell.dataValidation = { type: "list", allowBlank: !c.req, formulae: ['"' + c.opts.join(",") + '"'], showErrorMessage: true };
+          }
         }
       }
     });
@@ -484,55 +553,98 @@ async function downloadStudentExcel(mode) {
       getActiveStudents().forEach(s => sh.addRow(EXCEL_COLS.map(c => s[c.key] || "")));
     }
 
+    // Add Guide Sheet
+    const g = wb.addWorksheet("Guide");
+    g.columns = [{ width: 26 }, { width: 16 }, { width: 48 }];
+    g.addRow(["કોલમ (Field)", "નિયમ", "વિગત / વિકલ્પો"]);
+    g.getRow(1).font = { bold: true };
+    EXCEL_COLS.forEach(c => {
+      g.addRow([c.header, c.req ? "ફરજિયાત (Required)" : "વૈકલ્પિક", c.opts ? c.opts.join(" / ") : (c.note || "Text")]);
+    });
+
     const buf = await wb.xlsx.writeBuffer();
+    const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-    a.download = `Kavyam-Std${appData.teacher.std}-${appData.teacher.div}-${mode}.xlsx`;
+    a.href = url;
+    a.download = `Kavyam-Students-Std${appData.teacher.std || "10"}-${appData.teacher.div || "A"}-${mode}.xlsx`;
+    document.body.appendChild(a);
     a.click();
-    showToast("Excel ડાઉનલોડ થઈ ગઈ!", "✅");
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    showToast(mode === "blank" ? "Blank Template ડાઉનલોડ થઈ ગઈ!" : "Active Students Excel ડાઉનલોડ થઈ ગઈ!", "✅");
   } catch (err) {
     showToast(err.message, "❌");
   }
 }
 
 async function importStudentExcel() {
+  const statusEl = document.getElementById("studentExcelStatus");
   try {
-    const file = document.getElementById("studentExcelFile").files[0];
+    const fileInput = document.getElementById("studentExcelProInput") || document.getElementById("studentExcelFile");
+    const file = fileInput?.files?.[0];
     if (!file) { showToast("પહેલા .xlsx ફાઇલ પસંદ કરો", "⚠️"); return; }
-    showToast("Excel વાંચી રહ્યા છીએ...", "⏳");
+    if (statusEl) statusEl.textContent = "⏳ Excel ફાઇલ તપાસી રહ્યા છીએ...";
+
     const wb = await loadExcelJS();
     await wb.xlsx.load(await file.arrayBuffer());
     const sh = wb.getWorksheet("Students") || wb.worksheets[0];
-    if (!sh) throw new Error("Students શીટ મળી નથી.");
+    if (!sh) throw new Error("Excel માં Students શીટ મળી નથી.");
+
+    // Map headers flexibly (supports both Kavyam Template & old ShalaVargMitra Excel)
+    const colMap = {};
+    for (let c = 1; c <= sh.columnCount; c++) {
+      const h = String(sh.getCell(1, c).value ?? "").trim().toLowerCase();
+      if (!h) continue;
+      const match = EXCEL_COLS.find(col => col.header.toLowerCase() === h || (col.aliases && col.aliases.includes(h)));
+      if (match && !colMap[match.key]) colMap[match.key] = c;
+    }
+
+    if (!colMap.roll || (!colMap.firstName && !colMap.surname)) {
+      throw new Error("આ ફાઇલમાં 'Roll No.' અને 'Student Name' કોલમ મળ્યા નથી. કૃપા કરીને Blank Template વાપરો.");
+    }
 
     const existingRolls = new Set(appData.students.map(s => Number(s.roll)));
     const added = [];
+    let skippedDup = 0;
 
     sh.eachRow((row, rowNum) => {
       if (rowNum === 1) return;
       const obj = {};
-      EXCEL_COLS.forEach((c, idx) => {
-        let val = row.getCell(idx + 1).value;
+      EXCEL_COLS.forEach(c => {
+        const colIdx = colMap[c.key];
+        if (!colIdx) return;
+        let val = row.getCell(colIdx).value;
+        if (val && typeof val === "object" && val.text) val = val.text;
         if (val instanceof Date) val = val.toISOString().slice(0, 10);
         obj[c.key] = String(val ?? "").trim();
       });
+
       if (!obj.roll && !obj.firstName && !obj.surname) return;
       const roll = parseInt(obj.roll, 10);
-      if (!roll || existingRolls.has(roll)) return;
+      if (!roll) return;
+      if (existingRolls.has(roll)) { skippedDup++; return; }
+
       existingRolls.add(roll);
       obj.roll = roll;
       obj.name = [obj.surname, obj.firstName, obj.fatherName].filter(Boolean).join(" ");
       added.push(normalizeStudentRecord(obj));
     });
 
-    if (!added.length) throw new Error("કોઈ નવો વિદ્યાર્થી ઉમેરાયો નથી (રોલ નંબર તપાસો).");
-    if (!confirm(`${added.length} નવા વિદ્યાર્થીઓ ઉમેરવા છે?`)) return;
+    if (!added.length) {
+      throw new Error(skippedDup ? `બધા ${skippedDup} રોલ નંબર પહેલેથી યાદીમાં હાજર છે.` : "ફાઇલમાં કોઈ નવા વિદ્યાર્થી મળ્યા નથી.");
+    }
+
+    const summaryMsg = `${added.length} નવા વિદ્યાર્થી મળ્યા${skippedDup ? ` (${skippedDup} ડુપ્લિકેટ રોલ છોડ્યા)` : ""}. ઉમેરવા છે?`;
+    if (statusEl) statusEl.textContent = summaryMsg;
+    if (!confirm(summaryMsg)) return;
+
     appData.students.push(...added);
-    document.getElementById("studentExcelFile").value = "";
+    if (fileInput) fileInput.value = "";
     renderAllViews();
     await syncWithDrive(true);
-    showToast(`${added.length} વિદ્યાર્થીઓ સફળતાપૂર્વક ઉમેરાયા!`, "✅");
+    if (statusEl) statusEl.textContent = `✅ ${added.length} વિદ્યાર્થીઓ Drive માં સેવ થઈ ગયા!`;
   } catch (err) {
+    if (statusEl) statusEl.textContent = "❌ " + err.message;
     showToast(err.message, "❌");
   }
 }
