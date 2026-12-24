@@ -21,7 +21,8 @@ function normalizeStudentRecord(s) {
     Jain: "જૈન", Sikh: "શીખ", Buddhist: "બૌદ્ધ", Other: "અન્ય"
   };
   const religion = relMap[s.religion] || s.religion || "હિન્દુ";
-  const fullName = s.name || [s.surname, s.firstName, s.fatherName].filter(Boolean).join(" ").trim();
+  const builtName = [s.firstName, s.fatherName, s.surname].filter(Boolean).join(" ").trim();
+const fullName = builtName || s.name || "";
 
   return {
     id: s.id || ("st_" + Date.now() + "_" + Math.floor(Math.random() * 100000)),
@@ -169,7 +170,11 @@ function openStudentFormModal(id = null) {
         ${inp("fFirstName", "વિદ્યાર્થીનું નામ", s?.firstName, "text", true)}
       </div>
       <div class="grid grid-cols-2 gap-2">
+        ${inp("fFirstName", "વિદ્યાર્થીનું નામ", s?.firstName, "text", true)}
         ${inp("fFatherName", "પિતાનું નામ", s?.fatherName, "text", true)}
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        ${inp("fSurname", "અટક (Surname)", s?.surname, "text", true)}
         ${inp("fMotherName", "માતાનું નામ", s?.motherName)}
       </div>
       <div class="grid grid-cols-3 gap-2">
@@ -286,7 +291,7 @@ async function handleSaveStudentMaster(e) {
     id: editingStudentId || undefined,
     roll, grNo: v("fGr"), surname: v("fSurname"), firstName: v("fFirstName"),
     fatherName: v("fFatherName"), motherName: v("fMotherName"),
-    name: [v("fSurname"), v("fFirstName"), v("fFatherName")].filter(Boolean).join(" "),
+    name: [v("fFirstName"), v("fFatherName"), v("fSurname")].filter(Boolean).join(" "),
     gender: v("fGender"), category: v("fCategory"), religion: v("fReligion"),
     subCaste: v("fSubCaste"), birthDate: v("fDob"),
     thirdLang: v("fThirdLang"), optionalSub: v("fOptionalSub"),
@@ -418,9 +423,9 @@ function shareStrengthSummary(toWhatsApp) {
 const EXCEL_COLS = [
   { key: "roll", header: "Roll No.", req: true, aliases: ["roll", "roll no", "roll no."] },
   { key: "grNo", header: "GR No.", req: true, aliases: ["gr", "gr no", "gr no.", "g.r. no"] },
-  { key: "surname", header: "Surname", req: true, aliases: ["surname", "અટક"] },
   { key: "firstName", header: "Student Name", req: true, aliases: ["student name", "name", "નામ"] },
   { key: "fatherName", header: "Father Name", req: true, aliases: ["father name", "father's name", "પિતાનું નામ"] },
+  { key: "surname", header: "Surname", req: true, aliases: ["surname", "અટક"] },
   { key: "motherName", header: "Mother Name", req: false, aliases: ["mother name", "mother's name"] },
   { key: "gender", header: "Gender", req: true, opts: ["કુમાર", "કન્યા"], aliases: ["gender", "male / female"] },
   { key: "birthDate", header: "Birth Date", req: false, note: "YYYY-MM-DD", aliases: ["birth date", "birthdate", "birth date (yyyy-mm-dd)"] },
@@ -576,7 +581,7 @@ async function importStudentExcel() {
 
       existingRolls.add(roll);
       obj.roll = roll;
-      obj.name = [obj.surname, obj.firstName, obj.fatherName].filter(Boolean).join(" ");
+      obj.name = [obj.firstName, obj.fatherName, obj.surname].filter(Boolean).join(" ");
       added.push(normalizeStudentRecord(obj));
     });
 
