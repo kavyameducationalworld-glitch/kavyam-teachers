@@ -21,6 +21,16 @@ function isSubjectTeacherRole(role) {
   return r.includes("subject") || r.includes("વિષય");
 }
 
+function hideAllTeacherViewsForAdmin() {
+  ["view-register", "view-marksheet", "view-paper", "view-more"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.add("hidden");
+      el.style.display = "none";
+    }
+  });
+}
+
 function initAdminPortal() {
   const teacherSideBtns = ["sideBtn-register", "sideBtn-marksheet", "sideBtn-paper", "sideBtn-more"];
   const mobileBottomNav = document.querySelector("#appShell > nav");
@@ -35,20 +45,33 @@ function initAdminPortal() {
 
   // Normal Teacher Mode (kavyaprit@gmail.com & all other teachers)
   if (!isAdminUser()) {
-    teacherSideBtns.forEach(id => document.getElementById(id)?.classList.remove("hidden"));
-    if (mobileBottomNav) mobileBottomNav.classList.remove("hidden");
-    if (drivePill) drivePill.classList.remove("hidden");
-    document.getElementById("view-admin")?.classList.add("hidden");
+    adminData = null;
+    teacherSideBtns.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.classList.remove("hidden"); el.style.display = ""; }
+    });
+    ["view-register", "view-marksheet", "view-paper", "view-more"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = "";
+    });
+    if (mobileBottomNav) { mobileBottomNav.classList.remove("hidden"); mobileBottomNav.style.display = ""; }
+    if (drivePill) { drivePill.classList.remove("hidden"); drivePill.style.display = ""; }
+    const admSec = document.getElementById("view-admin");
+    if (admSec) { admSec.classList.add("hidden"); admSec.style.display = "none"; }
     return;
   }
 
   // --- ADMIN-ONLY MODE (kavyameducationalworld@gmail.com) ---
-  // 1. Hide Teacher Tabs & Drive Sync Pill
-  teacherSideBtns.forEach(id => document.getElementById(id)?.classList.add("hidden"));
-  if (mobileBottomNav) mobileBottomNav.classList.add("hidden");
-  if (drivePill) drivePill.classList.add("hidden");
+  // 1. Force-hide Teacher Tabs, Bottom Nav & Drive Sync Pill
+  teacherSideBtns.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.add("hidden"); el.style.display = "none"; }
+  });
+  if (mobileBottomNav) { mobileBottomNav.classList.add("hidden"); mobileBottomNav.style.display = "none"; }
+  if (drivePill) { drivePill.classList.add("hidden"); drivePill.style.display = "none"; }
+  hideAllTeacherViewsForAdmin();
 
-  // 2. Update Header for Admin
+  // 2. Update Header & Sidebar Footer for Admin
   const hdrLbl = document.getElementById("headerClassLabel");
   if (hdrLbl) hdrLbl.textContent = "👑 Admin Panel • કાવ્યમ એજ્યુકેશનલ વર્લ્ડ";
   const sideName = document.getElementById("sideTeacherName");
@@ -81,10 +104,10 @@ function initAdminPortal() {
     wrap.id = "adminSideNavWrap";
     wrap.className = "space-y-1.5";
     wrap.innerHTML = `
-      <button onclick="setAdminTab('schools')" id="admSide-schools" class="adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-extrabold transition"><span>🏫</span><span>શાળાઓ</span></button>
-      <button onclick="setAdminTab('teachers')" id="admSide-teachers" class="adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition"><span>👩‍🏫</span><span>વર્ગ & વિષય શિક્ષકો</span></button>
-      <button onclick="setAdminTab('today')" id="admSide-today" class="adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition"><span>⚡</span><span>આજના લૉગિન</span></button>
-      <button onclick="setAdminTab('notices')" id="admSide-notices" class="adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition"><span>📢</span><span>નોટિસ બોર્ડ</span></button>
+      <button type="button" onclick="setAdminTab('schools')" id="admSide-schools" class="adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-extrabold transition"><span>🏫</span><span>શાળાઓ</span></button>
+      <button type="button" onclick="setAdminTab('teachers')" id="admSide-teachers" class="adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition"><span>👩‍🏫</span><span>વર્ગ & વિષય શિક્ષકો</span></button>
+      <button type="button" onclick="setAdminTab('today')" id="admSide-today" class="adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition"><span>⚡</span><span>આજના લૉગિન</span></button>
+      <button type="button" onclick="setAdminTab('notices')" id="admSide-notices" class="adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition"><span>📢</span><span>નોટિસ બોર્ડ</span></button>
     `;
     sideNav.prepend(wrap);
   }
@@ -97,16 +120,16 @@ function initAdminPortal() {
     bNav.className = "lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]";
     bNav.innerHTML = `
       <div class="grid grid-cols-4 h-[64px]">
-        <button onclick="setAdminTab('schools')" id="admBot-schools" class="adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-indigo-700 font-extrabold">
+        <button type="button" onclick="setAdminTab('schools')" id="admBot-schools" class="adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-indigo-700 font-extrabold">
           <span class="text-lg">🏫</span><span class="text-xs">શાળાઓ</span>
         </button>
-        <button onclick="setAdminTab('teachers')" id="admBot-teachers" class="adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold">
+        <button type="button" onclick="setAdminTab('teachers')" id="admBot-teachers" class="adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold">
           <span class="text-lg">👩‍🏫</span><span class="text-xs">શિક્ષકો</span>
         </button>
-        <button onclick="setAdminTab('today')" id="admBot-today" class="adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold">
+        <button type="button" onclick="setAdminTab('today')" id="admBot-today" class="adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold">
           <span class="text-lg">⚡</span><span class="text-xs">આજના</span>
         </button>
-        <button onclick="setAdminTab('notices')" id="admBot-notices" class="adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold">
+        <button type="button" onclick="setAdminTab('notices')" id="admBot-notices" class="adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold">
           <span class="text-lg">📢</span><span class="text-xs">નોટિસ</span>
         </button>
       </div>
@@ -145,13 +168,18 @@ function updateAdminNavHighlight() {
 async function openAdminPanel(forceRefresh = false) {
   if (!isAdminUser()) return;
 
-  document.querySelectorAll(".tab-view").forEach(v => v.classList.add("hidden"));
+  hideAllTeacherViewsForAdmin();
   const adminSec = document.getElementById("view-admin");
-  if (adminSec) adminSec.classList.remove("hidden");
+  if (adminSec) {
+    adminSec.classList.remove("hidden");
+    adminSec.style.display = "block";
+  }
   updateAdminNavHighlight();
 
   if (!adminData || forceRefresh) {
-    adminSec.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm font-bold text-indigo-800 border border-slate-200">⏳ Master Sheet માંથી Admin ડેટા લોડ થઈ રહ્યો છે...</div>`;
+    if (adminSec) {
+      adminSec.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm font-bold text-indigo-800 border border-slate-200">⏳ Master Sheet માંથી Admin ડેટા લોડ થઈ રહ્યો છે...</div>`;
+    }
     try {
       const url = `${MASTER_API_URL}?action=adminSummary&email=${encodeURIComponent(ADMIN_EMAIL)}`;
       const res = await fetch(url);
@@ -159,11 +187,13 @@ async function openAdminPanel(forceRefresh = false) {
       if (!json.ok) throw new Error(json.error || "Admin ડેટા લોડ થઈ શક્યો નથી.");
       adminData = json;
     } catch (err) {
-      adminSec.innerHTML = `
-        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-5 text-sm text-rose-800 space-y-2.5">
-          <p class="font-extrabold">❌ Admin ડેટા લોડ કરવામાં ભૂલ: ${err.message}</p>
-          <button onclick="openAdminPanel(true)" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">↻ ફરી પ્રયાસ કરો</button>
-        </div>`;
+      if (adminSec) {
+        adminSec.innerHTML = `
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-5 text-sm text-rose-800 space-y-2.5">
+            <p class="font-extrabold">❌ Admin ડેટા લોડ કરવામાં ભૂલ: ${err.message}</p>
+            <button type="button" onclick="openAdminPanel(true)" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">↻ ફરી પ્રયાસ કરો</button>
+          </div>`;
+      }
       return;
     }
   }
@@ -182,19 +212,17 @@ function renderAdminPanel() {
   const todayCount = allStaff.filter(t => (t.lastLogin || "").startsWith(adminData.today)).length;
 
   sec.innerHTML = `
-    <!-- Admin Header Banner -->
     <div class="bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-900 text-white rounded-2xl p-4 md:p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
       <div>
         <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-xs font-extrabold border border-amber-300/30">👑 ONLY ADMIN DASHBOARD</span>
         <h2 class="text-base md:text-lg font-extrabold mt-1">કાવ્યમ એજ્યુકેશનલ વર્લ્ડ — સંચાલન પેનલ</h2>
         <p class="text-xs text-indigo-200">તારીખ: ${adminData.today} • વર્ગશિક્ષક અને વિષય શિક્ષક સંચાલન</p>
       </div>
-      <button onclick="openAdminPanel(true)" class="px-4 py-2 rounded-xl bg-amber-400 text-indigo-950 text-xs font-extrabold shadow-xs active:scale-95">
+      <button type="button" onclick="openAdminPanel(true)" class="px-4 py-2 rounded-xl bg-amber-400 text-indigo-950 text-xs font-extrabold shadow-xs active:scale-95">
         ↻ Refresh
       </button>
     </div>
 
-    <!-- 4 Stat Cards (Schools, Class Teachers, Subject Teachers, Today Logins) -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
       <div onclick="setAdminTab('schools')" class="cursor-pointer bg-white rounded-2xl p-3.5 border border-slate-200 border-t-4 border-t-indigo-600 shadow-xs">
         <p class="text-xs font-bold text-slate-500">કુલ શાળાઓ</p>
@@ -221,6 +249,12 @@ function renderAdminPanel() {
   else renderAdminListTab(schools, allStaff);
 }
 
+function selectAdminSchoolFilter(encodedKey) {
+  adminSchoolFilter = decodeURIComponent(encodedKey);
+  adminRoleFilter = "ALL";
+  setAdminTab("teachers");
+}
+
 function renderAdminListTab(schools, teachers) {
   const box = document.getElementById("adminSubBody");
   const isSchool = adminSubTab === "schools";
@@ -240,11 +274,11 @@ function renderAdminListTab(schools, teachers) {
 
   const roleFilterBar = !isSchool ? `
     <div class="grid grid-cols-3 bg-slate-200/80 p-1 rounded-xl gap-1 max-w-md">
-      <button onclick="adminRoleFilter='ALL';renderAdminListTab(adminData.schools,(adminData.teachers||[]).filter(t=>t.email!==ADMIN_EMAIL))"
+      <button type="button" onclick="adminRoleFilter='ALL';renderAdminListTab(adminData.schools,(adminData.teachers||[]).filter(t=>t.email!==ADMIN_EMAIL))"
         class="py-2 rounded-lg text-xs font-extrabold ${adminRoleFilter === "ALL" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"}">બધા શિક્ષકો</button>
-      <button onclick="adminRoleFilter='class';renderAdminListTab(adminData.schools,(adminData.teachers||[]).filter(t=>t.email!==ADMIN_EMAIL))"
+      <button type="button" onclick="adminRoleFilter='class';renderAdminListTab(adminData.schools,(adminData.teachers||[]).filter(t=>t.email!==ADMIN_EMAIL))"
         class="py-2 rounded-lg text-xs font-extrabold ${adminRoleFilter === "class" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600"}">વર્ગશિક્ષક</button>
-      <button onclick="adminRoleFilter='subject';renderAdminListTab(adminData.schools,(adminData.teachers||[]).filter(t=>t.email!==ADMIN_EMAIL))"
+      <button type="button" onclick="adminRoleFilter='subject';renderAdminListTab(adminData.schools,(adminData.teachers||[]).filter(t=>t.email!==ADMIN_EMAIL))"
         class="py-2 rounded-lg text-xs font-extrabold ${adminRoleFilter === "subject" ? "bg-white text-sky-700 shadow-xs" : "text-slate-600"}">વિષય શિક્ષક</button>
     </div>` : "";
 
@@ -255,12 +289,14 @@ function renderAdminListTab(schools, teachers) {
         oninput="adminSearch=this.value;renderAdminListTab(adminData.schools,(adminData.teachers||[]).filter(t=>t.email!==ADMIN_EMAIL))"
         placeholder="🔍 શાળા, UDISE, શિક્ષકનું નામ અથવા ઈમેલ શોધો..."
         class="flex-1 min-w-[220px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold min-h-[44px]">
-      ${adminSchoolFilter ? `<button onclick="adminSchoolFilter='';renderAdminPanel()" class="px-3.5 py-2.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-extrabold">✕ શાળા ફિલ્ટર હટાવો</button>` : ""}
+      ${adminSchoolFilter ? `<button type="button" onclick="adminSchoolFilter='';renderAdminPanel()" class="px-3.5 py-2.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-extrabold">✕ શાળા ફિલ્ટર હટાવો</button>` : ""}
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
       ${!list.length ? `<div class="md:col-span-2 bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-dashed border-slate-300">કોઈ નોંધ મળી નથી.</div>` :
-        isSchool ? list.map(s => `
+        isSchool ? list.map(s => {
+          const sKey = encodeURIComponent(s.udise !== "-" ? s.udise : s.name);
+          return `
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-2">
             <div class="flex items-start justify-between gap-2">
               <p class="text-sm font-extrabold text-indigo-950">${s.name}</p>
@@ -268,11 +304,12 @@ function renderAdminListTab(schools, teachers) {
             </div>
             <p class="text-xs font-bold text-slate-600">શિક્ષકો: ${s.total} • સક્રિય: ${s.active} • આજે લૉગિન: ${s.today}</p>
             <p class="text-xs text-slate-400">છેલ્લું લૉગિન: ${s.lastLogin || "–"}</p>
-            <button onclick="adminSchoolFilter='${(s.udise !== "-" ? s.udise : s.name).replace(/'/g, "\\'")}';adminRoleFilter='ALL';setAdminTab('teachers')"
+            <button type="button" onclick="selectAdminSchoolFilter('${sKey}')"
               class="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold">
               👩‍🏫 આ શાળાના શિક્ષકો જુઓ
             </button>
-          </div>`).join("")
+          </div>`;
+        }).join("")
         : list.map(t => {
           const isAct = t.status === "Active";
           const roleLabel = isSubjectTeacherRole(t.role) ? "વિષય શિક્ષક" : "વર્ગશિક્ષક";
@@ -288,7 +325,7 @@ function renderAdminListTab(schools, teachers) {
               <p class="text-xs text-slate-600">${t.school || "-"} (${t.udise || "-"})</p>
               <p class="text-xs font-semibold text-slate-500">ધો. ${t.std || "-"}-${t.div || "-"} • 📱 ${t.mobile || "-"}</p>
               <p class="text-xs text-slate-400">છેલ્લું લૉગિન: ${t.lastLogin || "–"}</p>
-              <button onclick="adminToggleTeacherStatus('${t.email}','${isAct ? "Suspended" : "Active"}')"
+              <button type="button" onclick="adminToggleTeacherStatus('${t.email}','${isAct ? "Suspended" : "Active"}')"
                 class="mt-1 w-full py-2.5 rounded-xl text-xs font-extrabold ${isAct ? "bg-rose-50 text-rose-700 border border-rose-200" : "bg-emerald-600 text-white"}">
                 ${isAct ? "⏸️ Suspend કરો" : "✅ ફરી સક્રિય કરો"}
               </button>
@@ -309,7 +346,7 @@ function renderAdminNoticesTab(notices, schools) {
           ${schools.filter(s => s.udise && s.udise !== "-").map(s => `<option value="${s.udise}">${s.name} (${s.udise})</option>`).join("")}
         </select>
         <textarea id="adminNoticeText" rows="4" maxlength="800" placeholder="શિક્ષકો માટે સૂચના લખો..." class="w-full rounded-xl border border-slate-300 p-3 text-sm font-semibold"></textarea>
-        <button onclick="adminPostNotice()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold min-h-[46px]">
+        <button type="button" onclick="adminPostNotice()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold min-h-[46px]">
           📤 નોટિસ પ્રકાશિત કરો
         </button>
       </div>
@@ -324,7 +361,7 @@ function renderAdminNoticesTab(notices, schools) {
                 <span class="text-xs text-slate-400">${n.time}</span>
               </div>
               <p class="text-sm text-slate-700 whitespace-pre-wrap">${n.body}</p>
-              <button onclick="adminDeleteNotice('${n.id}')" class="text-xs font-bold text-rose-600 hover:underline pt-1">🗑️ નોટિસ કાઢો</button>
+              <button type="button" onclick="adminDeleteNotice('${n.id}')" class="text-xs font-bold text-rose-600 hover:underline pt-1">🗑️ નોટિસ કાઢો</button>
             </div>`).join("")}
       </div>
     </div>
@@ -369,3 +406,15 @@ async function adminDeleteNotice(noticeId) {
   });
   setTimeout(() => openAdminPanel(true), 1200);
 }
+
+// Keep Admin locked inside Admin Panel even if index.html calls switchMainTab()
+(function guardAdminMode() {
+  const origSwitch = window.switchMainTab;
+  window.switchMainTab = function (tab) {
+    if (typeof isAdminUser === "function" && isAdminUser()) {
+      openAdminPanel(!adminData);
+      return;
+    }
+    if (typeof origSwitch === "function") origSwitch(tab);
+  };
+})();
