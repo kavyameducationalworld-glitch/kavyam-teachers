@@ -156,4 +156,111 @@
       const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
         headers: { Authorization: "Bearer " + accessToken }
       });
-      profile = await res.json
+      profile = await res.json();
+      document.getElementById("welcomeCard").classList.add("hidden");
+      document.getElementById("profileCard").classList.remove("hidden");
+      document.getElementById("modulesCard").classList.remove("hidden");
+      document.getElementById("userName").textContent = profile.name || "";
+      document.getElementById("userEmail").textContent = profile.email || "";
+      if (!document.getElementById("tName").value) {
+        document.getElementById("tName").value = profile.name || "";
+      }
+      document.getElementById("authArea").innerHTML = `<span class="badge">${profile.email}</span>`;
+    }
+
+    function renderModules(role) {
+      const mods = role === "Class Teacher"
+        ? ["📋 હાજરી રજીસ્ટર", "📊 માર્કશીટ & પરિણામ", "📝 Paper Generator", "🧪 Unit Test Generator", "📤 Next Year Biodata Excel"]
+        : ["📊 માર્કશીટ", "📝 Paper Generator", "🧪 Unit Test Generator"];
+      document.getElementById("moduleButtons").innerHTML = mods
+        .map(m => `<div class="card" style="margin:0;padding:14px;">${m}</div>`)
+        .join("");
+      document.getElementById("roleBadge").textContent = role;
+    }
+
+    async function findAppDataFile() {
+      const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`, {
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+      const data = await res.json();
+      return (data.files && data.files[0]) ? data.files[0].id : null;
+    }
+
+    async function loadFromDriveAppData() {
+      setStatus("Drive appDataFolder માંથી ડેટા લોડ થઈ રહ્યો છે...");
+      const fileId = await findAppDataFile();
+      if (!fileId) {
+        renderModules(document.getElementById("tRole").value);
+        return setStatus("નવું ખાતું: પહેલીવાર પ્રોફાઇલ સાચવો.");
+      }
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+      const payload = await res.json();
+      if (payload.teacher) {
+        const t = payload.teacher;
+        document.getElementById("tName").value = t.name || "";
+        document.getElementById("tSchool").value = t.school || "";
+        document.getElementById("tUdise").value = t.udise || "";
+        document.getElementById("tMobile").value = t.mobile || "";
+        document.getElementById("tRole").value = t.role || "Class Teacher";
+        document.getElementById("tYear").value = t.year || "2026-27";
+        document.getElementById("tStd").value = t.std || "";
+        document.getElementById("tDiv").value = t.div || "";
+      }
+      renderModules(document.getElementById("tRole").value);
+      setStatus("Drive appDataFolder માંથી ડેટા સિન્ક થયો.");
+    }
+
+    async function saveToDriveAppData(payload) {
+      const existingId = await findAppDataFile();
+      const metadata = existingId ? { name: FILE_NAME } : { name: FILE_NAME, parents: ["appDataFolder"] };
+      const boundary = "-------kavyam_boundary";
+      const body =
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+        `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(payload)}\r\n--${boundary}--`;
+      const url = existingId
+        ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart`
+        : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+      const method = existingId ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { Authorization: "Bearer " + accessToken, "Content-Type": `multipart/related; boundary=${boundary}` },
+        body
+      });
+      if (!res.ok) throw new Error("Drive save failed");
+    }
+
+    async function saveAll() {
+      try {
+        const teacher = {
+          email: profile.email,
+          name: document.getElementById("tName").value.trim(),
+          school: document.getElementById("tSchool").value.trim(),
+          udise: document.getElementById("tUdise").value.trim(),
+          mobile: document.getElementById("tMobile").value.trim(),
+          role: document.getElementById("tRole").value,
+          year: document.getElementById("tYear").value.trim(),
+          std: document.getElementById("tStd").value.trim(),
+          div: document.getElementById("tDiv").value.trim()
+        };
+        renderModules(teacher.role);
+        await saveToDriveAppData({ teacher, students: [], updatedAt: new Date().toISOString() });
+
+        if (MASTER_API_URL) {
+          await fetch(MASTER_API_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(teacher)
+          });
+        }
+        setStatus("✅ પ્રોફાઇલ Drive appDataFolder અને Master Sheet માં સેવ થઈ ગઈ.");
+      } catch (err) {
+        setStatus("❌ સેવ કરવામાં ભૂલ: " + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
