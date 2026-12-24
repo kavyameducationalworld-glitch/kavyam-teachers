@@ -25,7 +25,7 @@
       }
     };
   </script>
-   <style>
+  <style>
     body {
       font-family: 'Noto Sans Gujarati', sans-serif;
       -webkit-tap-highlight-color: transparent;
@@ -47,7 +47,7 @@
       }
       .no-print { display: none !important; }
     }
-     /* Mobile readable Gujarati font boost */
+    /* Mobile readable Gujarati font boost */
     @media (max-width: 768px) {
       body { font-size: 16px; }
       .text-\[10px\] { font-size: 12px !important; line-height: 1.35 !important; }
@@ -134,14 +134,14 @@
       </div>
 
       <nav class="flex-1 p-3.5 space-y-1.5">
-        <button onclick="switchMainTab('register')" id="sideBtn-register" class="side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-extrabold bg-indigo-600 text-white shadow-sm transition">
+        <button onclick="switchMainTab('home')" id="sideBtn-home" class="side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-extrabold bg-indigo-600 text-white shadow-sm transition">
+          <span>🏠</span><span>હોમ</span>
+        </button>
+        <button onclick="switchMainTab('register')" id="sideBtn-register" class="side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-indigo-200 hover:bg-white/10 transition">
           <span>📋</span><span>વર્ગ રજીસ્ટર</span>
         </button>
         <button onclick="switchMainTab('marksheet')" id="sideBtn-marksheet" class="side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-indigo-200 hover:bg-white/10 transition">
           <span>📊</span><span>માર્કશીટ</span>
-        </button>
-        <button onclick="switchMainTab('paper')" id="sideBtn-paper" class="side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-indigo-200 hover:bg-white/10 transition">
-          <span>📝</span><span>પેપર જનરેટર</span>
         </button>
         <button onclick="switchMainTab('more')" id="sideBtn-more" class="side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-indigo-200 hover:bg-white/10 transition">
           <span>⚙️</span><span>પ્રોફાઇલ અને વધુ</span>
@@ -186,21 +186,88 @@
       <main class="flex-1 w-full max-w-7xl mx-auto px-3.5 lg:px-6 pt-4 pb-24 lg:pb-10 space-y-4">
 
         <!-- ===================================================== -->
+        <!-- TAB 0: 🏠 હોમ (પેપર જનરેટર + પાઠ્યપુસ્તક + બોર્ડ પેપર) -->
+        <!-- ===================================================== -->
+        <section id="view-home" class="tab-view space-y-4">
+          <!-- બંને પેપર જનરેટર -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <button type="button" onclick="openPaperGenerator('main')" class="text-left bg-gradient-to-br from-indigo-600 to-indigo-800 hover:from-indigo-700 hover:to-indigo-900 text-white rounded-2xl p-4 shadow-md transition active:scale-[0.99] flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-bold text-indigo-200">પ્રશ્નપત્ર નિર્માણ</p>
+                <h2 class="text-base font-extrabold mt-0.5">📝 પેપર જનરેટર</h2>
+                <p class="text-xs text-indigo-100 mt-1">પ્રથમ, દ્વિતીય અને વાર્ષિક પરીક્ષાના પેપર બનાવો</p>
+              </div>
+              <span class="text-3xl shrink-0">📄</span>
+            </button>
+
+            <button type="button" onclick="openPaperGenerator('unit')" class="text-left bg-gradient-to-br from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-2xl p-4 shadow-md transition active:scale-[0.99] flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-bold text-emerald-100">એકમ કસોટી નિર્માણ</p>
+                <h2 class="text-base font-extrabold mt-0.5">📋 યુનિટ ટેસ્ટ પેપર જનરેટર</h2>
+                <p class="text-xs text-emerald-50 mt-1">ઝડપથી 25 ગુણની એકમ કસોટી તૈયાર કરો</p>
+              </div>
+              <span class="text-3xl shrink-0">⚡</span>
+            </button>
+          </div>
+
+          <!-- પાઠ્યપુસ્તકો અને બોર્ડ પ્રશ્નપત્રો -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            <!-- Textbooks -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-indigo-950">📚 પાઠ્યપુસ્તકો (Textbooks)</h3>
+                <button type="button" onclick="loadHomeResources(true)" class="text-[11px] font-extrabold text-indigo-600 hover:underline">↻ રિફ્રેશ</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="tbStdFilter" onchange="renderTextbooksList()" class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold min-h-[40px]">
+                  <option value="">બધા ધોરણ</option>
+                </select>
+                <select id="tbSubFilter" onchange="renderTextbooksList()" class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold min-h-[40px]">
+                  <option value="">બધા વિષયો</option>
+                </select>
+              </div>
+              <div id="textbooksListBox" class="space-y-2 max-h-[360px] overflow-y-auto">
+                <p class="text-xs text-slate-400 text-center py-4">લોડ થઈ રહ્યું છે...</p>
+              </div>
+            </div>
+
+            <!-- Board Question Papers -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-emerald-950">📄 બોર્ડ પ્રશ્નપત્રો (Board Papers)</h3>
+                <button type="button" onclick="loadHomeResources(true)" class="text-[11px] font-extrabold text-emerald-700 hover:underline">↻ રિફ્રેશ</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="bpStdFilter" onchange="renderBoardPapersList()" class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold min-h-[40px]">
+                  <option value="">બધા ધોરણ</option>
+                </select>
+                <select id="bpSubFilter" onchange="renderBoardPapersList()" class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold min-h-[40px]">
+                  <option value="">બધા વિષયો</option>
+                </select>
+              </div>
+              <div id="boardPapersListBox" class="space-y-2 max-h-[360px] overflow-y-auto">
+                <p class="text-xs text-slate-400 text-center py-4">લોડ થઈ રહ્યું છે...</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
         <!-- TAB 1: વર્ગ રજીસ્ટર (હાજરી / વિદ્યાર્થી / સંખ્યા પત્રક) -->
         <!-- ===================================================== -->
-        <section id="view-register" class="tab-view space-y-4">
+        <section id="view-register" class="tab-view hidden space-y-4">
 
-          <!-- 3-Way Sub-Toggle -->
+          <!-- 4-Way Sub-Toggle -->
           <div class="max-w-2xl grid grid-cols-2 sm:grid-cols-4 bg-slate-200/80 p-1 rounded-2xl gap-1">
-  <button onclick="switchRegisterSub('attendance')" id="subBtn-attendance" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition min-h-[40px]">📋 દૈનિક હાજરી</button>
-  <button onclick="switchRegisterSub('attPro')" id="subBtn-attPro" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[40px]">📅 માસિક & રજા</button>
-  <button onclick="switchRegisterSub('students')" id="subBtn-students" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[40px]">👨‍🎓 વિદ્યાર્થી યાદી</button>
-  <button onclick="switchRegisterSub('summary')" id="subBtn-summary" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[40px]">📊 સંખ્યા પત્રક</button>
-</div>
+            <button onclick="switchRegisterSub('attendance')" id="subBtn-attendance" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition min-h-[40px]">📋 દૈનિક હાજરી</button>
+            <button onclick="switchRegisterSub('attPro')" id="subBtn-attPro" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[40px]">📅 માસિક & રજા</button>
+            <button onclick="switchRegisterSub('students')" id="subBtn-students" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[40px]">👨‍🎓 વિદ્યાર્થી યાદી</button>
+            <button onclick="switchRegisterSub('summary')" id="subBtn-summary" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[40px]">📊 સંખ્યા પત્રક</button>
+          </div>
 
           <!-- SUB-VIEW 1A: રોજિંદી હાજરી (Responsive 2-Col on Laptop) -->
           <div id="subView-attendance" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-<div id="subView-attPro" class="hidden space-y-3.5"></div>
+            <div id="subView-attPro" class="hidden space-y-3.5"></div>
             <!-- Left Control Column (Sticky on Laptop) -->
             <div class="lg:col-span-5 xl:col-span-4 space-y-3.5 lg:sticky lg:top-[76px]">
               <!-- Date Selector Row -->
@@ -489,12 +556,15 @@
         </section>
 
         <!-- ===================================================== -->
-        <!-- TAB 3: પેપર જનરેટર (Split View on Laptop)              -->
+        <!-- TAB 3: પેપર જનરેટર (Fallback / Built-in View)          -->
         <!-- ===================================================== -->
         <section id="view-paper" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <div class="lg:col-span-5 space-y-3.5">
             <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
-              <h2 class="text-base font-extrabold text-slate-800">📝 પેપર જનરેટર</h2>
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-extrabold text-slate-800">📝 પેપર જનરેટર</h2>
+                <button type="button" onclick="switchMainTab('home')" class="text-xs font-extrabold text-indigo-600 hover:underline">← હોમ પર જાઓ</button>
+              </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label class="block text-[11px] font-bold text-slate-500 mb-1">ધોરણ</label>
@@ -641,21 +711,21 @@
 
     <!-- MOBILE FIXED BOTTOM NAVIGATION BAR (Hidden on lg and above) -->
     <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
-      <div class="grid grid-cols-4 h-[64px]">
-        <button onclick="switchMainTab('register')" id="navBtn-register" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-indigo-700 font-extrabold">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+      <div id="mobileBottomNavGrid" class="grid grid-cols-4 h-[64px]">
+        <button onclick="switchMainTab('home')" id="navBtn-home" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-indigo-700 font-extrabold">
+          <span class="text-lg leading-none">🏠</span>
+          <span class="text-[11px]">હોમ</span>
+        </button>
+        <button onclick="switchMainTab('register')" id="navBtn-register" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold">
+          <span class="text-lg leading-none">📋</span>
           <span class="text-[11px]">વર્ગ રજીસ્ટર</span>
         </button>
         <button onclick="switchMainTab('marksheet')" id="navBtn-marksheet" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+          <span class="text-lg leading-none">📊</span>
           <span class="text-[11px]">માર્કશીટ</span>
         </button>
-        <button onclick="switchMainTab('paper')" id="navBtn-paper" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"></path></svg>
-          <span class="text-[11px]">પેપર</span>
-        </button>
         <button onclick="switchMainTab('more')" id="navBtn-more" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+          <span class="text-lg leading-none">⚙️</span>
           <span class="text-[11px]">વધુ</span>
         </button>
       </div>
@@ -810,7 +880,8 @@
       await loadFromDriveAppData(false);
       updatePaperSubjects();
       if (typeof initAdminPortal === "function") initAdminPortal();
-      switchMainTab("more");
+      if (typeof applyRoleVisibility === "function") applyRoleVisibility();
+      switchMainTab("home");
     }
 
     function setDrivePill(state, text) {
@@ -908,6 +979,7 @@
       if (document.getElementById("ageCalcDateInput")) {
         document.getElementById("ageCalcDateInput").value = appData.classSettings.ageDate || "";
       }
+      if (typeof applyRoleVisibility === "function") applyRoleVisibility();
     }
 
     function onStdStreamChange() {
@@ -1166,6 +1238,7 @@
       const savedMarks = appData.marks[getMarksKey()] || {};
       const maxMarks = getMaxMarks();
       const listEl = document.getElementById("marksheetList");
+      if (!listEl) return;
       const students = getActiveStudents();
       listEl.innerHTML = "";
 
@@ -1248,6 +1321,7 @@
 
     function updatePaperSubjects() {
       const subSelect = document.getElementById("pgSubject");
+      if (!subSelect) return;
       subSelect.innerHTML = `<option value="ગણિત">ગણિત</option><option value="વિજ્ઞાન">વિજ્ઞાન</option>`;
       renderSelectableQuestions();
     }
@@ -1313,37 +1387,49 @@
 
     function switchMainTab(tab) {
       document.querySelectorAll(".tab-view").forEach(v => v.classList.add("hidden"));
-      document.getElementById(`view-${tab}`).classList.remove("hidden");
+      const viewEl = document.getElementById(`view-${tab}`);
+      if (viewEl) viewEl.classList.remove("hidden");
 
       // Update Mobile Bottom Nav
       document.querySelectorAll(".bottom-nav-btn").forEach(b => {
         b.className = "bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold";
       });
-      document.getElementById(`navBtn-${tab}`).className = "bottom-nav-btn flex flex-col items-center justify-center gap-1 text-indigo-700 font-extrabold";
+      const navBtn = document.getElementById(`navBtn-${tab}`);
+      if (navBtn) {
+        navBtn.className = "bottom-nav-btn flex flex-col items-center justify-center gap-1 text-indigo-700 font-extrabold";
+      }
 
       // Update Desktop Sidebar Nav
       document.querySelectorAll(".side-nav-btn").forEach(b => {
         b.className = "side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-indigo-200 hover:bg-white/10 transition";
       });
-      document.getElementById(`sideBtn-${tab}`).className = "side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-extrabold bg-indigo-600 text-white shadow-sm transition";
+      const sideBtn = document.getElementById(`sideBtn-${tab}`);
+      if (sideBtn) {
+        sideBtn.className = "side-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-extrabold bg-indigo-600 text-white shadow-sm transition";
+      }
 
-      if (tab === "marksheet") loadMarksheetView();
+      if (typeof applyRoleVisibility === "function") applyRoleVisibility();
+      if (tab === "home" && typeof loadHomeResources === "function") loadHomeResources();
+      if (tab === "marksheet") {
+        loadMarksheetView();
+        if (typeof enforceMarksheetRoleUI === "function") setTimeout(enforceMarksheetRoleUI, 80);
+      }
       if (tab === "paper") renderPaperPreview();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function switchRegisterSub(sub) {
-  ["attendance", "attPro", "students", "summary"].forEach(k => {
-    const active = k === sub;
-    document.getElementById(`subView-${k}`).classList.toggle("hidden", !active);
-    document.getElementById(`subBtn-${k}`).className = active
-      ? "py-2 px-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition min-h-[40px]"
-      : "py-2 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[40px]";
-  });
-  if (sub === "attPro" && typeof renderAttendancePro === "function") renderAttendancePro();
-  if (sub === "students") renderStudentMasterList();
-  if (sub === "summary") renderStrengthSummary();
-}
+      ["attendance", "attPro", "students", "summary"].forEach(k => {
+        const active = k === sub;
+        document.getElementById(`subView-${k}`).classList.toggle("hidden", !active);
+        document.getElementById(`subBtn-${k}`).className = active
+          ? "py-2 px-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition min-h-[40px]"
+          : "py-2 px-2 rounded-xl text-xs font-bold text-slate-600 transition min-h-[40px]";
+      });
+      if (sub === "attPro" && typeof renderAttendancePro === "function") renderAttendancePro();
+      if (sub === "students") renderStudentMasterList();
+      if (sub === "summary") renderStrengthSummary();
+    }
 
     function renderAllViews() {
       syncQuickAbsentInput();
@@ -1351,6 +1437,7 @@
       if (typeof renderStudentMasterList === "function") renderStudentMasterList();
       if (typeof renderStrengthSummary === "function") renderStrengthSummary();
       loadMarksheetView();
+      if (typeof applyRoleVisibility === "function") applyRoleVisibility();
     }
 
     let toastTimer;
@@ -1377,11 +1464,12 @@
     });
   </script>
 
-  <!-- PHASE 1 MODULE -->
-<script src="./students.js"></script>
+  <!-- MODULES -->
+  <script src="./students.js"></script>
   <script src="./attendance.js"></script>
   <script src="./marks.js"></script>
   <script src="./admin.js"></script>
   <script src="./results.js"></script>
+  <script src="./resources.js"></script>
 </body>
 </html>
