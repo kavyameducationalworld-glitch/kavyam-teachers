@@ -1,10 +1,11 @@
-// marks.js — Kavyam Educational World (Phase 3: Class Marks Entry + Subject Teacher Marksheet & A4 PDF)
+// marks.js — Kavyam Educational World (Class Marks Entry + Subject Teacher Marksheet, Internal 20 & A4 PDF)
 
 const MK_GRADES = ["A1", "A2", "B1", "B2", "C1", "C2", "D", "E1", "E2", "AB"];
 const MK_SUBJECT_LIST = [
   "Maths", "Science", "Social Science", "Gujarati", "English", "Hindi", "Sanskrit",
   "Computer", "P.T.", "Drawing", "Music", "Trade"
 ];
+const SB_UNIT_TESTS = ["Unit 1", "Unit 2", "Unit 3", "Unit 4", "Unit 5"];
 
 let mkMainMode = "class";      // "class" | "subject"
 let mkClassTab = "regular";    // "regular" | "internal" | "board"
@@ -14,7 +15,7 @@ let mkBoardStudentId = "";
 
 // Subject Book State
 let sbBookId = "";
-let sbTab = "entry";           // "entry" | "internal" | "pdf"
+let sbTab = "entry";           // "entry" | "internal" | "pdf" | "new" | "edit"
 let sbExam = "First";
 
 function ensureMarksStore() {
@@ -172,7 +173,6 @@ function renderClassMarksUI() {
 
   body.innerHTML = `
     <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3">
-      <!-- Sub-Tabs -->
       <div class="grid ${isTen ? "grid-cols-3" : "grid-cols-2"} gap-1.5">
         <button onclick="mkClassTab='regular';renderClassMarksUI()" class="py-2 rounded-xl text-xs font-extrabold transition min-h-[40px] ${mkClassTab === "regular" ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700"}">
           📝 ગુણ એન્ટ્રી
@@ -186,7 +186,6 @@ function renderClassMarksUI() {
           </button>` : ""}
       </div>
 
-      <!-- Selectors -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         ${mkClassTab === "regular" ? `
           <div>
@@ -235,7 +234,6 @@ function renderClassRegularEntry(sub) {
       <span id="mkLiveCounter">ગણતરી...</span>
     </div>
 
-    <!-- Excel Paste Details -->
     <details id="mkExcelDetails" class="bg-white rounded-2xl p-3.5 border border-indigo-200 shadow-xs text-xs">
       <summary class="font-extrabold text-indigo-800 cursor-pointer">📋 Excel માંથી સીધા ગુણ પેસ્ટ કરો (${sub.students.length} પંક્તિ)</summary>
       <div class="mt-2.5 space-y-2">
@@ -308,7 +306,6 @@ function onClassMarkChange(inp) {
   }
   updateClassRegCounter(max);
 
-  // Auto-advance on 2 digits
   if (/^\d{2}$/.test(v) && !(max === 100 && v === "10")) {
     const all = Array.from(document.querySelectorAll(".mk-reg-inp"));
     const next = all[Number(inp.dataset.idx) + 1];
@@ -318,7 +315,6 @@ function onClassMarkChange(inp) {
 
 function toggleClassMarkAB(btn) {
   const sid = btn.dataset.sid;
-  const key = btn.dataset.key;
   const inp = document.querySelector(`.mk-reg-inp[data-sid="${sid}"]`);
   if (!inp) return;
   inp.value = inp.value === "AB" ? "" : "AB";
@@ -368,7 +364,7 @@ function applyClassExcelPaste(subId, max) {
   showToast(`${applied} ગુણ ભરાયા${skipped ? ` (${skipped} અમાન્ય છોડ્યા)` : ""}. હવે Save દબાવો!`, "✅");
 }
 
-// --- 1B. Internal 20 Marks Entry (5 + 5 + 5 + 5) ---
+// --- 1B. Internal 20 Marks Entry (Responsive: Roll-only on Mobile, Roll+Name on Laptop) ---
 function renderClassInternalEntry(sub) {
   const ws = document.getElementById("mkClassWorkspace");
   if (!sub) return;
@@ -382,16 +378,18 @@ function renderClassInternalEntry(sub) {
         : "🧮 આ વિષય માટે ચારેય ભાગમાં (0 થી 5) ગુણ ભરો. કુલ 20 માંથી આપમેળે ગણાશે."}
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
-      <table class="w-full text-xs text-center whitespace-nowrap">
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden md:overflow-x-auto shadow-xs">
+      <table class="w-full table-fixed md:table-auto text-xs text-center border-collapse">
         <thead class="bg-indigo-900 text-white">
           <tr>
-            <th class="py-2.5 px-3 text-left">રોલ · નામ</th>
-            <th class="py-2.5 px-2">ભાગ 1 (/5)</th>
-            <th class="py-2.5 px-2">ભાગ 2 (/5)</th>
-            <th class="py-2.5 px-2">ભાગ 3 (/5)</th>
-            <th class="py-2.5 px-2">ભાગ 4 (/5)</th>
-            <th class="py-2.5 px-3 bg-emerald-800">કુલ (/20)</th>
+            <th class="w-11 md:w-auto py-2.5 px-1 md:px-3 text-center md:text-left">
+              રોલ<span class="hidden md:inline"> · નામ</span>
+            </th>
+            <th class="py-2.5 px-1 md:px-2">ભાગ 1<span class="hidden sm:inline"> (/5)</span></th>
+            <th class="py-2.5 px-1 md:px-2">ભાગ 2<span class="hidden sm:inline"> (/5)</span></th>
+            <th class="py-2.5 px-1 md:px-2">ભાગ 3<span class="hidden sm:inline"> (/5)</span></th>
+            <th class="py-2.5 px-1 md:px-2">ભાગ 4<span class="hidden sm:inline"> (/5)</span></th>
+            <th class="w-12 md:w-auto py-2.5 px-1 md:px-3 bg-emerald-800">કુલ<span class="hidden sm:inline"> (/20)</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -413,19 +411,21 @@ function renderClassInternalEntry(sub) {
               if (autoVal && autoVal !== "AB") {
                 return `<span class="font-bold text-indigo-800">${autoVal}</span>`;
               }
-              return `<input type="number" step="0.5" min="0" max="5" value="${curVal}" placeholder="${autoVal === "AB" ? "AB→0-5" : "0-5"}"
+              return `<input type="number" step="0.5" min="0" max="5" value="${curVal}" placeholder="${autoVal === "AB" ? "0-5" : "0-5"}"
                 data-sid="${s.id}" data-sub="${sub.id}" data-part="${partNo}" oninput="onInternalPartChange(this)"
-                class="w-16 text-center rounded-lg border border-slate-300 py-1 font-bold text-xs">`;
+                class="w-full max-w-[46px] md:max-w-[68px] text-center rounded-lg border border-slate-300 py-1 px-0.5 font-bold text-xs">`;
             };
 
             return `
               <tr>
-                <td class="py-2 px-3 text-left font-bold text-slate-800">${s.roll}. ${s.name}</td>
-                <td class="py-2 px-2">${cellPart(1, p1Auto, p1Saved)}</td>
-                <td class="py-2 px-2">${cellPart(2, p2Auto, p2Saved)}</td>
-                <td class="py-2 px-2">${cellPart(3, null, p3)}</td>
-                <td class="py-2 px-2">${cellPart(4, null, p4)}</td>
-                <td id="intTot-${s.id}" class="py-2 px-3 font-extrabold text-emerald-800 bg-emerald-50/70">${tot}</td>
+                <td class="py-2 px-1 md:px-3 text-center md:text-left font-bold text-slate-800" title="${s.roll}. ${s.name}">
+                  <span>${s.roll}</span><span class="hidden md:inline">. ${s.name}</span>
+                </td>
+                <td class="py-2 px-0.5 md:px-2">${cellPart(1, p1Auto, p1Saved)}</td>
+                <td class="py-2 px-0.5 md:px-2">${cellPart(2, p2Auto, p2Saved)}</td>
+                <td class="py-2 px-0.5 md:px-2">${cellPart(3, null, p3)}</td>
+                <td class="py-2 px-0.5 md:px-2">${cellPart(4, null, p4)}</td>
+                <td id="intTot-${s.id}" class="py-2 px-1 md:px-3 font-extrabold text-emerald-800 bg-emerald-50/70">${tot}</td>
               </tr>`;
           }).join("")}
         </tbody>
@@ -582,36 +582,94 @@ async function saveMarksToDrive() {
 }
 
 // =========================================================
-// PART 2: SUBJECT TEACHER MARKSHEET + A4 PDF DOWNLOAD
+// PART 2: SUBJECT TEACHER MARKSHEET + INTERNAL 20 + EDIT/DELETE + A4 PDF
 // =========================================================
+function ensureBookInternal(book) {
+  if (!book.internal || typeof book.internal !== "object") {
+    book.internal = { ut1: "Unit 1", ut2: "Unit 2", p1: [], p2: [], p3: [], p4: [] };
+  }
+  if (!SB_UNIT_TESTS.includes(book.internal.ut1)) book.internal.ut1 = "Unit 1";
+  if (!SB_UNIT_TESTS.includes(book.internal.ut2)) book.internal.ut2 = "Unit 2";
+  ["p1", "p2", "p3", "p4"].forEach(k => {
+    if (!Array.isArray(book.internal[k])) book.internal[k] = [];
+    while (book.internal[k].length < book.n) {
+      book.internal[k].push((k === "p3" || k === "p4") ? "5" : "");
+    }
+  });
+  return book.internal;
+}
+
+function getSbTestFive(book, title, idx) {
+  const t = book.tests.find(x => x.title === title);
+  if (!t || !t.rows[idx]) return "";
+  if ((t.left || []).includes(idx)) return "LEFT";
+  const raw = sbRowTotal(t, t.rows[idx]);
+  if (raw === "AB") return "AB";
+  if (raw === "") return "";
+  return t.max ? ((5 * Number(raw)) / t.max).toFixed(2) : "";
+}
+
+function getSbInternalRow(book, idx) {
+  const intr = ensureBookInternal(book);
+  const isNine = String(book.std) === "9";
+  const src1 = isNine ? intr.ut1 : "First";
+  const src2 = isNine ? intr.ut2 : "Second";
+
+  const p1Auto = getSbTestFive(book, src1, idx);
+  const p2Auto = getSbTestFive(book, src2, idx);
+  const isLeft = p1Auto === "LEFT" && p2Auto === "LEFT";
+
+  const v1 = (p1Auto !== "" && p1Auto !== "AB" && p1Auto !== "LEFT") ? p1Auto : (intr.p1[idx] ?? "");
+  const v2 = (p2Auto !== "" && p2Auto !== "AB" && p2Auto !== "LEFT") ? p2Auto : (intr.p2[idx] ?? "");
+  const v3 = intr.p3[idx] === undefined ? "5" : intr.p3[idx];
+  const v4 = intr.p4[idx] === undefined ? "5" : intr.p4[idx];
+
+  const tot = (!isLeft && v1 !== "" && v2 !== "" && v3 !== "" && v4 !== "")
+    ? String(Math.round(Number(v1) + Number(v2) + Number(v3) + Number(v4)))
+    : "";
+
+  return { src1, src2, p1Auto, p2Auto, v1, v2, v3, v4, tot, isLeft };
+}
+
 function renderSubjectBookUI() {
   const body = document.getElementById("marksModuleBody");
   const books = ensureMarksStore().subjectBooks;
   let book = books.find(b => b.id === sbBookId) || books[0] || null;
   if (book) sbBookId = book.id;
 
-  const bookOptions = books.map(b => `<option value="${b.id}" ${b.id === sbBookId ? "selected" : ""}>ધો. ${b.std}-${b.div} • ${b.subject} (${b.n})</option>`).join("");
+  const bookOptions = books.map(b =>
+    `<option value="${b.id}" ${b.id === sbBookId ? "selected" : ""}>ધો. ${b.std}-${b.div} • ${b.subject} (${b.n})</option>`
+  ).join("");
 
   body.innerHTML = `
     <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl gap-1 w-full sm:w-auto sm:min-w-[300px]">
-          <button onclick="sbTab='entry';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "entry" ? "bg-indigo-600 text-white" : "text-slate-600"}">📝 ગુણ એન્ટ્રી</button>
-          <button onclick="sbTab='pdf';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "pdf" ? "bg-indigo-600 text-white" : "text-slate-600"}">🖨️ A4 PDF</button>
-          <button onclick="sbTab='new';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "new" ? "bg-indigo-600 text-white" : "text-slate-600"}">➕ નવો વર્ગ</button>
-        </div>
-
-        ${books.length && sbTab !== "new" ? `
-          <select onchange="sbBookId=this.value;renderSubjectBookUI()" class="flex-1 sm:max-w-xs rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold min-h-[40px]">
-            ${bookOptions}
-          </select>` : ""}
+      <div class="grid grid-cols-2 sm:grid-cols-4 bg-slate-100 p-1 rounded-xl gap-1">
+        <button onclick="sbTab='entry';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "entry" ? "bg-indigo-600 text-white" : "text-slate-600"}">📝 ગુણ એન્ટ્રી</button>
+        <button onclick="sbTab='internal';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "internal" ? "bg-indigo-600 text-white" : "text-slate-600"}">🧮 આંતરિક (20)</button>
+        <button onclick="sbTab='pdf';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "pdf" ? "bg-indigo-600 text-white" : "text-slate-600"}">🖨️ A4 PDF</button>
+        <button onclick="sbTab='new';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "new" ? "bg-indigo-600 text-white" : "text-slate-600"}">➕ નવો વર્ગ</button>
       </div>
+
+      ${books.length && sbTab !== "new" ? `
+        <div class="flex flex-wrap items-center gap-2">
+          <select onchange="sbBookId=this.value;renderSubjectBookUI()" class="flex-1 min-w-[180px] rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold min-h-[40px]">
+            ${bookOptions}
+          </select>
+          <button type="button" onclick="sbTab='edit';renderSubjectBookUI()" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold min-h-[40px]">
+            ✎ Edit
+          </button>
+          <button type="button" onclick="deleteSubjectBook('${book.id}')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold min-h-[40px]">
+            🗑️ Delete
+          </button>
+        </div>` : ""}
     </div>
 
     <div id="sbWorkspace" class="space-y-3"></div>
   `;
 
   if (sbTab === "new" || !book) renderNewSubjectBookForm();
+  else if (sbTab === "edit") renderEditSubjectBookForm(book);
+  else if (sbTab === "internal") renderSubjectBookInternal(book);
   else if (sbTab === "pdf") renderSubjectBookPDFList(books);
   else renderSubjectBookEntry(book);
 }
@@ -653,6 +711,48 @@ function renderNewSubjectBookForm() {
   `;
 }
 
+function renderEditSubjectBookForm(book) {
+  const ws = document.getElementById("sbWorkspace");
+  ws.innerHTML = `
+    <div class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-xs space-y-3 max-w-lg">
+      <h3 class="text-sm font-extrabold text-indigo-900">✎ વર્ગ સુધારો (ધો. ${book.std}-${book.div} • ${book.subject})</h3>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">ધોરણ</label>
+          <select id="sbEditStd" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold min-h-[42px]">
+            <option value="9" ${String(book.std) === "9" ? "selected" : ""}>ધોરણ 9</option>
+            <option value="10" ${String(book.std) === "10" ? "selected" : ""}>ધોરણ 10</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">વર્ગ (A, B, C...)</label>
+          <input id="sbEditDiv" value="${book.div}" maxlength="5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold uppercase min-h-[42px]">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">વિષય</label>
+          <select id="sbEditSub" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold min-h-[42px]">
+            ${MK_SUBJECT_LIST.map(s => `<option value="${s}" ${s === book.subject ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">કુલ વિદ્યાર્થી (રોલ નં.)</label>
+          <input id="sbEditCount" type="number" min="1" max="300" value="${book.n}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="saveEditSubjectBook('${book.id}')" class="flex-1 py-3 rounded-xl bg-indigo-600 text-white text-xs font-extrabold min-h-[44px]">
+          💾 ફેરફાર સેવ કરો
+        </button>
+        <button onclick="sbTab='entry';renderSubjectBookUI()" class="px-4 py-3 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold min-h-[44px]">
+          રદ કરો
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 async function createSubjectBook() {
   const std = document.getElementById("sbNewStd").value;
   const div = document.getElementById("sbNewDiv").value.trim().toUpperCase() || "A";
@@ -663,14 +763,61 @@ async function createSubjectBook() {
   const book = {
     id: "sb_" + Date.now(),
     std, div, subject, n,
-    tests: []
+    tests: [],
+    internal: { ut1: "Unit 1", ut2: "Unit 2", p1: [], p2: [], p3: [], p4: [] }
   };
+  ensureBookInternal(book);
   ensureMarksStore().subjectBooks.push(book);
   sbBookId = book.id;
   sbTab = "entry";
   sbExam = "First";
   renderSubjectBookUI();
   await syncWithDrive(true);
+}
+
+async function saveEditSubjectBook(bookId) {
+  const book = ensureMarksStore().subjectBooks.find(x => x.id === bookId);
+  if (!book) return;
+  const std = document.getElementById("sbEditStd").value;
+  const div = document.getElementById("sbEditDiv").value.trim().toUpperCase() || "A";
+  const subject = document.getElementById("sbEditSub").value;
+  const n = parseInt(document.getElementById("sbEditCount").value, 10) || book.n;
+  if (n < 1 || n > 300) { showToast("વિદ્યાર્થી સંખ્યા 1 થી 300 વચ્ચે રાખો", "⚠️"); return; }
+
+  book.std = std;
+  book.div = div;
+  book.subject = subject;
+  book.n = n;
+
+  book.tests.forEach(t => {
+    while (t.rows.length < n) t.rows.push(t.split ? ["", ""] : [""]);
+    if (t.rows.length > n) t.rows.length = n;
+    if (Array.isArray(t.left)) t.left = t.left.filter(i => i < n);
+  });
+
+  const intr = ensureBookInternal(book);
+  ["p1", "p2", "p3", "p4"].forEach(k => {
+    if (intr[k].length > n) intr[k].length = n;
+  });
+
+  sbTab = "entry";
+  renderSubjectBookUI();
+  await syncWithDrive(true);
+  showToast("વર્ગની વિગતો અપડેટ થઈ ગઈ!", "✅");
+}
+
+async function deleteSubjectBook(bookId) {
+  const store = ensureMarksStore();
+  const book = store.subjectBooks.find(x => x.id === bookId);
+  if (!book) return;
+  if (!confirm(`"ધો. ${book.std}-${book.div} • ${book.subject}" અને તેના બધા ગુણ કાઢી નાખવા છે?`)) return;
+
+  store.subjectBooks = store.subjectBooks.filter(x => x.id !== bookId);
+  sbBookId = store.subjectBooks[0]?.id || "";
+  sbTab = store.subjectBooks.length ? "entry" : "new";
+  renderSubjectBookUI();
+  await syncWithDrive(true);
+  showToast("વર્ગ કાઢી નાખવામાં આવ્યો!", "🗑️");
 }
 
 function getOrCreateTest(book, title) {
@@ -694,7 +841,7 @@ function sbRowTotal(t, row) {
 
 function renderSubjectBookEntry(book) {
   const ws = document.getElementById("sbWorkspace");
-  const exams = ["First", "Second", book.std === "9" ? "Annual" : "Board", "Unit 1", "Unit 2", "Unit 3", "Unit 4"];
+  const exams = ["First", "Second", book.std === "9" ? "Annual" : "Board", ...SB_UNIT_TESTS];
   if (!exams.includes(sbExam)) sbExam = "First";
   const t = getOrCreateTest(book, sbExam);
   const limits = t.split ? t.split.split("+").map(Number) : null;
@@ -724,7 +871,6 @@ function renderSubjectBookEntry(book) {
       </div>
     </div>
 
-    <!-- Excel Paste for Subject Book -->
     <details id="sbExcelDetails" class="bg-white rounded-2xl p-3 border border-indigo-200 text-xs">
       <summary class="font-extrabold text-indigo-800 cursor-pointer">📋 Excel માંથી ગુણ પેસ્ટ કરો (${book.n} રોલ નં.)</summary>
       <div class="mt-2 space-y-2">
@@ -778,6 +924,120 @@ function renderSubjectBookEntry(book) {
       </button>
     </div>
   `;
+}
+
+// --- 2B. Subject Book Internal Marksheet (Std 10 Fixed | Std 9 Dynamic UT 1..5) ---
+function renderSubjectBookInternal(book) {
+  const ws = document.getElementById("sbWorkspace");
+  const intr = ensureBookInternal(book);
+  const isNine = String(book.std) === "9";
+
+  const lbl1 = isNine ? intr.ut1.replace("Unit ", "UT ") : "First";
+  const lbl2 = isNine ? intr.ut2.replace("Unit ", "UT ") : "Second";
+  const lbl3 = isNine ? "ભાગ 3" : "H.W.";
+  const lbl4 = isNine ? "ભાગ 4" : "ACT.";
+
+  ws.innerHTML = `
+    <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 space-y-2.5 text-xs text-indigo-950">
+      <div class="font-extrabold">
+        🧮 આંતરિક માર્કશીટ (20 ગુણ) — ધો. ${book.std}-${book.div} • ${book.subject}
+      </div>
+      ${isNine ? `
+        <p class="text-[11px] font-semibold text-indigo-800">
+          ધોરણ 9 નિયમ: પહેલા બે (5 + 5) માટે Unit Test 1 થી 5 માંથી કોઈ પણ બે પસંદ કરો (ગુણ આપમેળે 5 માંથી convert થશે). છેલ્લા બે (5 + 5) આપમેળે ભરેલા છે, જે તમે બદલી શકો છો.
+        </p>
+        <div class="grid grid-cols-2 gap-2.5 max-w-md">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">ભાગ 1 (/5) — Unit Test</label>
+            <select onchange="setSbInternalUT('${book.id}','ut1',this.value)" class="w-full rounded-xl border border-indigo-300 bg-white px-2.5 py-2 text-xs font-extrabold">
+              ${SB_UNIT_TESTS.map(u => `<option value="${u}" ${intr.ut1 === u ? "selected" : ""}>${u.replace("Unit ", "Unit Test ")}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">ભાગ 2 (/5) — Unit Test</label>
+            <select onchange="setSbInternalUT('${book.id}','ut2',this.value)" class="w-full rounded-xl border border-indigo-300 bg-white px-2.5 py-2 text-xs font-extrabold">
+              ${SB_UNIT_TESTS.map(u => `<option value="${u}" ${intr.ut2 === u ? "selected" : ""}>${u.replace("Unit ", "Unit Test ")}</option>`).join("")}
+            </select>
+          </div>
+        </div>` : `
+        <p class="text-[11px] font-semibold text-indigo-800">
+          ધોરણ 10 નિયમ: First (5) + Second (5) આપમેળે convert થાય છે. H.W. (5) અને ACT. (5) આપમેળે ભરેલા છે, જે તમે બદલી શકો છો.
+        </p>`}
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+      <table class="w-full table-fixed text-xs text-center border-collapse">
+        <thead class="bg-indigo-900 text-white">
+          <tr>
+            <th class="w-11 py-2.5 px-1">રોલ</th>
+            <th class="py-2.5 px-1">${lbl1} (/5)</th>
+            <th class="py-2.5 px-1">${lbl2} (/5)</th>
+            <th class="py-2.5 px-1">${lbl3} (/5)</th>
+            <th class="py-2.5 px-1">${lbl4} (/5)</th>
+            <th class="w-12 py-2.5 px-1 bg-emerald-800">કુલ (/20)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${Array.from({ length: book.n }, (_, i) => {
+            const row = getSbInternalRow(book, i);
+            const cellPart = (key, autoVal, curVal) => {
+              if (autoVal && autoVal !== "AB" && autoVal !== "LEFT") {
+                return `<span class="font-bold text-indigo-800">${autoVal}</span>`;
+              }
+              return `<input type="number" step="0.5" min="0" max="5" value="${curVal}" placeholder="0-5"
+                data-bid="${book.id}" data-idx="${i}" data-key="${key}" oninput="onSbInternalChange(this)"
+                class="w-full max-w-[46px] md:max-w-[68px] text-center rounded-lg border border-slate-300 py-1 px-0.5 font-bold text-xs">`;
+            };
+
+            return `
+              <tr class="${row.isLeft ? "bg-slate-100 text-slate-400" : ""}">
+                <td class="py-2 px-1 font-extrabold text-slate-800">${i + 1}</td>
+                <td class="py-2 px-0.5">${row.isLeft ? "LEFT" : cellPart("p1", row.p1Auto, intr.p1[i] ?? "")}</td>
+                <td class="py-2 px-0.5">${row.isLeft ? "LEFT" : cellPart("p2", row.p2Auto, intr.p2[i] ?? "")}</td>
+                <td class="py-2 px-0.5">${row.isLeft ? "–" : cellPart("p3", null, row.v3)}</td>
+                <td class="py-2 px-0.5">${row.isLeft ? "–" : cellPart("p4", null, row.v4)}</td>
+                <td id="sbIntTot-${i}" class="py-2 px-1 font-extrabold text-emerald-800 bg-emerald-50/70">${row.isLeft ? "LEFT" : (row.tot || "–")}</td>
+              </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <button onclick="saveMarksToDrive()" class="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-xs shadow-md min-h-[46px]">
+        💾 આંતરિક ગુણ Drive માં સેવ કરો
+      </button>
+      <button onclick="downloadSubjectBookInternalPDF('${book.id}')" class="px-6 py-3 rounded-2xl bg-slate-900 text-white font-extrabold text-xs shadow-md min-h-[46px]">
+        🖨️ આંતરિક (20) A4 PDF ડાઉનલોડ
+      </button>
+    </div>
+  `;
+}
+
+function setSbInternalUT(bookId, field, val) {
+  const b = ensureMarksStore().subjectBooks.find(x => x.id === bookId);
+  if (!b) return;
+  const intr = ensureBookInternal(b);
+  intr[field] = val;
+  renderSubjectBookUI();
+}
+
+function onSbInternalChange(inp) {
+  const v = inp.value.trim();
+  if (v !== "" && (isNaN(v) || Number(v) < 0 || Number(v) > 5)) {
+    inp.classList.add("border-rose-500", "bg-rose-50");
+    return;
+  }
+  inp.classList.remove("border-rose-500", "bg-rose-50");
+  const b = ensureMarksStore().subjectBooks.find(x => x.id === inp.dataset.bid);
+  if (!b) return;
+  const idx = Number(inp.dataset.idx);
+  const intr = ensureBookInternal(b);
+  intr[inp.dataset.key][idx] = v;
+
+  const row = getSbInternalRow(b, idx);
+  const tEl = document.getElementById("sbIntTot-" + idx);
+  if (tEl) tEl.textContent = row.tot || "–";
 }
 
 function changeSubjectBookSplit(bookId, title, split) {
@@ -846,6 +1106,17 @@ function renderSubjectBookPDFList(books) {
   const ws = document.getElementById("sbWorkspace");
   const cards = [];
   books.forEach(b => {
+    cards.push(`
+      <div class="bg-emerald-50/70 rounded-2xl p-3.5 border border-emerald-200 shadow-xs flex items-center justify-between gap-2">
+        <div>
+          <p class="text-xs font-extrabold text-emerald-950">ધો. ${b.std}-${b.div} • ${b.subject}</p>
+          <p class="text-[11px] text-emerald-700 font-bold">🧮 આંતરિક માર્કશીટ (કુલ ગુણ: 20)</p>
+        </div>
+        <button onclick="downloadSubjectBookInternalPDF('${b.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">
+          ⬇️ Internal PDF
+        </button>
+      </div>`);
+
     b.tests.forEach(t => {
       cards.push(`
         <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs flex items-center justify-between gap-2">
@@ -861,7 +1132,31 @@ function renderSubjectBookPDFList(books) {
   });
   ws.innerHTML = cards.length
     ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${cards.join("")}</div>`
-    : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300">ગુણ એન્ટ્રી કર્યા પછી અહીં PDF મળશે.</div>`;
+    : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300">વર્ગ બનાવી ગુણ એન્ટ્રી કર્યા પછી અહીં PDF મળશે.</div>`;
+}
+
+// --- Shared JPEG-to-A4 PDF Exporter ---
+function exportCanvasImagesToA4PDF(imgs, filename) {
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  const obj = (i, s) => { offsets[i] = pdf.length; pdf += `${i} 0 obj\n${s}\nendobj\n`; };
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, `<< /Type /Pages /Count ${imgs.length} /Kids [${imgs.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] >>`);
+  imgs.forEach((img, i) => {
+    const n = 3 + i * 3, cmd = "q 595.28 0 0 841.89 0 0 cm /Im Do Q";
+    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`);
+    obj(n + 1, `<< /Type /XObject /Subtype /Image /Width 1800 /Height 2546 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n${img}\nendstream`);
+    obj(n + 2, `<< /Length ${cmd.length} >>\nstream\n${cmd}\nendstream`);
+  });
+  const at = pdf.length;
+  pdf += `xref\n0 ${offsets.length}\n0000000000 65535 f \n` + offsets.slice(1).map(n => String(n).padStart(10, "0") + " 00000 n \n").join("");
+  pdf += `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${at}\n%%EOF`;
+
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([Uint8Array.from(pdf, ch => ch.charCodeAt(0))], { type: "application/pdf" }));
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
 // --- A4 Portrait 2-Column Subject Marksheet PDF (70 Rolls/Page) ---
@@ -942,7 +1237,6 @@ function downloadSubjectBookPDF(bookId, title) {
     box(0, y, 690, 88, `Examiner's Name:   ${appData.teacher.name || ""}`, 20);
     box(690, y + 35, 414, 53, "Signature: ______________________", 19);
 
-    // Branded Footer
     g.fillStyle = "#312e81"; g.fillRect(0, 1565, 1104, 3);
     g.textAlign = "left"; g.fillStyle = "#312e81"; g.font = "bold 18px Arial";
     g.fillText("By: Manish Sir | PDF created with Kavyam Educational World", 0, 1592);
@@ -952,198 +1246,85 @@ function downloadSubjectBookPDF(bookId, title) {
     imgs.push(atob(c.toDataURL("image/jpeg", 0.95).split(",")[1]));
   }
 
-  let pdf = "%PDF-1.4\n";
-  const offsets = [0];
-  const obj = (i, s) => { offsets[i] = pdf.length; pdf += `${i} 0 obj\n${s}\nendobj\n`; };
-  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
-  obj(2, `<< /Type /Pages /Count ${imgs.length} /Kids [${imgs.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] >>`);
-  imgs.forEach((img, i) => {
-    const n = 3 + i * 3, cmd = "q 595.28 0 0 841.89 0 0 cm /Im Do Q";
-    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`);
-    obj(n + 1, `<< /Type /XObject /Subtype /Image /Width 1800 /Height 2546 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n${img}\nendstream`);
-    obj(n + 2, `<< /Length ${cmd.length} >>\nstream\n${cmd}\nendstream`);
-  });
-  const at = pdf.length;
-  pdf += `xref\n0 ${offsets.length}\n0000000000 65535 f \n` + offsets.slice(1).map(n => String(n).padStart(10, "0") + " 00000 n \n").join("");
-  pdf += `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${at}\n%%EOF`;
-
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([Uint8Array.from(pdf, ch => ch.charCodeAt(0))], { type: "application/pdf" }));
-  a.download = `Marksheet-${b.std}-${b.div}-${b.subject}-${t.title}.pdf`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  exportCanvasImagesToA4PDF(imgs, `Marksheet-${b.std}-${b.div}-${b.subject}-${t.title}.pdf`);
   showToast("A4 PDF માર્કશીટ ડાઉનલોડ થઈ ગઈ!", "✅");
 }
-// Auto-rename "મારું ગુણપત્રક" -> "માર્કશીટ" & add Edit/Delete controls for Marksheet classes
-(function enhanceMarksheetTab() {
-  function renameMarksheetLabels() {
-    const targets = [
-      document.getElementById("sideBtn-marksheet"),
-      document.querySelector('[onclick*="marksheet"]'),
-      ...document.querySelectorAll("button, a, span, h1, h2, h3, label")
-    ].filter(Boolean);
 
-    targets.forEach(el => {
-      if (el.children.length === 0 && /મારું\s*ગુણપત્રક/i.test(el.textContent || "")) {
-        el.textContent = el.textContent.replace(/મારું\s*ગુણપત્રક/gi, "માર્કશીટ");
-      }
-    });
-  }
+// --- A4 Portrait 2-Column Internal (20) Marksheet PDF ---
+function downloadSubjectBookInternalPDF(bookId) {
+  const b = ensureMarksStore().subjectBooks.find(x => x.id === bookId);
+  if (!b) return;
+  const intr = ensureBookInternal(b);
+  const isNine = String(b.std) === "9";
 
-  function findClassesStore() {
-    if (typeof appData === "undefined" || !appData) return null;
-    const keys = ["marksheetClasses", "marksClasses", "customClasses", "classes", "examClasses"];
-    for (const k of keys) {
-      if (Array.isArray(appData[k])) return { store: appData, key: k };
-    }
-    if (appData.marks && typeof appData.marks === "object") {
-      for (const k of keys) {
-        if (Array.isArray(appData.marks[k])) return { store: appData.marks, key: k };
-      }
-    }
-    return null;
-  }
+  showToast("આંતરિક (20) A4 PDF તૈયાર થઈ રહ્યું છે...", "⏳");
+  const head = isNine
+    ? ["Roll", intr.ut1.replace("Unit ", "UT ") + " (5)", intr.ut2.replace("Unit ", "UT ") + " (5)", "P-3 (5)", "P-4 (5)", "TOT (20)"]
+    : ["Roll", "FIRST (5)", "SEC (5)", "H.W. (5)", "ACT. (5)", "TOT (20)"];
 
-  function ensureClassManageBar() {
-    const view = document.getElementById("view-marksheet");
-    if (!view || document.getElementById("kavyamClassManageBar")) return;
+  const imgs = [];
+  const red = "#cf1535", pink = "#e11d48";
+  const pageTotal = Math.max(1, Math.ceil(b.n / 70));
 
-    const sel = view.querySelector("select");
-    const bar = document.createElement("div");
-    bar.id = "kavyamClassManageBar";
-    bar.className = "no-print flex flex-wrap items-center gap-2 my-2";
-    bar.innerHTML = `
-      <button type="button" id="btnEditMarkClass" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold">✎ વર્ગ Edit</button>
-      <button type="button" id="btnDelMarkClass" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold">🗑️ વર્ગ Delete</button>
-    `;
+  for (let start = 0; start < b.n; start += 70) {
+    const c = document.createElement("canvas");
+    c.width = 1800; c.height = 2546;
+    const g = c.getContext("2d");
+    g.scale(1.5, 1.5);
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, 1200, 1698);
+    g.translate(48, 42);
+    g.textAlign = "center"; g.textBaseline = "middle";
 
-    if (sel && sel.parentElement) sel.parentElement.after(bar);
-    else view.prepend(bar);
-
-    document.getElementById("btnEditMarkClass").onclick = async () => {
-      const targetSel = view.querySelector("select");
-      const curVal = targetSel ? targetSel.value : "";
-      const curText = targetSel?.selectedOptions?.[0]?.textContent?.trim() || curVal;
-      if (!curVal) return alert("પહેલા વર્ગ પસંદ કરો.");
-
-      const nextName = prompt("નવું વર્ગ નામ લખો:", curText);
-      if (!nextName || !nextName.trim()) return;
-      const clean = nextName.trim();
-
-      const found = findClassesStore();
-      if (found) {
-        found.store[found.key] = found.store[found.key].map(item => {
-          if (typeof item === "string") return item === curVal ? clean : item;
-          if (item && (item.id === curVal || item.name === curVal || item.label === curVal)) {
-            return { ...item, name: clean, label: clean };
-          }
-          return item;
-        });
-      }
-      if (targetSel?.selectedOptions?.[0]) {
-        targetSel.selectedOptions[0].textContent = clean;
-        targetSel.selectedOptions[0].value = clean;
-      }
-      if (typeof renderAllViews === "function") renderAllViews();
-      if (typeof syncWithDrive === "function") await syncWithDrive(true);
+    const box = (x, y, w, h, v = "", size = 18, bold = true, color = "#000", bg = "", border = true) => {
+      if (bg) { g.fillStyle = bg; g.fillRect(x, y, w, h); }
+      if (border) { g.strokeStyle = "#334155"; g.strokeRect(x, y, w, h); }
+      g.fillStyle = color;
+      g.font = `${bold ? "bold " : ""}${size}px "Times New Roman", serif`;
+      g.fillText(String(v), x + w / 2, y + h / 2 + 1, w - 6);
     };
 
-    document.getElementById("btnDelMarkClass").onclick = async () => {
-      const targetSel = view.querySelector("select");
-      const curVal = targetSel ? targetSel.value : "";
-      const curText = targetSel?.selectedOptions?.[0]?.textContent?.trim() || curVal;
-      if (!curVal) return alert("પહેલા વર્ગ પસંદ કરો.");
-      if (!confirm(`"${curText}" વર્ગ કાઢી નાખવો છે?`)) return;
+    box(0, 0, 1104, 54, (appData.teacher.school || "KAVYAM EDUCATIONAL WORLD").toUpperCase(), 30);
+    box(0, 54, 420, 44, "INTERNAL MARKSHEET (20)", 23, true, "#fff", "#0f766e");
+    box(420, 54, 684, 44, `YEAR - ${appData.teacher.year || "2026-27"}`, 23, true, "#000", "#e2e8f0");
+    box(0, 98, 180, 38, "STD & DIV:");
+    box(180, 98, 160, 38, `${b.std}-${b.div}`, 22, true, pink);
+    box(340, 98, 130, 38, "Subject:");
+    box(470, 98, 352, 38, b.subject.toUpperCase(), 22, true, red);
+    box(822, 98, 282, 38, "Total Marks: 20");
 
-      const found = findClassesStore();
-      if (found) {
-        found.store[found.key] = found.store[found.key].filter(item => {
-          if (typeof item === "string") return item !== curVal;
-          return item?.id !== curVal && item?.name !== curVal && item?.label !== curVal;
-        });
-      }
-      if (targetSel) {
-        const opt = [...targetSel.options].find(o => o.value === curVal);
-        if (opt) opt.remove();
-      }
-      if (typeof renderAllViews === "function") renderAllViews();
-      if (typeof syncWithDrive === "function") await syncWithDrive(true);
-    };
-  }
-
-  function run() {
-    renameMarksheetLabels();
-    ensureClassManageBar();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", run);
-  } else {
-    run();
-  }
-  setTimeout(run, 800);
-  setTimeout(run, 2000);
-})();
-// =========================================================
-// SAFE INTERNAL ENTRY MOBILE FIT: ONLY ROLL NO (NO LOOP)
-// =========================================================
-(function kavyamInternalEntryRollOnlySafe() {
-  function applyRollOnly() {
-    document.querySelectorAll("table").forEach(tbl => {
-      if (tbl.dataset.kavyamRollFixed === "1") return;
-
-      const firstRow = tbl.querySelector("thead tr") || tbl.querySelector("tr");
-      if (!firstRow) return;
-
-      const headers = [...firstRow.querySelectorAll("th, td")];
-      if (headers.length < 5) return;
-
-      const headerTexts = headers.map(h => (h.textContent || "").trim());
-      const isInternalTable =
-        headerTexts.some(t => /ભાગ\s*1/i.test(t)) &&
-        headerTexts.some(t => /કુલ/i.test(t));
-      if (!isInternalTable) return;
-
-      // Mark first so it never runs twice on the same table
-      tbl.dataset.kavyamRollFixed = "1";
-
-      const firstTh = headers[0];
-      if (firstTh && firstTh.textContent.trim() !== "રોલ") {
-        firstTh.textContent = "રોલ";
-        firstTh.style.width = "46px";
-        firstTh.style.textAlign = "center";
-        firstTh.style.padding = "8px 4px";
-      }
-
-      tbl.querySelectorAll("tbody tr").forEach(tr => {
-        const td = tr.children[0];
-        if (!td) return;
-        const txt = (td.textContent || "").trim();
-        const m = txt.match(/^(\d+)/);
-        if (m && txt !== m[1]) {
-          td.title = txt;
-          td.textContent = m[1];
-          td.style.textAlign = "center";
-          td.style.fontWeight = "800";
-          td.style.padding = "8px 4px";
-          td.style.whiteSpace = "nowrap";
+    const w = 552 / 6, h = 34;
+    for (let k = 0; k < 2; k++) {
+      head.forEach((lbl, j) => box(k * 552 + j * w, 136, w, 36, lbl, 16, true, "#000", "#f1f5f9"));
+      for (let i = 0; i < 35; i++) {
+        const ix = start + k * 35 + i;
+        if (ix >= b.n) {
+          head.forEach((_, j) => box(k * 552 + j * w, 172 + i * h, w, h, j === 0 ? ix + 1 : "", 18, j === 0));
+          continue;
         }
-        tr.querySelectorAll("input").forEach(inp => {
-          inp.style.width = "100%";
-          inp.style.maxWidth = "56px";
-          inp.style.minWidth = "0";
-          inp.style.padding = "4px 2px";
-          inp.style.textAlign = "center";
-        });
-      });
+        const row = getSbInternalRow(b, ix);
+        const cells = row.isLeft
+          ? [ix + 1, "LEFT", "", "", "", ""]
+          : [ix + 1, row.v1, row.v2, row.v3, row.v4, row.tot];
+        head.forEach((_, j) => box(
+          k * 552 + j * w, 172 + i * h, w, h, cells[j] ?? "",
+          18, j === 0 || j === 5, j === 5 ? "#065f46" : "#000", j === 5 ? "#ecfdf5" : ""
+        ));
+      }
+    }
 
-      tbl.style.width = "100%";
-      tbl.style.minWidth = "0";
-      tbl.style.tableLayout = "fixed";
-      if (tbl.parentElement) tbl.parentElement.style.overflowX = "hidden";
-    });
+    const y = 172 + 35 * h + 20;
+    box(0, y, 650, 72, `Examiner's Name:   ${appData.teacher.name || ""}`, 20);
+    box(650, y, 454, 72, "Signature: ______________________", 19);
+
+    g.fillStyle = "#312e81"; g.fillRect(0, 1565, 1104, 3);
+    g.textAlign = "left"; g.fillStyle = "#312e81"; g.font = "bold 18px Arial";
+    g.fillText("By: Manish Sir | PDF created with Kavyam Educational World", 0, 1592);
+    g.textAlign = "right"; g.fillStyle = "#475569";
+    g.fillText(`Page ${1 + start / 70} / ${pageTotal}`, 1104, 1592);
+
+    imgs.push(atob(c.toDataURL("image/jpeg", 0.95).split(",")[1]));
   }
 
-  // No MutationObserver — lightweight check only
-  setInterval(applyRollOnly, 800);
-})();
+  exportCanvasImagesToA4PDF(imgs, `Internal-20-${b.std}-${b.div}-${b.subject}.pdf`);
+  showToast("આંતરિક (20) A4 PDF ડાઉનલોડ થઈ ગઈ!", "✅");
+}
