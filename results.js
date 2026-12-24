@@ -898,3 +898,16 @@ window.renderInternalResultView = function (students, allSubs) {
     if (typeof origPrint === "function") origPrint();
   };
 })();
+(function lockInternalResultView() {
+  const origRender = window.renderResultModuleUI;
+  if (typeof origRender === "function") {
+    window.renderResultModuleUI = function (...args) {
+      origRender.apply(this, args);
+      if (typeof resExam !== "undefined" && resExam === "Internal" && typeof window.renderInternalResultView === "function") {
+        const students = typeof getActiveStudents === "function" ? getActiveStudents() : [];
+        const allSubs = typeof getClassSubjects === "function" ? getClassSubjects() : [];
+        window.renderInternalResultView(students, allSubs);
+      }
+    };
+  }
+})();
