@@ -52,7 +52,7 @@
       <div class="sub">Teacher Portal • Private Google Drive Sync</div>
     </div>
     <div id="authArea">
-      <button class="btn" id="loginBtn">🔐 Sign in with Google</button>
+      <button class="btn" id="loginBtn" onclick="startLogin()">🔐 Sign in with Google</button>
     </div>
   </header>
 
@@ -69,8 +69,8 @@
           <div class="sub" id="userEmail"></div>
         </div>
         <div style="display:flex; gap:8px;">
-          <button class="btn secondary" id="syncBtn">☁️ Drive Sync</button>
-          <button class="btn secondary" id="logoutBtn">Logout</button>
+          <button class="btn secondary" id="syncBtn" onclick="loadFromDriveAppData()">☁️ Drive Sync</button>
+          <button class="btn secondary" id="logoutBtn" onclick="logoutUser()">Logout</button>
         </div>
       </div>
 
@@ -92,7 +92,7 @@
         <div><label>ધોરણ</label><input id="tStd" placeholder="9 / 10 / 11 / 12" /></div>
         <div><label>વર્ગ</label><input id="tDiv" placeholder="A / B" /></div>
       </div>
-      <button class="btn" id="saveProfileBtn">💾 પ્રોફાઇલ અને Drive Sync સાચવો</button>
+      <button class="btn" id="saveProfileBtn" onclick="saveAll()">💾 પ્રોફાઇલ અને Drive Sync સાચવો</button>
       <div class="status" id="statusMsg"></div>
     </div>
 
@@ -104,7 +104,7 @@
 
   <script>
     const CLIENT_ID = "147713368727-75986i26di4hgelefeqqtanu5ccn7fje.apps.googleusercontent.com";
-    const MASTER_API_URL = "https://script.google.com/macros/s/AKfycbwvV4bzAjwbrRLcIYl_Q9K-22st6wH5qbkzvd5UrfuO5gJt4NDqYM0HKAC5jrs72VHMXQ/exec; // Kavyam_Teachers_Master Apps Script /exec URL અહીં મૂકો
+    const MASTER_API_URL = "https://script.google.com/macros/s/AKfycbwvV4bzAjwbrRLcIYl_Q9K-22st6wH5qbkzvd5UrfuO5gJt4NDqYM0HKAC5jrs72VHMXQ/exec";
     const SCOPES = "https://www.googleapis.com/auth/drive.appdata openid email profile";
     const FILE_NAME = "kavyam_teacher_data.json";
 
@@ -112,129 +112,48 @@
     let accessToken = null;
     let profile = null;
 
-    window.onload = () => {
-      tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: CLIENT_ID,
-        scope: SCOPES,
-        callback: async (resp) => {
-          if (resp.error) return setStatus("Login error: " + resp.error);
-          accessToken = resp.access_token;
-          await loadUserInfo();
-          await loadFromDriveAppData();
-        }
-      });
-      document.getElementById("loginBtn").onclick = () => tokenClient.requestAccessToken({ prompt: "consent" });
-      document.getElementById("logoutBtn").onclick = () => {
-        accessToken = null;
-        profile = null;
-        document.getElementById("profileCard").classList.add("hidden");
-        document.getElementById("modulesCard").classList.add("hidden");
-        document.getElementById("welcomeCard").classList.remove("hidden");
-        document.getElementById("authArea").innerHTML = '<button class="btn" id="loginBtn">🔐 Sign in with Google</button>';
-        document.getElementById("loginBtn").onclick = () => tokenClient.requestAccessToken({ prompt: "consent" });
-      };
-      document.getElementById("saveProfileBtn").onclick = saveAll;
-      document.getElementById("syncBtn").onclick = loadFromDriveAppData;
-    };
+    function initOAuth() {
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        return false;
+      }
+      if (!tokenClient) {
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: CLIENT_ID,
+          scope: SCOPES,
+          callback: async (resp) => {
+            if (resp.error) return setStatus("Login error: " + resp.error);
+            accessToken = resp.access_token;
+            await loadUserInfo();
+            await loadFromDriveAppData();
+          }
+        });
+      }
+      return true;
+    }
 
-    function setStatus(msg) { document.getElementById("statusMsg").textContent = msg; }
+    function startLogin() {
+      if (!initOAuth()) {
+        alert("Google Login સ્ક્રિપ્ટ હજી લોડ થઈ રહી છે. 2 સેકન્ડ પછી ફરી ક્લિક કરો.");
+        return;
+      }
+      tokenClient.requestAccessToken({ prompt: "consent" });
+    }
+
+    function logoutUser() {
+      accessToken = null;
+      profile = null;
+      document.getElementById("profileCard").classList.add("hidden");
+      document.getElementById("modulesCard").classList.add("hidden");
+      document.getElementById("welcomeCard").classList.remove("hidden");
+      document.getElementById("authArea").innerHTML = '<button class="btn" id="loginBtn" onclick="startLogin()">🔐 Sign in with Google</button>';
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusMsg").textContent = msg;
+    }
 
     async function loadUserInfo() {
       const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
         headers: { Authorization: "Bearer " + accessToken }
       });
-      profile = await res.json();
-      document.getElementById("welcomeCard").classList.add("hidden");
-      document.getElementById("profileCard").classList.remove("hidden");
-      document.getElementById("modulesCard").classList.remove("hidden");
-      document.getElementById("userName").textContent = profile.name || "";
-      document.getElementById("userEmail").textContent = profile.email || "";
-      if (!document.getElementById("tName").value) document.getElementById("tName").value = profile.name || "";
-      document.getElementById("authArea").innerHTML = `<span class="badge">${profile.email}</span>`;
-    }
-
-    function renderModules(role) {
-      const mods = role === "Class Teacher"
-        ? ["📋 હાજરી રજીસ્ટર", "📊 માર્કશીટ & પરિણામ", "📝 Paper Generator", "🧪 Unit Test Generator", "📤 Next Year Biodata Excel"]
-        : ["📊 માર્કશીટ", "📝 Paper Generator", "🧪 Unit Test Generator"];
-      document.getElementById("moduleButtons").innerHTML = mods.map(m => `<div class="card" style="margin:0;padding:14px;">${m}</div>`).join("");
-      document.getElementById("roleBadge").textContent = role;
-    }
-
-    async function findAppDataFile() {
-      const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
-      const res = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`, {
-        headers: { Authorization: "Bearer " + accessToken }
-      });
-      const data = await res.json();
-      return (data.files && data.files[0]) ? data.files[0].id : null;
-    }
-
-    async function loadFromDriveAppData() {
-      setStatus("Drive appDataFolder માંથી ડેટા લોડ થઈ રહ્યો છે...");
-      const fileId = await findAppDataFile();
-      if (!fileId) {
-        renderModules(document.getElementById("tRole").value);
-        return setStatus("નવું ખાતું: પહેલીવાર પ્રોફાઇલ સાચવો.");
-      }
-      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-        headers: { Authorization: "Bearer " + accessToken }
-      });
-      const payload = await res.json();
-      if (payload.teacher) {
-        const t = payload.teacher;
-        tName.value = t.name || ""; tSchool.value = t.school || ""; tUdise.value = t.udise || "";
-        tMobile.value = t.mobile || ""; tRole.value = t.role || "Class Teacher";
-        tYear.value = t.year || "2026-27"; tStd.value = t.std || ""; tDiv.value = t.div || "";
-      }
-      renderModules(tRole.value);
-      setStatus("Drive appDataFolder માંથી ડેટા સિન્ક થયો.");
-    }
-
-    async function saveToDriveAppData(payload) {
-      const existingId = await findAppDataFile();
-      const metadata = existingId ? { name: FILE_NAME } : { name: FILE_NAME, parents: ["appDataFolder"] };
-      const boundary = "-------kavyam_boundary";
-      const body =
-        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
-        `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(payload)}\r\n--${boundary}--`;
-      const url = existingId
-        ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart`
-        : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
-      const method = existingId ? "PATCH" : "POST";
-      const res = await fetch(url, {
-        method,
-        headers: { Authorization: "Bearer " + accessToken, "Content-Type": `multipart/related; boundary=${boundary}` },
-        body
-      });
-      if (!res.ok) throw new Error("Drive save failed");
-    }
-
-    async function saveAll() {
-      const teacher = {
-        email: profile.email,
-        name: tName.value.trim(),
-        school: tSchool.value.trim(),
-        udise: tUdise.value.trim(),
-        mobile: tMobile.value.trim(),
-        role: tRole.value,
-        year: tYear.value.trim(),
-        std: tStd.value.trim(),
-        div: tDiv.value.trim()
-      };
-      renderModules(teacher.role);
-      await saveToDriveAppData({ teacher, students: [], updatedAt: new Date().toISOString() });
-
-      if (MASTER_API_URL) {
-        await fetch(MASTER_API_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(teacher)
-        });
-      }
-      setStatus("✅ પ્રોફાઇલ તમારા Drive appDataFolder માં સેવ થઈ ગઈ.");
-    }
-  </script>
-</body>
-</html>
+      profile = await res.json
