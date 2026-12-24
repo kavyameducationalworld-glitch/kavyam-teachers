@@ -1108,9 +1108,6 @@ window.renderInternalResultView = function (students, allSubs) {
     };
   }
 })();
-// =========================================================
-// INTERNAL ENTRY MOBILE FIT: SHOW ONLY ROLL NO (NO SCROLL)
-// =========================================================
 (function kavyamInternalEntryRollOnly() {
   function applyRollOnlyToInternalEntry() {
     const scope =
