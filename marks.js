@@ -974,3 +974,113 @@ function downloadSubjectBookPDF(bookId, title) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   showToast("A4 PDF માર્કશીટ ડાઉનલોડ થઈ ગઈ!", "✅");
 }
+// Auto-rename "મારું ગુણપત્રક" -> "માર્કશીટ" & add Edit/Delete controls for Marksheet classes
+(function enhanceMarksheetTab() {
+  function renameMarksheetLabels() {
+    const targets = [
+      document.getElementById("sideBtn-marksheet"),
+      document.querySelector('[onclick*="marksheet"]'),
+      ...document.querySelectorAll("button, a, span, h1, h2, h3, label")
+    ].filter(Boolean);
+
+    targets.forEach(el => {
+      if (el.children.length === 0 && /મારું\s*ગુણપત્રક/i.test(el.textContent || "")) {
+        el.textContent = el.textContent.replace(/મારું\s*ગુણપત્રક/gi, "માર્કશીટ");
+      }
+    });
+  }
+
+  function findClassesStore() {
+    if (typeof appData === "undefined" || !appData) return null;
+    const keys = ["marksheetClasses", "marksClasses", "customClasses", "classes", "examClasses"];
+    for (const k of keys) {
+      if (Array.isArray(appData[k])) return { store: appData, key: k };
+    }
+    if (appData.marks && typeof appData.marks === "object") {
+      for (const k of keys) {
+        if (Array.isArray(appData.marks[k])) return { store: appData.marks, key: k };
+      }
+    }
+    return null;
+  }
+
+  function ensureClassManageBar() {
+    const view = document.getElementById("view-marksheet");
+    if (!view || document.getElementById("kavyamClassManageBar")) return;
+
+    const sel = view.querySelector("select");
+    const bar = document.createElement("div");
+    bar.id = "kavyamClassManageBar";
+    bar.className = "no-print flex flex-wrap items-center gap-2 my-2";
+    bar.innerHTML = `
+      <button type="button" id="btnEditMarkClass" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold">✎ વર્ગ Edit</button>
+      <button type="button" id="btnDelMarkClass" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold">🗑️ વર્ગ Delete</button>
+    `;
+
+    if (sel && sel.parentElement) sel.parentElement.after(bar);
+    else view.prepend(bar);
+
+    document.getElementById("btnEditMarkClass").onclick = async () => {
+      const targetSel = view.querySelector("select");
+      const curVal = targetSel ? targetSel.value : "";
+      const curText = targetSel?.selectedOptions?.[0]?.textContent?.trim() || curVal;
+      if (!curVal) return alert("પહેલા વર્ગ પસંદ કરો.");
+
+      const nextName = prompt("નવું વર્ગ નામ લખો:", curText);
+      if (!nextName || !nextName.trim()) return;
+      const clean = nextName.trim();
+
+      const found = findClassesStore();
+      if (found) {
+        found.store[found.key] = found.store[found.key].map(item => {
+          if (typeof item === "string") return item === curVal ? clean : item;
+          if (item && (item.id === curVal || item.name === curVal || item.label === curVal)) {
+            return { ...item, name: clean, label: clean };
+          }
+          return item;
+        });
+      }
+      if (targetSel?.selectedOptions?.[0]) {
+        targetSel.selectedOptions[0].textContent = clean;
+        targetSel.selectedOptions[0].value = clean;
+      }
+      if (typeof renderAllViews === "function") renderAllViews();
+      if (typeof syncWithDrive === "function") await syncWithDrive(true);
+    };
+
+    document.getElementById("btnDelMarkClass").onclick = async () => {
+      const targetSel = view.querySelector("select");
+      const curVal = targetSel ? targetSel.value : "";
+      const curText = targetSel?.selectedOptions?.[0]?.textContent?.trim() || curVal;
+      if (!curVal) return alert("પહેલા વર્ગ પસંદ કરો.");
+      if (!confirm(`"${curText}" વર્ગ કાઢી નાખવો છે?`)) return;
+
+      const found = findClassesStore();
+      if (found) {
+        found.store[found.key] = found.store[found.key].filter(item => {
+          if (typeof item === "string") return item !== curVal;
+          return item?.id !== curVal && item?.name !== curVal && item?.label !== curVal;
+        });
+      }
+      if (targetSel) {
+        const opt = [...targetSel.options].find(o => o.value === curVal);
+        if (opt) opt.remove();
+      }
+      if (typeof renderAllViews === "function") renderAllViews();
+      if (typeof syncWithDrive === "function") await syncWithDrive(true);
+    };
+  }
+
+  function run() {
+    renameMarksheetLabels();
+    ensureClassManageBar();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", run);
+  } else {
+    run();
+  }
+  setTimeout(run, 800);
+  setTimeout(run, 2000);
+})();
