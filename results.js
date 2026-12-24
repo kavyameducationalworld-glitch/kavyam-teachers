@@ -1,4 +1,4 @@
-// results.js — Kavyam Educational World (Dedicated Result Tab + Std 9-10 Result Engine, Achievement, Grace, Rank & Landscape Print)
+// results.js — Kavyam Educational World (Dedicated Result Tab + Consolidated Summary First Page + Students Sheet + Landscape Print)
 
 let resExam = "";
 let resSelectedStudentId = "";
@@ -300,6 +300,183 @@ function resShortSubLabel(sub) {
   return map[sub.id] || String(sub.name || "").slice(0, 8);
 }
 
+// =========================================================
+// FIRST PAGE CONSOLIDATED SUMMARY + PAGE 2+ STUDENTS SHEET
+// =========================================================
+function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
+  const t = appData.teacher || {};
+  const totalInClass = (appData.students || []).length;
+  const appeared = computed.filter(r => r.status !== "Absent" && r.status !== "PENDING").length;
+  const absent = computed.filter(r => r.status === "Absent").length;
+  const passed = computed.filter(r => ["PASS", "ACHIV", "GRACE"].includes(r.status)).length;
+  const failed = computed.filter(r => r.status === "FAIL").length;
+  const passPct = appeared ? ((passed * 100) / appeared).toFixed(2) + "%" : "–";
+
+  const gradesOrder = ["A1", "A2", "B1", "B2", "C1", "C2", "D", "E1", "E2"];
+  const gradeCounts = {};
+  gradesOrder.forEach(g => { gradeCounts[g] = 0; });
+  computed.forEach(r => { if (gradeCounts[r.grade] !== undefined) gradeCounts[r.grade]++; });
+
+  // Fail subject count breakdown (1, 2, 3, >3)
+  let f1 = 0, f2 = 0, f3 = 0, fMore = 0, fTotal = 0;
+  computed.forEach(r => {
+    if (r.status === "Absent" || r.status === "PENDING") return;
+    const fc = r.subjects.filter(s => s.kind === "core" && s.fail).length;
+    if (fc === 1) f1++;
+    else if (fc === 2) f2++;
+    else if (fc === 3) f3++;
+    else if (fc > 3) fMore++;
+    if (fc > 0) fTotal++;
+  });
+
+  // Subject-wise Pass / Fail / Total / %age + Grade matrix
+  const subStats = subsList.map(sub => {
+    let p = 0, f = 0, tot = 0;
+    const gMap = {};
+    gradesOrder.forEach(g => { gMap[g] = 0; });
+    computed.forEach(r => {
+      const sObj = r.subjects.find(x => x.id === sub.id);
+      if (!sObj) return;
+      const isAbsent = sObj.mark === "AB" || sObj.mark == null || (resExam === "Board" && sObj.kind === "opt" && !sObj.th && !sObj.pr);
+      if (isAbsent) return;
+      tot++;
+      if (sObj.fail) f++; else p++;
+      if (gMap[sObj.grade] !== undefined) gMap[sObj.grade]++;
+    });
+    const pct = tot ? ((p * 100) / tot).toFixed(2) + "%" : "";
+    return { sub, p, f, tot, pct, gMap };
+  });
+
+  // Top 5 Ranks
+  const top5 = [...computed]
+    .filter(r => typeof r.rank === "number" && r.rank > 0)
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, 5);
+
+  const maxOutOf = computed.find(r => r.max)?.max || (String(t.std) === "9" ? 300 : 480);
+
+  return `
+    <div class="res-summary-page bg-white rounded-2xl border-2 border-slate-800 p-3 space-y-2.5 text-[11px]">
+      <div class="text-center border-b-2 border-slate-800 pb-1.5">
+        <h2 class="text-sm md:text-base font-extrabold uppercase text-slate-950">${t.school || "BAI AVABAI HIGH SCHOOL, VALSAD"}</h2>
+        <p class="text-xs font-extrabold text-indigo-950">${examTitle} • Class Teacher: ${t.name || ""} • STD &amp; Div: ${t.std || "10"}-${t.div || ""}</p>
+      </div>
+
+      <!-- Top Summary Grid (Subject Stats + Overall + Grades + Fail Counts) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
+        <div class="lg:col-span-6 overflow-x-auto">
+          <table class="w-full text-center border-collapse border border-slate-800">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="border border-slate-800 px-1.5 py-1 text-left">Subject</th>
+                <th class="border border-slate-800 px-1 py-1">Pass</th>
+                <th class="border border-slate-800 px-1 py-1">Fail</th>
+                <th class="border border-slate-800 px-1 py-1">TOTAL</th>
+                <th class="border border-slate-800 px-1 py-1">%age</th>
+                <th class="border border-slate-800 px-2 py-1">SIGN</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${subStats.map(st => `
+                <tr>
+                  <td class="border border-slate-700 px-1.5 py-0.5 text-left font-bold">${resShortSubLabel(st.sub)}</td>
+                  <td class="border border-slate-700 px-1 py-0.5">${st.p}</td>
+                  <td class="border border-slate-700 px-1 py-0.5">${st.f}</td>
+                  <td class="border border-slate-700 px-1 py-0.5 font-bold">${st.tot}</td>
+                  <td class="border border-slate-700 px-1 py-0.5">${st.pct}</td>
+                  <td class="border border-slate-700 px-2 py-0.5"></td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="lg:col-span-6 grid grid-cols-3 gap-1.5">
+          <table class="w-full border-collapse border border-slate-800 font-bold">
+            <tbody>
+              <tr><td class="border border-slate-700 px-1.5 py-1">NO OF STUDENTS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${totalInClass}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">APPEAR IN EXAM</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${appeared}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">PASS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-emerald-700">${passed}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">FAIL</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-rose-700">${failed}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">ABSENT</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${absent}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1 bg-indigo-50">PERCENTAGE</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold bg-indigo-50">${passPct}</td></tr>
+            </tbody>
+          </table>
+
+          <table class="w-full border-collapse border border-slate-800 font-bold">
+            <thead><tr class="bg-slate-100"><th class="border border-slate-700 px-1.5 py-1 text-left">GRADE</th><th class="border border-slate-700 px-1 py-1">Count</th></tr></thead>
+            <tbody>
+              ${gradesOrder.map(g => `<tr><td class="border border-slate-700 px-1.5 py-0.5 text-left">${g}</td><td class="border border-slate-700 px-1 py-0.5 text-center">${gradeCounts[g]}</td></tr>`).join("")}
+              <tr class="bg-slate-100 font-extrabold"><td class="border border-slate-700 px-1.5 py-0.5">Total</td><td class="border border-slate-700 px-1 py-0.5 text-center">${appeared}</td></tr>
+            </tbody>
+          </table>
+
+          <table class="w-full border-collapse border border-slate-800 font-bold">
+            <thead><tr class="bg-rose-50"><th class="border border-slate-700 px-1.5 py-1 text-left">Fail Subjects</th><th class="border border-slate-700 px-1 py-1">Students</th></tr></thead>
+            <tbody>
+              <tr><td class="border border-slate-700 px-1.5 py-1">1 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f1}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">2 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f2}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">3 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f3}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">More than 3</td><td class="border border-slate-700 px-1 py-1 text-center">${fMore}</td></tr>
+              <tr class="bg-rose-50 font-extrabold"><td class="border border-slate-700 px-1.5 py-1">Total Fail</td><td class="border border-slate-700 px-1 py-1 text-center">${fTotal}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Top 5 Ranks + Subject Grade Matrix -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
+        <div class="lg:col-span-5 overflow-x-auto">
+          <table class="w-full text-center border-collapse border border-slate-800">
+            <thead>
+              <tr class="bg-indigo-900 text-white">
+                <th class="border border-slate-800 px-1 py-1">Rank</th>
+                <th class="border border-slate-800 px-1 py-1">Roll</th>
+                <th class="border border-slate-800 px-1.5 py-1 text-left">Name</th>
+                <th class="border border-slate-800 px-1 py-1">/${maxOutOf}</th>
+                <th class="border border-slate-800 px-1 py-1">%</th>
+                <th class="border border-slate-800 px-1 py-1">Gr</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${top5.length ? top5.map(r => `
+                <tr>
+                  <td class="border border-slate-700 px-1 py-0.5 font-extrabold">${r.rank}</td>
+                  <td class="border border-slate-700 px-1 py-0.5 font-bold">${r.student.roll}</td>
+                  <td class="border border-slate-700 px-1.5 py-0.5 text-left font-bold truncate max-w-[140px]">${r.student.name}</td>
+                  <td class="border border-slate-700 px-1 py-0.5">${r.total ?? ""}</td>
+                  <td class="border border-slate-700 px-1 py-0.5">${r.pct != null ? r.pct.toFixed(2) : ""}</td>
+                  <td class="border border-slate-700 px-1 py-0.5 font-bold">${r.grade || ""}</td>
+                </tr>`).join("") : `<tr><td colspan="6" class="border border-slate-700 py-2 text-slate-400">–</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="lg:col-span-7 overflow-x-auto">
+          <table class="w-full text-center border-collapse border border-slate-800">
+            <thead>
+              <tr class="bg-slate-100 font-extrabold">
+                <th class="border border-slate-700 px-1 py-1">Grade</th>
+                ${subsList.map(sub => `<th class="border border-slate-700 px-1 py-1">${resShortSubLabel(sub)}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              ${gradesOrder.map(g => `
+                <tr>
+                  <td class="border border-slate-700 px-1 py-0.5 font-bold">${g}</td>
+                  ${subStats.map(st => `<td class="border border-slate-700 px-1 py-0.5">${st.gMap[g]}</td>`).join("")}
+                </tr>`).join("")}
+              <tr class="bg-slate-100 font-extrabold">
+                <td class="border border-slate-700 px-1 py-0.5">Total</td>
+                ${subStats.map(st => `<td class="border border-slate-700 px-1 py-0.5">${st.tot}</td>`).join("")}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderClassResultTable(computed, allSubs = []) {
   const ws = document.getElementById("resWorkspace");
   if (!ws) return;
@@ -309,83 +486,92 @@ function renderClassResultTable(computed, allSubs = []) {
   );
 
   const examTitleMap = {
-    First: "પ્રથમ પરીક્ષા (First Exam)",
-    Second: "બીજી પરીક્ષા (Second Exam)",
-    Annual: "વાર્ષિક પરિણામ (Annual Final)",
-    Board: "બોર્ડ પરિણામ (Board Final)"
+    First: "First Exam Result: " + (t.year || "2026-27"),
+    Second: "Second Exam Result: " + (t.year || "2026-27"),
+    Annual: "Annual Exam Result: " + (t.year || "2026-27"),
+    Board: "Board Exam Result: " + (t.year || "2026-27")
   };
+  const examTitle = examTitleMap[resExam] || resExam;
+
+  const summaryFirstPage = buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle);
 
   ws.innerHTML = `
-    <div id="resultPrintArea" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto p-2 sm:p-3">
-      <div class="res-print-title text-center border-b border-slate-200 pb-2 mb-2">
-        <h3 class="text-sm font-extrabold text-indigo-950 uppercase">${t.school || "કાવ્યમ એજ્યુકેશનલ વર્લ્ડ"}</h3>
-        <p class="text-[11px] font-bold text-slate-700">
-          ધોરણ ${t.std}-${t.div} (${t.stream}) • ${examTitleMap[resExam] || resExam} • વર્ષ: ${t.year}
-        </p>
-      </div>
+    <div id="resultPrintArea" class="space-y-4">
+      ${summaryFirstPage}
 
-      <table class="w-full text-[11px] text-center border-collapse whitespace-nowrap">
-        <thead class="bg-indigo-900 text-white">
-          <tr>
-            <th class="py-2 px-1.5 border border-indigo-800">રોલ</th>
-            <th class="py-2 px-2 text-left border border-indigo-800">વિદ્યાર્થીનું નામ</th>
-            ${subsList.map(sub => `<th class="py-2 px-1.5 border border-indigo-800">${resShortSubLabel(sub)}</th>`).join("")}
-            <th class="py-2 px-1.5 border border-indigo-800">કુલ</th>
-            <th class="py-2 px-1.5 border border-indigo-800">%</th>
-            <th class="py-2 px-1.5 border border-indigo-800">ગ્રેડ</th>
-            <th class="py-2 px-1.5 border border-indigo-800">રેન્ક</th>
-            ${resExam === "Annual" ? `<th class="py-2 px-1.5 border border-indigo-800">સિ/કૃ</th><th class="py-2 px-1.5 border border-indigo-800">પ્રમો.</th>` : ""}
-            <th class="py-2 px-1.5 border border-indigo-800">પરિણામ</th>
-            <th class="py-2 px-1.5 border border-indigo-800 no-print">વિગત</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-          ${computed.map(r => {
-            const stCls = r.status === "PASS" ? "text-emerald-700 bg-emerald-50"
-              : (r.status === "ACHIV" || r.status === "GRACE") ? "text-amber-800 bg-amber-50"
-              : r.status === "FAIL" ? "text-rose-700 bg-rose-50"
-              : "text-slate-500 bg-slate-50";
+      <div class="res-page-break"></div>
 
-            const subCells = subsList.map(sub => {
-              const sObj = r.subjects.find(x => x.id === sub.id);
-              if (!sObj) return `<td class="py-1.5 px-1 border border-slate-200 text-slate-300">–</td>`;
-              if (resExam === "Board" && sObj.kind === "opt") {
-                const txt = (sObj.th || sObj.pr) ? `${sObj.th || "-"}/${sObj.pr || "-"}` : "–";
-                return `<td class="py-1.5 px-1 border border-slate-200 ${sObj.fail ? "text-rose-600 bg-rose-50 font-extrabold" : "font-semibold"}">${txt}</td>`;
-              }
-              const val = sObj.mark != null ? sObj.mark : "–";
-              const extra = resExam === "Annual" && (sObj.ach || sObj.grace)
-                ? `<span class="text-[9px] text-amber-700 font-bold">+${(sObj.ach || 0) + (sObj.grace || 0)}</span>`
-                : "";
-              return `<td class="py-1.5 px-1 border border-slate-200 ${sObj.fail ? "text-rose-600 bg-rose-50 font-extrabold" : "font-bold text-slate-800"}">${val}${extra}</td>`;
-            }).join("");
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto p-2 sm:p-3">
+        <div class="res-print-title text-center border-b border-slate-200 pb-2 mb-2">
+          <h3 class="text-sm font-extrabold text-indigo-950 uppercase">${t.school || "કાવ્યમ એજ્યુકેશનલ વર્લ્ડ"}</h3>
+          <p class="text-[11px] font-bold text-slate-700">
+            ધોરણ ${t.std}-${t.div} (${t.stream}) • ${examTitle}
+          </p>
+        </div>
 
-            return `
-              <tr class="hover:bg-slate-50">
-                <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.student.roll}</td>
-                <td class="py-1.5 px-2 text-left font-bold text-slate-800 border border-slate-200">${r.student.name}</td>
-                ${subCells}
-                <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.total != null ? `${r.total}/${r.max}` : "–"}</td>
-                <td class="py-1.5 px-1.5 font-bold border border-slate-200">${r.pct != null ? r.pct.toFixed(1) + "%" : "–"}</td>
-                <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.grade || "–"}</td>
-                <td class="py-1.5 px-1.5 font-extrabold text-indigo-700 border border-slate-200">${r.rank || "–"}</td>
-                ${resExam === "Annual" ? `
-                  <td class="py-1.5 px-1 text-[10px] font-bold border border-slate-200">${r.achievement || r.grace ? `${r.achievement}/${r.grace}` : "–"}</td>
-                  <td class="py-1.5 px-1 font-extrabold border border-slate-200">${r.promotion || "–"}</td>` : ""}
-                <td class="py-1.5 px-1.5 font-extrabold border border-slate-200 ${stCls}">${r.status}</td>
-                <td class="py-1.5 px-1.5 border border-slate-200 no-print">
-                  <button onclick="resSelectedStudentId='${r.student.id}';renderResultModuleUI()" class="px-2 py-1 rounded-lg bg-slate-900 text-white font-extrabold text-[10px]">
-                    🔍 કાર્ડ
-                  </button>
-                </td>
-              </tr>`;
-          }).join("")}
-        </tbody>
-      </table>
+        <table class="w-full text-[11px] text-center border-collapse whitespace-nowrap">
+          <thead class="bg-indigo-900 text-white">
+            <tr>
+              <th class="py-2 px-1.5 border border-indigo-800">રોલ</th>
+              <th class="py-2 px-2 text-left border border-indigo-800">વિદ્યાર્થીનું નામ</th>
+              ${subsList.map(sub => `<th class="py-2 px-1.5 border border-indigo-800">${resShortSubLabel(sub)}</th>`).join("")}
+              <th class="py-2 px-1.5 border border-indigo-800">કુલ</th>
+              <th class="py-2 px-1.5 border border-indigo-800">%</th>
+              <th class="py-2 px-1.5 border border-indigo-800">ગ્રેડ</th>
+              <th class="py-2 px-1.5 border border-indigo-800">રેન્ક</th>
+              ${resExam === "Annual" ? `<th class="py-2 px-1.5 border border-indigo-800">સિ/કૃ</th><th class="py-2 px-1.5 border border-indigo-800">પ્રમો.</th>` : ""}
+              <th class="py-2 px-1.5 border border-indigo-800">પરિણામ</th>
+              <th class="py-2 px-1.5 border border-indigo-800 no-print">વિગત</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${computed.map(r => {
+              const stCls = r.status === "PASS" ? "text-emerald-700 bg-emerald-50"
+                : (r.status === "ACHIV" || r.status === "GRACE") ? "text-amber-800 bg-amber-50"
+                : r.status === "FAIL" ? "text-rose-700 bg-rose-50"
+                : "text-slate-500 bg-slate-50";
 
-      <div class="mt-3 pt-2 border-t border-dashed border-slate-300 flex justify-between text-[10px] font-bold text-slate-600">
-        <span>By: Manish Sir | Kavyam Educational World</span>
-        <span>વર્ગશિક્ષકની સહી: __________________ &nbsp;&nbsp; આચાર્યની સહી: __________________</span>
+              const subCells = subsList.map(sub => {
+                const sObj = r.subjects.find(x => x.id === sub.id);
+                if (!sObj) return `<td class="py-1.5 px-1 border border-slate-200 text-slate-300">–</td>`;
+                if (resExam === "Board" && sObj.kind === "opt") {
+                  const txt = (sObj.th || sObj.pr) ? `${sObj.th || "-"}/${sObj.pr || "-"}` : "–";
+                  return `<td class="py-1.5 px-1 border border-slate-200 ${sObj.fail ? "text-rose-600 bg-rose-50 font-extrabold" : "font-semibold"}">${txt}</td>`;
+                }
+                const val = sObj.mark != null ? sObj.mark : "–";
+                const extra = resExam === "Annual" && (sObj.ach || sObj.grace)
+                  ? `<span class="text-[9px] text-amber-700 font-bold">+${(sObj.ach || 0) + (sObj.grace || 0)}</span>`
+                  : "";
+                return `<td class="py-1.5 px-1 border border-slate-200 ${sObj.fail ? "text-rose-600 bg-rose-50 font-extrabold" : "font-bold text-slate-800"}">${val}${extra}</td>`;
+              }).join("");
+
+              return `
+                <tr class="hover:bg-slate-50">
+                  <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.student.roll}</td>
+                  <td class="py-1.5 px-2 text-left font-bold text-slate-800 border border-slate-200">${r.student.name}</td>
+                  ${subCells}
+                  <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.total != null ? `${r.total}/${r.max}` : "–"}</td>
+                  <td class="py-1.5 px-1.5 font-bold border border-slate-200">${r.pct != null ? r.pct.toFixed(1) + "%" : "–"}</td>
+                  <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.grade || "–"}</td>
+                  <td class="py-1.5 px-1.5 font-extrabold text-indigo-700 border border-slate-200">${r.rank || "–"}</td>
+                  ${resExam === "Annual" ? `
+                    <td class="py-1.5 px-1 text-[10px] font-bold border border-slate-200">${r.achievement || r.grace ? `${r.achievement}/${r.grace}` : "–"}</td>
+                    <td class="py-1.5 px-1 font-extrabold border border-slate-200">${r.promotion || "–"}</td>` : ""}
+                  <td class="py-1.5 px-1.5 font-extrabold border border-slate-200 ${stCls}">${r.status}</td>
+                  <td class="py-1.5 px-1.5 border border-slate-200 no-print">
+                    <button onclick="resSelectedStudentId='${r.student.id}';renderResultModuleUI()" class="px-2 py-1 rounded-lg bg-slate-900 text-white font-extrabold text-[10px]">
+                      🔍 કાર્ડ
+                    </button>
+                  </td>
+                </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+
+        <div class="mt-3 pt-2 border-t border-dashed border-slate-300 flex justify-between text-[10px] font-bold text-slate-600">
+          <span>By: Manish Sir | Kavyam Educational World</span>
+          <span>વર્ગશિક્ષકની સહી: __________________ &nbsp;&nbsp; આચાર્યની સહી: __________________</span>
+        </div>
       </div>
     </div>
   `;
@@ -995,6 +1181,8 @@ function printAllSubjectsInternal() {
       <script src="https://cdn.tailwindcss.com"><\/script>
       <style>
         body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 4px; color: #0f172a; }
+        .res-summary-page { page-break-after: always; break-after: page; }
+        .res-page-break { page-break-after: always; break-after: page; height: 0; }
         table { width: 100%; border-collapse: collapse; font-size: ${isSingleCard ? "12px" : "9.5px"}; page-break-inside: auto; }
         th, td { border: 1px solid #334155 !important; padding: ${isSingleCard ? "5px 6px" : "2.5px 3px"} !important; }
         thead { display: table-header-group; }
