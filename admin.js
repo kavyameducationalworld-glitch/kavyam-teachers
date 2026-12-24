@@ -418,3 +418,108 @@ async function adminDeleteNotice(noticeId) {
     if (typeof origSwitch === "function") origSwitch(tab);
   };
 })();
+// =========================================================
+// TEACHER PORTAL NOTICE BANNER (VISIBLE ON ALL TEACHER TABS)
+// =========================================================
+const READ_NOTICES_KEY = "kavyam_read_notices_v1";
+let teacherNoticesCache = null;
+let teacherNoticesFetching = false;
+
+function getReadNoticeIds() {
+  try { return new Set(JSON.parse(localStorage.getItem(READ_NOTICES_KEY) || "[]")); }
+  catch (e) { return new Set(); }
+}
+
+function markNoticeAsRead(noticeId) {
+  const set = getReadNoticeIds();
+  set.add(noticeId);
+  localStorage.setItem(READ_NOTICES_KEY, JSON.stringify(Array.from(set)));
+  renderTeacherNoticeBanner();
+}
+
+function escapeNoticeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function loadTeacherNotices(force = false) {
+  if (typeof isAdminUser === "function" && isAdminUser()) {
+    document.getElementById("teacherNoticeBanner")?.remove();
+    return;
+  }
+  if (teacherNoticesCache && !force) {
+    renderTeacherNoticeBanner();
+    return;
+  }
+  if (teacherNoticesFetching) return;
+  teacherNoticesFetching = true;
+  try {
+    const res = await fetch(`${MASTER_API_URL}?action=notices`);
+    const json = await res.json();
+    if (json && json.ok && Array.isArray(json.notices)) {
+      teacherNoticesCache = json.notices;
+      renderTeacherNoticeBanner();
+    }
+  } catch (e) {}
+  finally { teacherNoticesFetching = false; }
+}
+
+function renderTeacherNoticeBanner() {
+  const mainEl = document.querySelector("#appShell main");
+  if (!mainEl) return;
+
+  if (typeof isAdminUser === "function" && isAdminUser()) {
+    document.getElementById("teacherNoticeBanner")?.remove();
+    return;
+  }
+
+  const myUdise = String(appData?.teacher?.udise || "").trim();
+  const readSet = getReadNoticeIds();
+  const visible = (teacherNoticesCache || []).filter(n =>
+    !readSet.has(n.id) && (n.dest === "ALL" || (myUdise && n.dest === myUdise))
+  );
+
+  let box = document.getElementById("teacherNoticeBanner");
+  if (!visible.length) {
+    if (box) box.remove();
+    return;
+  }
+
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "teacherNoticeBanner";
+    box.className = "no-print space-y-2";
+    mainEl.prepend(box);
+  }
+
+  box.innerHTML = visible.map(n => `
+    <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 shadow-xs flex items-start justify-between gap-3">
+      <div class="min-w-0 flex-1 space-y-1">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-extrabold text-amber-950">📢 Admin સૂચના</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">
+            ${n.dest === "ALL" ? "બધી શાળાઓ માટે" : "તમારી શાળા માટે"}
+          </span>
+          <span class="text-[10px] font-semibold text-amber-700">${escapeNoticeHtml(n.time)}</span>
+        </div>
+        <p class="text-xs md:text-sm font-semibold text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeNoticeHtml(n.body)}</p>
+      </div>
+      <button type="button" onclick="markNoticeAsRead('${n.id}')"
+        class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold active:scale-95 transition">
+        ✓ વાંચ્યું
+      </button>
+    </div>
+  `).join("");
+}
+
+// Auto-load teacher notices whenever teacher views render
+(function hookTeacherNotices() {
+  const origRenderAll = window.renderAllViews;
+  window.renderAllViews = function () {
+    if (typeof origRenderAll === "function") origRenderAll();
+    loadTeacherNotices(false);
+  };
+})();
