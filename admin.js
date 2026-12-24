@@ -120,8 +120,7 @@ function initAdminPortal() {
 function setAdminTab(tab) {
   adminSubTab = tab;
   if (tab === "schools") adminSchoolFilter = "";
-  updateAdminNavHighlight();
-  renderAdminPanel();
+  openAdminPanel(!adminData);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
