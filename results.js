@@ -647,10 +647,10 @@ function getSubjectExaminerName(def) {
 }
 
 function formatInternalStudentName(s) {
-  const sur = (s.surname || "").trim().toUpperCase();
   const fn = (s.firstName || "").trim().toUpperCase();
   const fInit = (s.fatherName || "").trim() ? (s.fatherName.trim()[0].toUpperCase() + ".") : "";
-  if (sur || fn) return `${sur} ${fn} ${fInit}`.trim();
+  const sur = (s.surname || "").trim().toUpperCase();
+  if (fn || sur) return `${fn} ${fInit} ${sur}`.trim();
   return String(s.name || "").toUpperCase();
 }
 
