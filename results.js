@@ -1077,3 +1077,42 @@ window.renderInternalResultView = function (students, allSubs) {
     }
   });
 })();
+(function kavyamWatchInternalWorkspace() {
+  let lastRenderedKey = "";
+
+  function checkAndRender() {
+    const ws = document.getElementById("resWorkspace");
+    if (!ws) {
+      lastRenderedKey = "";
+      return;
+    }
+    const examVal = typeof resExam !== "undefined" ? String(resExam || "") : "";
+    const isInternal =
+      examVal.toLowerCase() === "internal" ||
+      /આંતરિક|internal/i.test(document.getElementById("view-result")?.textContent || "");
+
+    if (!isInternal) return;
+    if (ws.dataset.kavyamIntReady === "1") return;
+
+    const key = `${examVal}_${ws.children.length}`;
+    if (key === lastRenderedKey) return;
+    lastRenderedKey = key;
+
+    if (typeof window.renderInternalBothModes === "function") {
+      window.renderInternalBothModes();
+      const target = document.getElementById("resWorkspace");
+      if (target) target.dataset.kavyamIntReady = "1";
+    }
+  }
+
+  const obs = new MutationObserver(() => checkAndRender());
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+  } else {
+    document.addEventListener("DOMContentLoaded", () => {
+      obs.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+
+  setInterval(checkAndRender, 600);
+})();
