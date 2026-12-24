@@ -516,10 +516,27 @@ function renderTeacherNoticeBanner() {
 }
 
 // Auto-load teacher notices whenever teacher views render
+// Auto-load teacher notices on login, tab switch, and view render
 (function hookTeacherNotices() {
   const origRenderAll = window.renderAllViews;
   window.renderAllViews = function () {
     if (typeof origRenderAll === "function") origRenderAll();
     loadTeacherNotices(false);
+  };
+
+  const origSwitch = window.switchMainTab;
+  window.switchMainTab = function (tab) {
+    if (typeof origSwitch === "function") origSwitch(tab);
+    if (typeof isAdminUser === "function" && !isAdminUser()) {
+      loadTeacherNotices(false);
+    }
+  };
+
+  const origInitAdmin = window.initAdminPortal;
+  window.initAdminPortal = function () {
+    if (typeof origInitAdmin === "function") origInitAdmin();
+    if (typeof isAdminUser === "function" && !isAdminUser()) {
+      loadTeacherNotices(true);
+    }
   };
 })();
