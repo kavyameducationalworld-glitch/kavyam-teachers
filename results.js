@@ -1,4 +1,4 @@
-// results.js — Kavyam Educational World (Dedicated Result Tab + Std 9-10 Result Engine, Achievement, Grace, Rank & Print)
+// results.js — Kavyam Educational World (Dedicated Result Tab + Std 9-10 Result Engine, Achievement, Grace, Rank & Landscape Print)
 
 let resExam = "";
 let resSelectedStudentId = "";
@@ -10,7 +10,6 @@ function ensureResultStore() {
   return appData.results;
 }
 
-// Clean Marksheet renderer (વર્ગ માર્કશીટ & અન્ય માર્કશીટ now have separate main tabs)
 (function attachCleanMarksheetLoader() {
   window.loadMarksheetView = function () {
     ensureMarksStore();
@@ -25,7 +24,6 @@ function ensureResultStore() {
   };
 })();
 
-// Entry point for dedicated 🏆 રીઝલ્ટ tab (called automatically by resources.js)
 function loadResultsView() {
   ensureMarksStore();
   ensureResultStore();
@@ -222,9 +220,6 @@ function assignRanks(results) {
   return results;
 }
 
-// =========================================================
-// RENDER RESULT MODULE UI
-// =========================================================
 function renderResultModuleUI() {
   const body = getResultContainerEl();
   if (!body) return;
@@ -293,63 +288,55 @@ function renderResultModuleUI() {
   }
 
   if (resExam === "Internal") renderInternalResultView(students, allSubs);
-  else renderClassResultTable(computed);
+  else renderClassResultTable(computed, allSubs);
 }
 
-function renderInternalResultView(students, allSubs) {
+function resShortSubLabel(sub) {
+  const map = {
+    GUJARATI: "Guj", ENGLISH: "Eng", MATHS: "Maths", SCIENCE: "Sci",
+    SOCIAL_SCIENCE: "SS", HINDI: "Hin", SANSKRIT: "SK",
+    P_T: "PT", COMPUTER: "Comp", DRAWING: "Draw", MUSIC: "Music"
+  };
+  return map[sub.id] || String(sub.name || "").slice(0, 8);
+}
+
+function renderClassResultTable(computed, allSubs = []) {
   const ws = document.getElementById("resWorkspace");
   if (!ws) return;
-  ws.innerHTML = `
-    <div id="resultPrintArea" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      ${students.map(s => {
-        const subs = allSubs.filter(sub => sub.match(s));
-        return `
-          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-2">
-            <p class="text-xs font-extrabold text-indigo-900">રોલ ${s.roll} • ${s.name} (GR: ${s.grNo || "-"})</p>
-            <table class="w-full text-[11px] text-center border-collapse">
-              <thead class="bg-slate-100 font-bold">
-                <tr><th class="py-1.5 px-2 text-left border">વિષય</th><th class="py-1.5 px-1 border">1</th><th class="py-1.5 px-1 border">2</th><th class="py-1.5 px-1 border">3</th><th class="py-1.5 px-1 border">4</th><th class="py-1.5 px-2 border bg-indigo-50">કુલ /20</th></tr>
-              </thead>
-              <tbody>
-                ${subs.map(sub => `
-                  <tr>
-                    <td class="py-1 px-2 text-left font-bold border">${sub.name}</td>
-                    <td class="py-1 px-1 border">${getStudentMarkVal(s.id, `Internal 1 / ${sub.id}`) || "–"}</td>
-                    <td class="py-1 px-1 border">${getStudentMarkVal(s.id, `Internal 2 / ${sub.id}`) || "–"}</td>
-                    <td class="py-1 px-1 border">${getStudentMarkVal(s.id, `Internal 3 / ${sub.id}`) || "–"}</td>
-                    <td class="py-1 px-1 border">${getStudentMarkVal(s.id, `Internal 4 / ${sub.id}`) || "–"}</td>
-                    <td class="py-1 px-2 font-extrabold border bg-indigo-50/50">${getStudentMarkVal(s.id, `Internal / ${sub.id}`) || "–"}</td>
-                  </tr>`).join("")}
-              </tbody>
-            </table>
-          </div>`;
-      }).join("")}
-    </div>`;
-}
-
-function renderClassResultTable(computed) {
-  const ws = document.getElementById("resWorkspace");
   const t = appData.teacher;
+  const subsList = (allSubs.length ? allSubs : getClassSubjects()).filter(sub =>
+    computed.some(r => r.subjects.some(x => x.id === sub.id))
+  );
+
+  const examTitleMap = {
+    First: "પ્રથમ પરીક્ષા (First Exam)",
+    Second: "બીજી પરીક્ષા (Second Exam)",
+    Annual: "વાર્ષિક પરિણામ (Annual Final)",
+    Board: "બોર્ડ પરિણામ (Board Final)"
+  };
 
   ws.innerHTML = `
     <div id="resultPrintArea" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto p-2 sm:p-3">
-      <div class="text-center border-b border-slate-200 pb-2 mb-2">
-        <h3 class="text-sm font-extrabold text-indigo-950">${t.school || "કાવ્યમ એજ્યુકેશનલ વર્લ્ડ"}</h3>
-        <p class="text-[11px] font-bold text-slate-600">ધોરણ ${t.std}-${t.div} (${t.stream}) • ${resExam} પરિણામ પત્રક • ${t.year}</p>
+      <div class="res-print-title text-center border-b border-slate-200 pb-2 mb-2">
+        <h3 class="text-sm font-extrabold text-indigo-950 uppercase">${t.school || "કાવ્યમ એજ્યુકેશનલ વર્લ્ડ"}</h3>
+        <p class="text-[11px] font-bold text-slate-700">
+          ધોરણ ${t.std}-${t.div} (${t.stream}) • ${examTitleMap[resExam] || resExam} • વર્ષ: ${t.year}
+        </p>
       </div>
 
-      <table class="w-full text-xs text-center border-collapse whitespace-nowrap">
+      <table class="w-full text-[11px] text-center border-collapse whitespace-nowrap">
         <thead class="bg-indigo-900 text-white">
           <tr>
-            <th class="py-2 px-2 border border-indigo-800">રોલ</th>
-            <th class="py-2 px-3 text-left border border-indigo-800">વિદ્યાર્થીનું નામ</th>
-            <th class="py-2 px-2 border border-indigo-800">કુલ ગુણ</th>
-            <th class="py-2 px-2 border border-indigo-800">ટકા (%)</th>
-            <th class="py-2 px-2 border border-indigo-800">ગ્રેડ</th>
-            <th class="py-2 px-2 border border-indigo-800">રેન્ક</th>
-            ${resExam === "Annual" ? `<th class="py-2 px-2 border border-indigo-800">સિદ્ધિ/કૃપા</th><th class="py-2 px-2 border border-indigo-800">પ્રમોશન</th>` : ""}
-            <th class="py-2 px-2 border border-indigo-800">પરિણામ</th>
-            <th class="py-2 px-2 border border-indigo-800 no-print">વિગત</th>
+            <th class="py-2 px-1.5 border border-indigo-800">રોલ</th>
+            <th class="py-2 px-2 text-left border border-indigo-800">વિદ્યાર્થીનું નામ</th>
+            ${subsList.map(sub => `<th class="py-2 px-1.5 border border-indigo-800">${resShortSubLabel(sub)}</th>`).join("")}
+            <th class="py-2 px-1.5 border border-indigo-800">કુલ</th>
+            <th class="py-2 px-1.5 border border-indigo-800">%</th>
+            <th class="py-2 px-1.5 border border-indigo-800">ગ્રેડ</th>
+            <th class="py-2 px-1.5 border border-indigo-800">રેન્ક</th>
+            ${resExam === "Annual" ? `<th class="py-2 px-1.5 border border-indigo-800">સિ/કૃ</th><th class="py-2 px-1.5 border border-indigo-800">પ્રમો.</th>` : ""}
+            <th class="py-2 px-1.5 border border-indigo-800">પરિણામ</th>
+            <th class="py-2 px-1.5 border border-indigo-800 no-print">વિગત</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -358,21 +345,37 @@ function renderClassResultTable(computed) {
               : (r.status === "ACHIV" || r.status === "GRACE") ? "text-amber-800 bg-amber-50"
               : r.status === "FAIL" ? "text-rose-700 bg-rose-50"
               : "text-slate-500 bg-slate-50";
+
+            const subCells = subsList.map(sub => {
+              const sObj = r.subjects.find(x => x.id === sub.id);
+              if (!sObj) return `<td class="py-1.5 px-1 border border-slate-200 text-slate-300">–</td>`;
+              if (resExam === "Board" && sObj.kind === "opt") {
+                const txt = (sObj.th || sObj.pr) ? `${sObj.th || "-"}/${sObj.pr || "-"}` : "–";
+                return `<td class="py-1.5 px-1 border border-slate-200 ${sObj.fail ? "text-rose-600 bg-rose-50 font-extrabold" : "font-semibold"}">${txt}</td>`;
+              }
+              const val = sObj.mark != null ? sObj.mark : "–";
+              const extra = resExam === "Annual" && (sObj.ach || sObj.grace)
+                ? `<span class="text-[9px] text-amber-700 font-bold">+${(sObj.ach || 0) + (sObj.grace || 0)}</span>`
+                : "";
+              return `<td class="py-1.5 px-1 border border-slate-200 ${sObj.fail ? "text-rose-600 bg-rose-50 font-extrabold" : "font-bold text-slate-800"}">${val}${extra}</td>`;
+            }).join("");
+
             return `
               <tr class="hover:bg-slate-50">
-                <td class="py-2 px-2 font-extrabold border border-slate-200">${r.student.roll}</td>
-                <td class="py-2 px-3 text-left font-bold text-slate-800 border border-slate-200">${r.student.name}</td>
-                <td class="py-2 px-2 font-bold border border-slate-200">${r.total != null ? `${r.total} / ${r.max}` : "–"}</td>
-                <td class="py-2 px-2 font-bold border border-slate-200">${r.pct != null ? r.pct.toFixed(2) + "%" : "–"}</td>
-                <td class="py-2 px-2 font-extrabold border border-slate-200">${r.grade || "–"}</td>
-                <td class="py-2 px-2 font-extrabold text-indigo-700 border border-slate-200">${r.rank || "–"}</td>
+                <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.student.roll}</td>
+                <td class="py-1.5 px-2 text-left font-bold text-slate-800 border border-slate-200">${r.student.name}</td>
+                ${subCells}
+                <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.total != null ? `${r.total}/${r.max}` : "–"}</td>
+                <td class="py-1.5 px-1.5 font-bold border border-slate-200">${r.pct != null ? r.pct.toFixed(1) + "%" : "–"}</td>
+                <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.grade || "–"}</td>
+                <td class="py-1.5 px-1.5 font-extrabold text-indigo-700 border border-slate-200">${r.rank || "–"}</td>
                 ${resExam === "Annual" ? `
-                  <td class="py-2 px-2 text-[11px] font-bold border border-slate-200">${r.achievement || r.grace ? `સિ:${r.achievement} કૃ:${r.grace}` : "–"}</td>
-                  <td class="py-2 px-2 font-extrabold border border-slate-200">${r.promotion || "–"}</td>` : ""}
-                <td class="py-2 px-2 font-extrabold border border-slate-200 ${stCls}">${r.status}</td>
-                <td class="py-2 px-2 border border-slate-200 no-print">
-                  <button onclick="resSelectedStudentId='${r.student.id}';renderResultModuleUI()" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-extrabold text-[11px]">
-                    🔍 કાર્ડ / સુધારો
+                  <td class="py-1.5 px-1 text-[10px] font-bold border border-slate-200">${r.achievement || r.grace ? `${r.achievement}/${r.grace}` : "–"}</td>
+                  <td class="py-1.5 px-1 font-extrabold border border-slate-200">${r.promotion || "–"}</td>` : ""}
+                <td class="py-1.5 px-1.5 font-extrabold border border-slate-200 ${stCls}">${r.status}</td>
+                <td class="py-1.5 px-1.5 border border-slate-200 no-print">
+                  <button onclick="resSelectedStudentId='${r.student.id}';renderResultModuleUI()" class="px-2 py-1 rounded-lg bg-slate-900 text-white font-extrabold text-[10px]">
+                    🔍 કાર્ડ
                   </button>
                 </td>
               </tr>`;
@@ -380,15 +383,14 @@ function renderClassResultTable(computed) {
         </tbody>
       </table>
 
-      <div class="mt-3 pt-2 border-t border-dashed border-slate-300 flex justify-between text-[10px] font-bold text-slate-500">
+      <div class="mt-3 pt-2 border-t border-dashed border-slate-300 flex justify-between text-[10px] font-bold text-slate-600">
         <span>By: Manish Sir | Kavyam Educational World</span>
-        <span>વર્ગશિક્ષક: ${t.name || ""}</span>
+        <span>વર્ગશિક્ષકની સહી: __________________ &nbsp;&nbsp; આચાર્યની સહી: __________________</span>
       </div>
     </div>
   `;
 }
 
-// --- Single Student Result Card + Std 9 Correction / Std 10 Board Grace ---
 function renderSingleStudentResult(student, r, allSubs) {
   const ws = document.getElementById("resWorkspace");
   const att = getStudentAttendanceSummary(student);
@@ -583,22 +585,10 @@ async function toggleBoardGrace(studentId, subId, val) {
   await syncWithDrive(true);
 }
 
-function printResultRegister() {
-  const area = document.getElementById("resultPrintArea");
-  if (!area) return;
-  const win = window.open("", "_blank");
-  win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>પરિણામ પત્રક</title>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"><\/script>
-    <style>body{font-family:'Noto Sans Gujarati',sans-serif;padding:12px}.no-print{display:none!important}@media print{@page{size:A4;margin:10mm}}</style>
-    </head><body>${area.outerHTML}<script>setTimeout(()=>{window.print()},600)<\/script></body></html>`);
-  win.document.close();
-}
-
 // =========================================================
 // UPGRADED INTERNAL MARKSHEET (MASTER LANDSCAPE + SUBJECT PORTRAIT)
 // =========================================================
-let intViewMode = "master"; // "master" | "subject"
+let intViewMode = "master";
 let intSelectedSubKey = "Guj";
 let intAutoHwAct = true;
 
@@ -803,20 +793,44 @@ function buildSubjectInternalSheetHTML(students, allSubs, subKey) {
 }
 
 function printInternalHTML(htmlContent, orientation = "landscape", title = "Internal Marksheet") {
+  let finalHtml = htmlContent;
+  if (orientation === "landscape") {
+    const temp = document.createElement("div");
+    temp.innerHTML = htmlContent;
+    const titleBlock = temp.querySelector(".text-center");
+    const table = temp.querySelector("table");
+    if (titleBlock && table) {
+      let thead = table.querySelector("thead");
+      if (!thead) {
+        thead = document.createElement("thead");
+        table.prepend(thead);
+      }
+      const repeatRow = document.createElement("tr");
+      const th = document.createElement("th");
+      th.colSpan = 100;
+      th.className = "border border-slate-800 bg-white px-2 py-1.5 text-center font-extrabold";
+      th.innerHTML = titleBlock.innerHTML;
+      repeatRow.appendChild(th);
+      thead.prepend(repeatRow);
+      titleBlock.remove();
+    }
+    finalHtml = temp.innerHTML;
+  }
+
   const win = window.open("", "_blank");
   win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>${title}</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"><\/script>
     <style>
       body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 6px; color: #0f172a; }
-      table { page-break-inside: auto; }
-      tr { page-break-inside: avoid; page-break-after: auto; }
+      table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
       thead { display: table-header-group; }
+      tr { page-break-inside: avoid; page-break-after: auto; }
       .sub-int-page { page-break-after: always; border: none !important; padding: 4px !important; max-width: 100% !important; }
       .sub-int-page:last-child { page-break-after: auto; }
       @media print { @page { size: A4 ${orientation}; margin: 7mm; } }
     </style>
-  </head><body>${htmlContent}<script>setTimeout(()=>{window.print()},650)<\/script></body></html>`);
+  </head><body>${finalHtml}<script>setTimeout(()=>window.print(),650)<\/script></body></html>`);
   win.document.close();
 }
 
@@ -828,10 +842,6 @@ function printAllSubjectsInternal() {
   printInternalHTML(html, "portrait", "All Subjects Internal Marksheets");
 }
 
-// =========================================================
-// FINAL FIX: INTERNAL MARKSHEET (MASTER LANDSCAPE + SUBJECT PORTRAIT)
-// & RESULT SHEET LANDSCAPE PRINT
-// =========================================================
 (function kavyamFinalResultAndInternalFix() {
   window.intViewMode = intViewMode;
   window.intSelectedSubKey = intSelectedSubKey;
@@ -950,42 +960,17 @@ function printAllSubjectsInternal() {
     if (typeof resExam !== "undefined" && resExam === "Internal") {
       return window.kavyamPrintInternalNow();
     }
-    const area = document.getElementById("resWorkspace") || document.getElementById("resultTabHost");
+    const area = document.getElementById("resultPrintArea") || document.getElementById("resWorkspace");
     if (!area) return;
 
-    const win = window.open("", "_blank");
-    win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>Result Sheet</title>
-      <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
-      <script src="https://cdn.tailwindcss.com"><\/script>
-      <style>
-        body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 6px; color: #0f172a; }
-        table { width: 100%; border-collapse: collapse; font-size: 10px; }
-        th, td { border: 1px solid #334155; padding: 3px 4px; text-align: center; white-space: nowrap; }
-        thead { display: table-header-group; }
-        tr { page-break-inside: avoid; }
-        .no-print { display: none !important; }
-        @media print { @page { size: A4 landscape; margin: 6mm; } }
-      </style>
-    </head><body>${area.innerHTML}<script>setTimeout(()=>window.print(),600)<\/script></body></html>`);
-    win.document.close();
-  };
-})();
+    const isSingleCard = Boolean(typeof resSelectedStudentId !== "undefined" && resSelectedStudentId);
+    const orientation = isSingleCard ? "portrait" : "landscape";
 
-// =========================================================
-// REPEAT TITLE + HEADER ON EVERY LANDSCAPE PRINT PAGE
-// =========================================================
-(function kavyamRepeatLandscapePrintHeader() {
-  const origPrintInternal = window.printInternalHTML;
-  if (typeof origPrintInternal === "function") {
-    window.printInternalHTML = function (htmlContent, orientation = "landscape", title = "Internal Marksheet") {
-      if (orientation !== "landscape") {
-        return origPrintInternal(htmlContent, orientation, title);
-      }
+    const temp = document.createElement("div");
+    temp.innerHTML = area.outerHTML;
 
-      const temp = document.createElement("div");
-      temp.innerHTML = htmlContent;
-
-      const titleBlock = temp.querySelector(".text-center");
+    if (!isSingleCard) {
+      const titleBlock = temp.querySelector(".res-print-title");
       const table = temp.querySelector("table");
       if (titleBlock && table) {
         let thead = table.querySelector("thead");
@@ -994,30 +979,30 @@ function printAllSubjectsInternal() {
           table.prepend(thead);
         }
         const repeatRow = document.createElement("tr");
-        repeatRow.className = "kavyam-print-title-row";
         const th = document.createElement("th");
         th.colSpan = 100;
-        th.className = "border border-slate-800 bg-white px-2 py-1.5 text-center font-extrabold";
+        th.className = "bg-white text-slate-900 border border-slate-800 px-2 py-1.5 text-center";
         th.innerHTML = titleBlock.innerHTML;
         repeatRow.appendChild(th);
         thead.prepend(repeatRow);
         titleBlock.remove();
       }
+    }
 
-      const win = window.open("", "_blank");
-      win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>${title}</title>
-        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
-        <script src="https://cdn.tailwindcss.com"><\/script>
-        <style>
-          body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 6px; color: #0f172a; }
-          table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
-          thead { display: table-header-group; }
-          tr { page-break-inside: avoid; page-break-after: auto; }
-          .kavyam-print-title-row th { text-align: center; }
-          @media print { @page { size: A4 landscape; margin: 7mm; } }
-        </style>
-      </head><body>${temp.innerHTML}<script>setTimeout(()=>window.print(),650)<\/script></body></html>`);
-      win.document.close();
-    };
-  }
+    const win = window.open("", "_blank");
+    win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>Result Sheet</title>
+      <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
+      <script src="https://cdn.tailwindcss.com"><\/script>
+      <style>
+        body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 4px; color: #0f172a; }
+        table { width: 100%; border-collapse: collapse; font-size: ${isSingleCard ? "12px" : "9.5px"}; page-break-inside: auto; }
+        th, td { border: 1px solid #334155 !important; padding: ${isSingleCard ? "5px 6px" : "2.5px 3px"} !important; }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; page-break-after: auto; }
+        .no-print { display: none !important; }
+        @media print { @page { size: A4 ${orientation}; margin: 6mm; } }
+      </style>
+    </head><body>${temp.innerHTML}<script>setTimeout(()=>window.print(),650)<\/script></body></html>`);
+    win.document.close();
+  };
 })();
