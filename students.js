@@ -1,0 +1,588 @@
+// students.js — Kavyam Educational World (Std 9-10 General & Vocational Student Master)
+
+const VOCATIONAL_TRADES = [
+  "Assistant Beauty Therapist", "Assistant Mason", "Assistant Plumber General",
+  "Baking Technician", "Consumer Energy Meter Technician", "Domestic Data Entry Operator",
+  "Employability Skills", "Food and Beverage Service Assistant", "Four Wheeler Service Assistant",
+  "Home Health Aide", "Housekeeping Trainee", "Junior Field Technician Home Appliances",
+  "Microfinance Executive", "Physical Education Assistant", "Retail Store Operations Assistant",
+  "Sewing Machine Operator", "Solanaceous Crop Cultivator", "Warehouse Associate"
+];
+
+const RELIGIONS = ["હિન્દુ", "મુસ્લિમ", "ખ્રિસ્તી", "પારસી", "જૈન", "શીખ", "બૌદ્ધ", "અન્ય"];
+const CATEGORIES = ["GEN", "OBC", "SC", "ST"];
+const STATUSES = ["Active", "Left", "Transferred", "Dropout"];
+
+function normalizeStudentRecord(s) {
+  const gender = (s.gender === "Male" || s.gender === "કુમાર") ? "કુમાર" : "કન્યા";
+  const relMap = { Hindu: "હિન્દુ", Muslim: "મુસ્લિમ", Christian: "ખ્રિસ્તી", Parsi: "પારસી", Jain: "જૈન", Sikh: "શીખ", Buddhist: "બૌદ્ધ", Other: "અન્ય" };
+  const religion = relMap[s.religion] || s.religion || "હિન્દુ";
+  const fullName = s.name || [s.surname, s.firstName, s.fatherName].filter(Boolean).join(" ").trim();
+  return {
+    id: s.id || ("st_" + Date.now() + "_" + Math.floor(Math.random() * 10000)),
+    roll: Number(s.roll) || 0,
+    grNo: String(s.grNo || ""),
+    surname: s.surname || "",
+    firstName: s.firstName || "",
+    fatherName: s.fatherName || "",
+    motherName: s.motherName || "",
+    name: fullName,
+    gender,
+    birthDate: s.birthDate || "",
+    religion,
+    subCaste: s.subCaste || "",
+    category: s.category || "GEN",
+    joiningDate: s.joiningDate || "",
+    prevSchool: s.prevSchool || "",
+    prevSchoolType: s.prevSchoolType || "Government",
+    uid: s.uid || "",
+    pen: s.pen || "",
+    apaar: s.apaar || "",
+    aadhaar: s.aadhaar || "",
+    status: s.status || "Active",
+    leavingDate: s.leavingDate || "",
+    leavingReason: s.leavingReason || "",
+    lcNo: s.lcNo || "",
+    whatsapp: s.whatsapp || s.phone || "",
+    fatherMobile: s.fatherMobile || "",
+    fatherProfession: s.fatherProfession || "",
+    annualIncome: s.annualIncome || "",
+    childOfWidow: s.childOfWidow || "No",
+    bpl: s.bpl || "No",
+    bplNo: s.bplNo || "",
+    disability: s.disability || "No",
+    disabilityType: s.disabilityType || "",
+    disabilityPct: s.disabilityPct || "",
+    address: s.address || "",
+    village: s.village || "",
+    taluka: s.taluka || "",
+    district: s.district || "",
+    pincode: s.pincode || "",
+    thirdLang: s.thirdLang || "હિન્દી",
+    mathsType: s.mathsType || "Basic",
+    optionalSub: s.optionalSub || "P.T.",
+    vocationalTrade: s.vocationalTrade || ""
+  };
+}
+
+// --- Exact Age Calculation ---
+function calcExactAge(dobISO, refISO) {
+  if (!dobISO || !refISO) return "";
+  const dob = new Date(dobISO + "T00:00:00");
+  const ref = new Date(refISO + "T00:00:00");
+  if (isNaN(dob) || isNaN(ref) || ref < dob) return "";
+  let y = ref.getFullYear() - dob.getFullYear();
+  let m = ref.getMonth() - dob.getMonth();
+  let d = ref.getDate() - dob.getDate();
+  if (d < 0) { m--; d += new Date(ref.getFullYear(), ref.getMonth(), 0).getDate(); }
+  if (m < 0) { y--; m += 12; }
+  return `${y} વર્ષ ${m} માસ`;
+}
+
+async function saveAgeCalcDate() {
+  appData.classSettings.ageDate = document.getElementById("ageCalcDateInput").value;
+  renderStudentMasterList();
+  await syncWithDrive(true);
+}
+
+// --- Render Master Student List ---
+function renderStudentMasterList() {
+  const box = document.getElementById("studentMasterList");
+  if (!box) return;
+  const q = (document.getElementById("studentSearchInput")?.value || "").trim().toLowerCase();
+  const refDate = appData.classSettings.ageDate || "";
+  const list = [...appData.students]
+    .sort((a, b) => (Number(a.roll) || 9999) - (Number(b.roll) || 9999))
+    .filter(s => !q || [s.roll, s.grNo, s.name, s.uid, s.whatsapp].join(" ").toLowerCase().includes(q));
+
+  if (!list.length) {
+    box.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-dashed border-slate-300 text-xs text-slate-500">કોઈ વિદ્યાર્થી મળ્યો નથી.</div>`;
+    return;
+  }
+
+  box.innerHTML = list.map(s => {
+    const ageTxt = calcExactAge(s.birthDate, refDate);
+    const inactive = s.status !== "Active";
+    return `
+      <div class="bg-white rounded-2xl p-3 border ${inactive ? "border-rose-200 bg-rose-50/40" : "border-slate-200"} shadow-xs flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 text-[11px] font-extrabold">#${s.roll}</span>
+            <p class="text-xs font-extrabold text-slate-800 truncate">${s.name}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1 mt-1 text-[10px] font-bold text-slate-500">
+            <span class="px-1.5 py-0.5 rounded bg-slate-100">GR: ${s.grNo || "-"}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-100">${s.gender} • ${s.category}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-100">${s.thirdLang || ""}${appData.teacher.std === "10" ? " • " + (s.mathsType || "Basic") : ""}</span>
+            ${ageTxt ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">🎂 ${ageTxt}</span>` : ""}
+            ${inactive ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">${s.status}</span>` : ""}
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button onclick="openStudentFormModal('${s.id}')" class="px-2.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold">✎</button>
+          <button onclick="deleteStudentRecord('${s.id}')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-extrabold">🗑️</button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+// --- Full 50+ Field Add/Edit Student Form ---
+let editingStudentId = null;
+
+function openStudentFormModal(id = null) {
+  editingStudentId = id;
+  const s = id ? appData.students.find(x => x.id === id) : null;
+  const isTen = String(appData.teacher.std) === "10";
+  const isVoc = appData.teacher.stream === "Vocational";
+  const nextRoll = appData.students.reduce((m, x) => Math.max(m, Number(x.roll) || 0), 0) + 1;
+
+  document.getElementById("studentModalTitle").textContent = s ? `વિદ્યાર્થી સુધારો (રોલ ${s.roll})` : "નવો વિદ્યાર્થી નોંધણી (ધો. ૯–૧૦)";
+
+  const opt = (arr, cur) => arr.map(v => `<option value="${v}" ${v === cur ? "selected" : ""}>${v}</option>`).join("");
+  const inp = (id, lbl, val = "", type = "text", req = false, extra = "") => `
+    <div>
+      <label class="block text-[11px] font-bold text-slate-600 mb-0.5">${lbl}${req ? " *" : ""}</label>
+      <input id="${id}" type="${type}" value="${String(val || "").replace(/"/g, "&quot;")}" ${req ? "required" : ""} ${extra}
+        class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold min-h-[40px] focus:outline-none focus:border-indigo-500">
+    </div>`;
+  const sel = (id, lbl, arr, cur, onch = "") => `
+    <div>
+      <label class="block text-[11px] font-bold text-slate-600 mb-0.5">${lbl}</label>
+      <select id="${id}" ${onch ? `onchange="${onch}"` : ""} class="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-bold min-h-[40px]">${opt(arr, cur)}</select>
+    </div>`;
+
+  document.getElementById("studentMasterForm").innerHTML = `
+    <!-- Section 1: વ્યક્તિગત માહિતી -->
+    <details open class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2.5">
+      <summary class="text-xs font-extrabold text-indigo-800 cursor-pointer">૧. વ્યક્તિગત માહિતી (ફરજિયાત)</summary>
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        ${inp("fRoll", "રોલ નંબર", s ? s.roll : nextRoll, "number", true, 'min="1" inputmode="numeric"')}
+        ${inp("fGr", "G.R. નંબર", s?.grNo, "text", true)}
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        ${inp("fSurname", "અટક (Surname)", s?.surname, "text", true)}
+        ${inp("fFirstName", "વિદ્યાર્થીનું નામ", s?.firstName, "text", true)}
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        ${inp("fFatherName", "પિતાનું નામ", s?.fatherName, "text", true)}
+        ${inp("fMotherName", "માતાનું નામ", s?.motherName)}
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        ${sel("fGender", "લિંગ *", ["કુમાર", "કન્યા"], s?.gender || "કુમાર")}
+        ${sel("fCategory", "કેટેગરી *", CATEGORIES, s?.category || "GEN")}
+        ${sel("fReligion", "ધર્મ *", RELIGIONS, s?.religion || "હિન્દુ")}
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        ${inp("fSubCaste", "પેટાજાતિ (Sub-caste)", s?.subCaste)}
+        ${inp("fDob", "જન્મતારીખ", s?.birthDate, "date")}
+      </div>
+    </details>
+
+    <!-- Section 2: વિષય પસંદગી -->
+    <details open class="bg-indigo-50/50 rounded-2xl p-3 border border-indigo-200 space-y-2.5">
+      <summary class="text-xs font-extrabold text-indigo-800 cursor-pointer">૨. વિષય પસંદગી (${appData.teacher.std} - ${appData.teacher.stream})</summary>
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        ${sel("fThirdLang", "તૃતીય ભાષા", ["હિન્દી", "સંસ્કૃત"], s?.thirdLang || "હિન્દી")}
+        ${sel("fOptionalSub", "વૈકલ્પિક વિષય", ["P.T.", "Computer", "Drawing", "Music"], s?.optionalSub || "P.T.")}
+      </div>
+      ${isTen ? sel("fMathsType", "ધોરણ ૧૦ ગણિત", ["Basic", "Standard"], s?.mathsType || "Basic") : ""}
+      ${isVoc ? sel("fVocTrade", "Vocational Trade *", ["", ...VOCATIONAL_TRADES], s?.vocationalTrade || "") : ""}
+    </details>
+
+    <!-- Section 3: શાળા અને ઓળખ નંબરો -->
+    <details class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2.5">
+      <summary class="text-xs font-extrabold text-indigo-800 cursor-pointer">૩. શાળા અને ઓળખ (UID / PEN / APAAR)</summary>
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        ${inp("fJoinDate", "શાળા પ્રવેશ તારીખ", s?.joiningDate, "date")}
+        ${sel("fPrevType", "અગાઉની શાળા પ્રકાર", ["Government", "Grant-in-Aid", "Private", "Other"], s?.prevSchoolType || "Government")}
+      </div>
+      ${inp("fPrevSchool", "અગાઉની શાળાનું નામ", s?.prevSchool)}
+      <div class="grid grid-cols-2 gap-2">
+        ${inp("fUid", "UID (18 અંક)", s?.uid, "text", false, 'maxlength="18" inputmode="numeric"')}
+        ${inp("fPen", "PEN (11 અંક)", s?.pen, "text", false, 'maxlength="11" inputmode="numeric"')}
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        ${inp("fApaar", "APAAR ID (12 અંક)", s?.apaar, "text", false, 'maxlength="12" inputmode="numeric"')}
+        ${isTen ? inp("fAadhaar", "આધાર નંબર (વૈકલ્પિક)", s?.aadhaar, "text", false, 'maxlength="12" inputmode="numeric"') : ""}
+      </div>
+      ${sel("fStatus", "વિદ્યાર્થી સ્થિતિ", STATUSES, s?.status || "Active", "toggleConditionalStudentFields()")}
+      <div id="leavingFieldsBox" class="${(s?.status || "Active") === "Active" ? "hidden" : ""} grid grid-cols-2 gap-2">
+        ${inp("fLeaveDate", "શાળા છોડ્યા તારીખ", s?.leavingDate, "date")}
+        ${inp("fLcNo", "LC નંબર", s?.lcNo)}
+        <div class="col-span-2">${inp("fLeaveReason", "શાળા છોડવાનું કારણ", s?.leavingReason)}</div>
+      </div>
+    </details>
+
+    <!-- Section 4: સંપર્ક અને પરિવાર -->
+    <details class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2.5">
+      <summary class="text-xs font-extrabold text-indigo-800 cursor-pointer">૪. સંપર્ક, પરિવાર અને BPL / દિવ્યાંગ</summary>
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        ${inp("fWhatsapp", "WhatsApp નંબર", s?.whatsapp, "tel", false, 'maxlength="10" inputmode="numeric"')}
+        ${inp("fFatherMob", "પિતાનો મોબાઇલ", s?.fatherMobile, "tel", false, 'maxlength="10" inputmode="numeric"')}
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        ${inp("fProfession", "પિતાનો વ્યવસાય", s?.fatherProfession)}
+        ${inp("fIncome", "વાર્ષિક આવક", s?.annualIncome, "number", false, 'inputmode="numeric"')}
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        ${sel("fWidow", "વિધવા સંતાન", ["No", "Yes"], s?.childOfWidow || "No")}
+        ${sel("fBpl", "BPL", ["No", "Yes"], s?.bpl || "No", "toggleConditionalStudentFields()")}
+        ${sel("fDis", "દિવ્યાંગ", ["No", "Yes"], s?.disability || "No", "toggleConditionalStudentFields()")}
+      </div>
+      <div id="bplBox" class="${(s?.bpl || "No") === "Yes" ? "" : "hidden"}">${inp("fBplNo", "BPL નંબર", s?.bplNo)}</div>
+      <div id="disBox" class="${(s?.disability || "No") === "Yes" ? "" : "hidden"} grid grid-cols-2 gap-2">
+        ${inp("fDisType", "દિવ્યાંગતા પ્રકાર", s?.disabilityType)}
+        ${inp("fDisPct", "ટકાવારી (%)", s?.disabilityPct, "number", false, 'max="100"')}
+      </div>
+    </details>
+
+    <!-- Section 5: સરનામું -->
+    <details class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2.5">
+      <summary class="text-xs font-extrabold text-indigo-800 cursor-pointer">૫. સરનામું</summary>
+      <div class="space-y-2 pt-2">
+        ${inp("fAddress", "ઘર / સોસાયટી / ફળિયું", s?.address)}
+        <div class="grid grid-cols-2 gap-2">
+          ${inp("fVillage", "ગામ / શહેર", s?.village)}
+          ${inp("fTaluka", "તાલુકો", s?.taluka)}
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          ${inp("fDistrict", "જિલ્લો", s?.district)}
+          ${inp("fPincode", "પિનકોડ", s?.pincode, "text", false, 'maxlength="6" inputmode="numeric"')}
+        </div>
+      </div>
+    </details>
+
+    <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm shadow-md active:scale-[0.98] min-h-[48px]">
+      💾 વિદ્યાર્થી Drive માં સેવ કરો
+    </button>
+  `;
+
+  const modal = document.getElementById("studentModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function toggleConditionalStudentFields() {
+  document.getElementById("leavingFieldsBox")?.classList.toggle("hidden", document.getElementById("fStatus")?.value === "Active");
+  document.getElementById("bplBox")?.classList.toggle("hidden", document.getElementById("fBpl")?.value !== "Yes");
+  document.getElementById("disBox")?.classList.toggle("hidden", document.getElementById("fDis")?.value !== "Yes");
+}
+
+function closeStudentFormModal() {
+  const modal = document.getElementById("studentModal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+async function handleSaveStudentMaster(e) {
+  e.preventDefault();
+  const v = id => (document.getElementById(id)?.value || "").trim();
+  const roll = parseInt(v("fRoll"), 10);
+  const dup = appData.students.find(x => Number(x.roll) === roll && x.id !== editingStudentId);
+  if (dup) { showToast(`રોલ નંબર ${roll} પહેલેથી નોંધાયેલ છે!`, "⚠️"); return; }
+
+  const rec = normalizeStudentRecord({
+    id: editingStudentId || undefined,
+    roll, grNo: v("fGr"), surname: v("fSurname"), firstName: v("fFirstName"),
+    fatherName: v("fFatherName"), motherName: v("fMotherName"),
+    name: [v("fSurname"), v("fFirstName"), v("fFatherName")].filter(Boolean).join(" "),
+    gender: v("fGender"), category: v("fCategory"), religion: v("fReligion"),
+    subCaste: v("fSubCaste"), birthDate: v("fDob"),
+    thirdLang: v("fThirdLang"), optionalSub: v("fOptionalSub"),
+    mathsType: v("fMathsType") || "Basic", vocationalTrade: v("fVocTrade"),
+    joiningDate: v("fJoinDate"), prevSchoolType: v("fPrevType"), prevSchool: v("fPrevSchool"),
+    uid: v("fUid"), pen: v("fPen"), apaar: v("fApaar"), aadhaar: v("fAadhaar"),
+    status: v("fStatus"), leavingDate: v("fLeaveDate"), lcNo: v("fLcNo"), leavingReason: v("fLeaveReason"),
+    whatsapp: v("fWhatsapp"), fatherMobile: v("fFatherMob"),
+    fatherProfession: v("fProfession"), annualIncome: v("fIncome"),
+    childOfWidow: v("fWidow"), bpl: v("fBpl"), bplNo: v("fBplNo"),
+    disability: v("fDis"), disabilityType: v("fDisType"), disabilityPct: v("fDisPct"),
+    address: v("fAddress"), village: v("fVillage"), taluka: v("fTaluka"), district: v("fDistrict"), pincode: v("fPincode")
+  });
+
+  if (editingStudentId) {
+    const idx = appData.students.findIndex(x => x.id === editingStudentId);
+    if (idx >= 0) appData.students[idx] = rec;
+  } else {
+    appData.students.push(rec);
+  }
+
+  closeStudentFormModal();
+  renderAllViews();
+  await syncWithDrive(true);
+}
+
+async function deleteStudentRecord(id) {
+  if (!confirm("આ વિદ્યાર્થીની નોંધ કાયમ માટે કાઢી નાખવી છે?")) return;
+  appData.students = appData.students.filter(x => x.id !== id);
+  renderAllViews();
+  await syncWithDrive(true);
+}
+
+// --- 4 Class Detail Tables (ShalaVargMitra + Mobile સંખ્યા પત્રક) ---
+function setSummaryMode(mode) {
+  summaryMode = mode;
+  const isEnr = mode === "enrolled";
+  document.getElementById("sumMode-enrolled").className = isEnr
+    ? "py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition min-h-[42px]"
+    : "py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition min-h-[42px]";
+  document.getElementById("sumMode-present").className = !isEnr
+    ? "py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition min-h-[42px]"
+    : "py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition min-h-[42px]";
+  document.getElementById("catModeBadge").textContent = isEnr ? "કુલ નોંધાયેલ" : "આજની હાજર";
+  renderStrengthSummary();
+}
+
+function getSummaryList() {
+  const active = getActiveStudents();
+  if (summaryMode === "enrolled") return active;
+  const abs = getDayAbsentSet();
+  return active.filter(s => !abs.has(Number(s.roll)));
+}
+
+function renderSummaryRows(tbodyId, rows, totalLabel, totalBg = "bg-indigo-50/80 text-indigo-950 border-indigo-200") {
+  let bSum = 0, gSum = 0;
+  let html = rows.map(([label, arr]) => {
+    const b = arr.filter(s => s.gender === "કુમાર" || s.gender === "Male").length;
+    const g = arr.length - b;
+    bSum += b; gSum += g;
+    return `<tr>
+      <td class="py-2 px-3 text-left font-bold text-slate-700">${label}</td>
+      <td class="py-2 px-2 text-blue-700">${b}</td>
+      <td class="py-2 px-2 text-pink-700">${g}</td>
+      <td class="py-2 px-3 font-extrabold text-slate-900">${arr.length}</td>
+    </tr>`;
+  }).join("");
+  if (totalLabel) {
+    html += `<tr class="${totalBg} font-extrabold border-t-2">
+      <td class="py-2 px-3 text-left">${totalLabel}</td>
+      <td class="py-2 px-2">${bSum}</td><td class="py-2 px-2">${gSum}</td><td class="py-2 px-3">${bSum + gSum}</td>
+    </tr>`;
+  }
+  const el = document.getElementById(tbodyId);
+  if (el) el.innerHTML = html;
+}
+
+function renderStrengthSummary() {
+  const list = getSummaryList();
+  const isMinor = s => s.religion && s.religion !== "હિન્દુ" && s.religion !== "Hindu";
+
+  // 1. With Minority
+  renderSummaryRows("categorySummaryBody", CATEGORIES.map(c => [c, list.filter(s => s.category === c)]), "કુલ");
+
+  // 2. Minority અલગ
+  renderSummaryRows("withoutMinorityBody", [
+    ...CATEGORIES.map(c => [c + " (હિન્દુ)", list.filter(s => !isMinor(s) && s.category === c)]),
+    ["લઘુમતી (Minority)", list.filter(isMinor)]
+  ], "કુલ", "bg-sky-50 text-sky-950 border-sky-200");
+
+  // 3. Minority Details
+  const mins = ["મુસ્લિમ", "ખ્રિસ્તી", "પારસી", "જૈન", "શીખ", "બૌદ્ધ", "અન્ય"];
+  renderSummaryRows("minoritySummaryBody", mins.map(m => [m, list.filter(s => s.religion === m)]), "કુલ લઘુમતી", "bg-amber-50 text-amber-950 border-amber-200");
+
+  // 4. Subject-wise
+  const subRows = [
+    ["હિન્દી", list.filter(s => s.thirdLang === "હિન્દી")],
+    ["સંસ્કૃત", list.filter(s => s.thirdLang === "સંસ્કૃત")],
+    ["P.T.", list.filter(s => s.optionalSub === "P.T.")],
+    ["Computer", list.filter(s => s.optionalSub === "Computer")],
+    ["Drawing", list.filter(s => s.optionalSub === "Drawing")],
+    ["Music", list.filter(s => s.optionalSub === "Music")]
+  ];
+  if (String(appData.teacher.std) === "10") {
+    subRows.push(["ગણિત (Basic)", list.filter(s => s.mathsType === "Basic")]);
+    subRows.push(["ગણિત (Standard)", list.filter(s => s.mathsType === "Standard")]);
+  }
+  if (appData.teacher.stream === "Vocational") {
+    const trades = [...new Set(list.map(s => s.vocationalTrade).filter(Boolean))];
+    trades.forEach(tr => subRows.push([tr, list.filter(s => s.vocationalTrade === tr)]));
+  }
+  renderSummaryRows("subjectSummaryBody", subRows, "");
+}
+
+function shareStrengthSummary(toWhatsApp) {
+  const list = getSummaryList();
+  const isMinor = s => s.religion && s.religion !== "હિન્દુ" && s.religion !== "Hindu";
+  const title = summaryMode === "enrolled" ? "કુલ નોંધાયેલ સંખ્યા પત્રક" : `આજની હાજર સંખ્યા પત્રક (${formatDDMMYYYY(currentDate)})`;
+  let txt = `🏫 *${appData.teacher.school || "શાળા"}*\n📚 *${getCurrentClassLabel()}* - ${title}\n\n*📌 કેટેગરી મુજબ:*\n`;
+  CATEGORIES.forEach(c => {
+    const arr = list.filter(s => s.category === c);
+    const b = arr.filter(s => s.gender === "કુમાર").length;
+    txt += `• ${c}: કુમાર ${b}, કન્યા ${arr.length - b} (કુલ ${arr.length})\n`;
+  });
+  const totB = list.filter(s => s.gender === "કુમાર").length;
+  txt += `*કુલ:* કુમાર ${totB}, કન્યા ${list.length - totB} (કુલ ${list.length})\n\n*🕌 લઘુમતી:* કુલ ${list.filter(isMinor).length}`;
+  if (toWhatsApp) window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank");
+  else { copyTextFallback(txt); showToast("સંખ્યા પત્રક કોપી થઈ ગયું!", "📋"); }
+}
+
+// --- ExcelJS Loader, Template Download & Bulk Import (300 Students) ---
+const EXCEL_COLS = [
+  { key: "roll", header: "Roll No.", req: true },
+  { key: "grNo", header: "GR No.", req: true },
+  { key: "surname", header: "Surname", req: true },
+  { key: "firstName", header: "Student Name", req: true },
+  { key: "fatherName", header: "Father Name", req: true },
+  { key: "motherName", header: "Mother Name", req: false },
+  { key: "gender", header: "Gender", req: true, opts: ["કુમાર", "કન્યા"] },
+  { key: "birthDate", header: "Birth Date (YYYY-MM-DD)", req: false },
+  { key: "religion", header: "Religion", req: true, opts: RELIGIONS },
+  { key: "subCaste", header: "Sub Caste", req: false },
+  { key: "category", header: "Category", req: true, opts: CATEGORIES },
+  { key: "thirdLang", header: "Third Language", req: false, opts: ["હિન્દી", "સંસ્કૃત"] },
+  { key: "mathsType", header: "Maths (Basic/Standard)", req: false, opts: ["Basic", "Standard"] },
+  { key: "optionalSub", header: "Optional Subject", req: false, opts: ["P.T.", "Computer", "Drawing", "Music"] },
+  { key: "vocationalTrade", header: "Vocational Trade", req: false },
+  { key: "whatsapp", header: "WhatsApp No", req: false },
+  { key: "fatherMobile", header: "Father Mobile", req: false },
+  { key: "uid", header: "UID", req: false },
+  { key: "pen", header: "PEN", req: false },
+  { key: "apaar", header: "APAAR ID", req: false },
+  { key: "joiningDate", header: "Joining Date", req: false },
+  { key: "bpl", header: "BPL", req: false, opts: ["No", "Yes"] },
+  { key: "bplNo", header: "BPL No", req: false },
+  { key: "disability", header: "Disability", req: false, opts: ["No", "Yes"] },
+  { key: "address", header: "Address", req: false },
+  { key: "village", header: "Village/City", req: false },
+  { key: "taluka", header: "Taluka", req: false },
+  { key: "district", header: "District", req: false },
+  { key: "pincode", header: "Pincode", req: false }
+];
+
+async function loadExcelJS() {
+  if (window.ExcelJS) return new ExcelJS.Workbook();
+  await new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+    s.onload = resolve;
+    s.onerror = () => reject(new Error("ExcelJS લોડ થઈ શક્યું નથી."));
+    document.head.appendChild(s);
+  });
+  return new ExcelJS.Workbook();
+}
+
+async function downloadStudentExcel(mode) {
+  try {
+    showToast("Excel ફાઇલ તૈયાર થઈ રહી છે...", "⏳");
+    const wb = await loadExcelJS();
+    const sh = wb.addWorksheet("Students", { views: [{ state: "frozen", xSplit: 2, ySplit: 1 }] });
+    sh.columns = EXCEL_COLS.map(c => ({ header: c.header, key: c.key, width: Math.max(15, c.header.length + 4), style: { numFmt: "@" } }));
+    sh.getRow(1).height = 24;
+
+    EXCEL_COLS.forEach((c, idx) => {
+      const cell = sh.getCell(1, idx + 1);
+      cell.font = { bold: true, color: { argb: c.req ? "FF842633" : "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: c.req ? "FFFFE1E1" : "FF1E3A8A" } };
+      if (mode === "blank" && c.opts) {
+        for (let r = 2; r <= 301; r++) {
+          sh.getCell(r, idx + 1).dataValidation = { type: "list", allowBlank: !c.req, formulae: ['"' + c.opts.join(",") + '"'] };
+        }
+      }
+    });
+
+    if (mode === "filled") {
+      getActiveStudents().forEach(s => sh.addRow(EXCEL_COLS.map(c => s[c.key] || "")));
+    }
+
+    const buf = await wb.xlsx.writeBuffer();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    a.download = `Kavyam-Std${appData.teacher.std}-${appData.teacher.div}-${mode}.xlsx`;
+    a.click();
+    showToast("Excel ડાઉનલોડ થઈ ગઈ!", "✅");
+  } catch (err) {
+    showToast(err.message, "❌");
+  }
+}
+
+async function importStudentExcel() {
+  try {
+    const file = document.getElementById("studentExcelFile").files[0];
+    if (!file) { showToast("પહેલા .xlsx ફાઇલ પસંદ કરો", "⚠️"); return; }
+    showToast("Excel વાંચી રહ્યા છીએ...", "⏳");
+    const wb = await loadExcelJS();
+    await wb.xlsx.load(await file.arrayBuffer());
+    const sh = wb.getWorksheet("Students") || wb.worksheets[0];
+    if (!sh) throw new Error("Students શીટ મળી નથી.");
+
+    const existingRolls = new Set(appData.students.map(s => Number(s.roll)));
+    const added = [];
+
+    sh.eachRow((row, rowNum) => {
+      if (rowNum === 1) return;
+      const obj = {};
+      EXCEL_COLS.forEach((c, idx) => {
+        let val = row.getCell(idx + 1).value;
+        if (val instanceof Date) val = val.toISOString().slice(0, 10);
+        obj[c.key] = String(val ?? "").trim();
+      });
+      if (!obj.roll && !obj.firstName && !obj.surname) return;
+      const roll = parseInt(obj.roll, 10);
+      if (!roll || existingRolls.has(roll)) return;
+      existingRolls.add(roll);
+      obj.roll = roll;
+      obj.name = [obj.surname, obj.firstName, obj.fatherName].filter(Boolean).join(" ");
+      added.push(normalizeStudentRecord(obj));
+    });
+
+    if (!added.length) throw new Error("કોઈ નવો વિદ્યાર્થી ઉમેરાયો નથી (રોલ નંબર તપાસો).");
+    if (!confirm(`${added.length} નવા વિદ્યાર્થીઓ ઉમેરવા છે?`)) return;
+    appData.students.push(...added);
+    document.getElementById("studentExcelFile").value = "";
+    renderAllViews();
+    await syncWithDrive(true);
+    showToast(`${added.length} વિદ્યાર્થીઓ સફળતાપૂર્વક ઉમેરાયા!`, "✅");
+  } catch (err) {
+    showToast(err.message, "❌");
+  }
+}
+
+// --- Class Settings Modal (Subject Teachers & Board Seat Prefix) ---
+function openClassSettingsModal() {
+  const isTen = String(appData.teacher.std) === "10";
+  const subjects = ["ગુજરાતી", "અંગ્રેજી", "ગણિત", "વિજ્ઞાન", "સામાજિક વિજ્ઞાન", "હિન્દી", "સંસ્કૃત", "P.T.", "Computer", "Drawing", "Music"];
+  const cs = appData.classSettings;
+  const body = document.getElementById("classSettingsBody");
+
+  body.innerHTML = `
+    ${isTen ? `
+      <div class="bg-amber-50 p-3 rounded-xl border border-amber-200">
+        <label class="block text-xs font-extrabold text-amber-900 mb-1">બોર્ડ સીટ નંબર પ્રિફિક્સ (દા.ત. B)</label>
+        <input id="csPrefix" maxlength="2" value="${cs.seatPrefix || ""}" placeholder="B" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-bold uppercase">
+      </div>` : ""}
+    <div class="space-y-2">
+      <p class="text-xs font-extrabold text-slate-700">વિષય શિક્ષકોના નામ</p>
+      ${subjects.map(sub => `
+        <div class="flex items-center gap-2">
+          <span class="w-28 text-xs font-bold text-slate-600 shrink-0">${sub}</span>
+          <input data-sub="${sub}" value="${(cs.subjectTeachers?.[sub] || "").replace(/"/g, "&quot;")}" placeholder="શિક્ષકનું નામ" class="cs-sub-inp flex-1 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold">
+        </div>`).join("")}
+    </div>
+    <button onclick="saveClassSettings()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-xs min-h-[44px]">
+      💾 વર્ગ સેટિંગ્સ સાચવો
+    </button>
+  `;
+
+  const m = document.getElementById("classSettingsModal");
+  m.classList.remove("hidden");
+  m.classList.add("flex");
+}
+
+function closeClassSettingsModal() {
+  const m = document.getElementById("classSettingsModal");
+  m.classList.add("hidden");
+  m.classList.remove("flex");
+}
+
+async function saveClassSettings() {
+  const pEl = document.getElementById("csPrefix");
+  if (pEl) appData.classSettings.seatPrefix = pEl.value.trim().toUpperCase();
+  const map = {};
+  document.querySelectorAll(".cs-sub-inp").forEach(inp => {
+    const val = inp.value.trim();
+    if (val) map[inp.getAttribute("data-sub")] = val;
+  });
+  appData.classSettings.subjectTeachers = map;
+  closeClassSettingsModal();
+  await syncWithDrive(true);
+}
