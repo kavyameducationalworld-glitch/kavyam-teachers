@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kavyam Educational World — Teacher Portal</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #0b0b0f;
+      --card: #15151e;
+      --gold: #f5b942;
+      --pink: #e83e8c;
+      --text: #f7f7fb;
+      --muted: #b6b6c8;
+      --border: rgba(245, 185, 66, 0.25);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 16px 20px; border-bottom: 1px solid var(--border); background: #101018;
+    }
+    .brand { font-weight: 800; font-size: 1.15rem; color: var(--gold); }
+    .sub { font-size: 0.82rem; color: var(--muted); }
+    .wrap { max-width: 980px; margin: 24px auto; padding: 0 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; margin-bottom: 18px;
+    }
+    .btn {
+      background: linear-gradient(135deg, var(--gold), #d9822b);
+      color: #111; border: none; border-radius: 10px; padding: 10px 16px;
+      font-weight: 700; cursor: pointer;
+    }
+    .btn.secondary { background: #242433; color: var(--text); border: 1px solid var(--border); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #333347;
+      background: #0e0e14; color: var(--text); margin-bottom: 12px;
+    }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; background: rgba(232,62,140,0.18); color: #ff8bc2; }
+    .hidden { display: none; }
+    .status { font-size: 0.9rem; color: #7ce8a6; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand">Kavyam Educational World</div>
+      <div class="sub">Teacher Portal • Private Google Drive Sync</div>
+    </div>
+    <div id="authArea">
+      <button class="btn" id="loginBtn">🔐 Sign in with Google</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="card" id="welcomeCard">
+      <h2>શિક્ષક પોર્ટલમાં સ્વાગત છે</h2>
+      <p class="sub">તમારા પોતાના Google Drive ના હિડન ફોલ્ડર (<code>appDataFolder</code>) માં ડેટા સુરક્ષિત રહેશે. મુખ્ય શીટમાં માત્ર શિક્ષકની પ્રોફાઇલ નોંધાશે.</p>
+    </div>
+
+    <div class="card hidden" id="profileCard">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <strong id="userName"></strong> <span class="badge" id="roleBadge">Role</span>
+          <div class="sub" id="userEmail"></div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn secondary" id="syncBtn">☁️ Drive Sync</button>
+          <button class="btn secondary" id="logoutBtn">Logout</button>
+        </div>
+      </div>
+
+      <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+
+      <div class="grid">
+        <div><label>શિક્ષકનું નામ</label><input id="tName" /></div>
+        <div><label>શાળાનું નામ</label><input id="tSchool" /></div>
+        <div><label>UDISE કોડ</label><input id="tUdise" /></div>
+        <div><label>મોબાઇલ</label><input id="tMobile" /></div>
+        <div>
+          <label>ભૂમિકા (Role)</label>
+          <select id="tRole">
+            <option value="Class Teacher">વર્ગ શિક્ષક</option>
+            <option value="Subject Teacher">વિષય શિક્ષક</option>
+          </select>
+        </div>
+        <div><label>શૈક્ષણિક વર્ષ</label><input id="tYear" value="2026-27" /></div>
+        <div><label>ધોરણ</label><input id="tStd" placeholder="9 / 10 / 11 / 12" /></div>
+        <div><label>વર્ગ</label><input id="tDiv" placeholder="A / B" /></div>
+      </div>
+      <button class="btn" id="saveProfileBtn">💾 પ્રોફાઇલ અને Drive Sync સાચવો</button>
+      <div class="status" id="statusMsg"></div>
+    </div>
+
+    <div class="card hidden" id="modulesCard">
+      <h3>ઉપલબ્ધ મોડ્યુલ્સ</h3>
+      <div class="grid" id="moduleButtons"></div>
+    </div>
+  </div>
+
+  <script>
+    const CLIENT_ID = "147713368727-75986i26di4hgelefeqqtunu5ccn7fje.apps.googleusercontent.com";
+    const MASTER_API_URL = "https://script.google.com/macros/s/AKfycbzIWOEGa7Ymft60jqcN-r0x9Qds6LSj4f8HyNWAGy0yuFlStBkEDL1cadFzoIxRVDjBYA/exec"; // Kavyam_Teachers_Master Apps Script /exec URL અહીં મૂકો
+    const SCOPES = "https://www.googleapis.com/auth/drive.appdata openid email profile";
+    const FILE_NAME = "kavyam_teacher_data.json";
+
+    let tokenClient = null;
+    let accessToken = null;
+    let profile = null;
+
+    window.onload = () => {
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID,
+        scope: SCOPES,
+        callback: async (resp) => {
+          if (resp.error) return setStatus("Login error: " + resp.error);
+          accessToken = resp.access_token;
+          await loadUserInfo();
+          await loadFromDriveAppData();
+        }
+      });
+      document.getElementById("loginBtn").onclick = () => tokenClient.requestAccessToken({ prompt: "consent" });
+      document.getElementById("logoutBtn").onclick = () => {
+        accessToken = null;
+        profile = null;
+        document.getElementById("profileCard").classList.add("hidden");
+        document.getElementById("modulesCard").classList.add("hidden");
+        document.getElementById("welcomeCard").classList.remove("hidden");
+        document.getElementById("authArea").innerHTML = '<button class="btn" id="loginBtn">🔐 Sign in with Google</button>';
+        document.getElementById("loginBtn").onclick = () => tokenClient.requestAccessToken({ prompt: "consent" });
+      };
+      document.getElementById("saveProfileBtn").onclick = saveAll;
+      document.getElementById("syncBtn").onclick = loadFromDriveAppData;
+    };
+
+    function setStatus(msg) { document.getElementById("statusMsg").textContent = msg; }
+
+    async function loadUserInfo() {
+      const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+      profile = await res.json();
+      document.getElementById("welcomeCard").classList.add("hidden");
+      document.getElementById("profileCard").classList.remove("hidden");
+      document.getElementById("modulesCard").classList.remove("hidden");
+      document.getElementById("userName").textContent = profile.name || "";
+      document.getElementById("userEmail").textContent = profile.email || "";
+      if (!document.getElementById("tName").value) document.getElementById("tName").value = profile.name || "";
+      document.getElementById("authArea").innerHTML = `<span class="badge">${profile.email}</span>`;
+    }
+
+    function renderModules(role) {
+      const mods = role === "Class Teacher"
+        ? ["📋 હાજરી રજીસ્ટર", "📊 માર્કશીટ & પરિણામ", "📝 Paper Generator", "🧪 Unit Test Generator", "📤 Next Year Biodata Excel"]
+        : ["📊 માર્કશીટ", "📝 Paper Generator", "🧪 Unit Test Generator"];
+      document.getElementById("moduleButtons").innerHTML = mods.map(m => `<div class="card" style="margin:0;padding:14px;">${m}</div>`).join("");
+      document.getElementById("roleBadge").textContent = role;
+    }
+
+    async function findAppDataFile() {
+      const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`, {
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+      const data = await res.json();
+      return (data.files && data.files[0]) ? data.files[0].id : null;
+    }
+
+    async function loadFromDriveAppData() {
+      setStatus("Drive appDataFolder માંથી ડેટા લોડ થઈ રહ્યો છે...");
+      const fileId = await findAppDataFile();
+      if (!fileId) {
+        renderModules(document.getElementById("tRole").value);
+        return setStatus("નવું ખાતું: પહેલીવાર પ્રોફાઇલ સાચવો.");
+      }
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+      const payload = await res.json();
+      if (payload.teacher) {
+        const t = payload.teacher;
+        tName.value = t.name || ""; tSchool.value = t.school || ""; tUdise.value = t.udise || "";
+        tMobile.value = t.mobile || ""; tRole.value = t.role || "Class Teacher";
+        tYear.value = t.year || "2026-27"; tStd.value = t.std || ""; tDiv.value = t.div || "";
+      }
+      renderModules(tRole.value);
+      setStatus("Drive appDataFolder માંથી ડેટા સિન્ક થયો.");
+    }
+
+    async function saveToDriveAppData(payload) {
+      const existingId = await findAppDataFile();
+      const metadata = existingId ? { name: FILE_NAME } : { name: FILE_NAME, parents: ["appDataFolder"] };
+      const boundary = "-------kavyam_boundary";
+      const body =
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+        `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(payload)}\r\n--${boundary}--`;
+      const url = existingId
+        ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart`
+        : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+      const method = existingId ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { Authorization: "Bearer " + accessToken, "Content-Type": `multipart/related; boundary=${boundary}` },
+        body
+      });
+      if (!res.ok) throw new Error("Drive save failed");
+    }
+
+    async function saveAll() {
+      const teacher = {
+        email: profile.email,
+        name: tName.value.trim(),
+        school: tSchool.value.trim(),
+        udise: tUdise.value.trim(),
+        mobile: tMobile.value.trim(),
+        role: tRole.value,
+        year: tYear.value.trim(),
+        std: tStd.value.trim(),
+        div: tDiv.value.trim()
+      };
+      renderModules(teacher.role);
+      await saveToDriveAppData({ teacher, students: [], updatedAt: new Date().toISOString() });
+
+      if (MASTER_API_URL) {
+        await fetch(MASTER_API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(teacher)
+        });
+      }
+      setStatus("✅ પ્રોફાઇલ તમારા Drive appDataFolder માં સેવ થઈ ગઈ.");
+    }
+  </script>
+</body>
+</html>
