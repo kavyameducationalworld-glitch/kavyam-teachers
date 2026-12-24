@@ -3,102 +3,393 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kavyam Educational World — Teacher Portal</title>
+  <title>કાવ્યમ એજ્યુકેશનલ વર્લ્ડ — શિક્ષક પોર્ટલ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
-      --bg: #0b0b0f;
-      --card: #15151e;
+      --bg: #09090e;
+      --bg-soft: #12121b;
+      --card: rgba(22, 22, 34, 0.88);
       --gold: #f5b942;
-      --pink: #e83e8c;
-      --text: #f7f7fb;
-      --muted: #b6b6c8;
-      --border: rgba(245, 185, 66, 0.25);
+      --gold-2: #ffda79;
+      --accent: #e83e8c;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --text: #f8f8fc;
+      --muted: #b4b4c7;
+      --border: rgba(245, 185, 66, 0.28);
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+    * {
+      box-sizing: border-box;
+      font-family: 'Noto Sans Gujarati', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(245, 185, 66, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(232, 62, 140, 0.12), transparent 42%),
+        radial-gradient(circle at 50% 95%, rgba(245, 185, 66, 0.08), transparent 45%),
+        var(--bg);
+    }
     header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      padding: 16px 20px; border-bottom: 1px solid var(--border); background: #101018;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 22px;
+      background: rgba(12, 12, 20, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
-    .brand { font-weight: 800; font-size: 1.15rem; color: var(--gold); }
+    .brand-box { display: flex; align-items: center; gap: 12px; }
+    .logo-circle {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold-2), #d9822b);
+      color: #121218; font-weight: 800; font-size: 1.25rem;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 18px rgba(245, 185, 66, 0.35);
+    }
+    .brand { font-weight: 800; font-size: 1.12rem; color: var(--gold-2); letter-spacing: 0.2px; }
     .sub { font-size: 0.82rem; color: var(--muted); }
-    .wrap { max-width: 980px; margin: 24px auto; padding: 0 16px; }
+    .wrap { max-width: 1040px; margin: 24px auto; padding: 0 16px 40px; }
+
+    /* Decorative Login Hero */
+    .login-hero {
+      max-width: 760px;
+      margin: 34px auto;
+      padding: 36px 28px;
+      text-align: center;
+      border-radius: 22px;
+      background: linear-gradient(160deg, rgba(28, 26, 40, 0.95), rgba(15, 15, 24, 0.96));
+      border: 1.5px solid var(--border);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55), inset 0 0 40px rgba(245, 185, 66, 0.05);
+      position: relative;
+      overflow: hidden;
+    }
+    .login-hero::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, transparent, var(--gold), var(--accent), var(--gold), transparent);
+    }
+    .hero-pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--gold-2);
+      background: rgba(245, 185, 66, 0.12);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      margin-bottom: 14px;
+    }
+    .login-hero h1 {
+      margin: 8px 0 10px;
+      font-size: clamp(1.55rem, 3.2vw, 2.2rem);
+      line-height: 1.35;
+      background: linear-gradient(90deg, #fff, var(--gold-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .login-hero p {
+      color: var(--muted);
+      font-size: 0.98rem;
+      max-width: 580px;
+      margin: 0 auto 24px;
+      line-height: 1.65;
+    }
+    .hero-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 26px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      color: #111;
+      background: linear-gradient(135deg, var(--gold-2), #e08e26);
+      box-shadow: 0 8px 24px rgba(245, 185, 66, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .hero-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(245, 185, 66, 0.45); }
+    .feature-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-top: 28px;
+      text-align: left;
+    }
+    .feature-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .feature-item strong { display: block; color: var(--gold-2); font-size: 0.92rem; margin-bottom: 4px; }
+    .feature-item span { font-size: 0.8rem; color: var(--muted); line-height: 1.45; }
+
+    /* Cards & Controls */
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 20px; margin-bottom: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(8px);
     }
     .btn {
-      background: linear-gradient(135deg, var(--gold), #d9822b);
-      color: #111; border: none; border-radius: 10px; padding: 10px 16px;
-      font-weight: 700; cursor: pointer;
+      background: linear-gradient(135deg, var(--gold-2), #d9822b);
+      color: #111; border: none; border-radius: 10px;
+      padding: 10px 16px; font-weight: 700; cursor: pointer;
+      font-size: 0.92rem;
     }
-    .btn.secondary { background: #242433; color: var(--text); border: 1px solid var(--border); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
-    input, select {
-      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #333347;
-      background: #0e0e14; color: var(--text); margin-bottom: 12px;
+    .btn.secondary {
+      background: #232334; color: var(--text);
+      border: 1px solid var(--border);
     }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; background: rgba(232,62,140,0.18); color: #ff8bc2; }
-    .hidden { display: none; }
-    .status { font-size: 0.9rem; color: #7ce8a6; margin-top: 8px; }
+    .btn.small { padding: 6px 11px; font-size: 0.82rem; border-radius: 8px; }
+    .btn.danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+    /* Tabs */
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: #1a1a28; color: var(--muted);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 10px 16px; border-radius: 11px;
+      font-weight: 600; cursor: pointer; font-size: 0.92rem;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(245, 185, 66, 0.22), rgba(232, 62, 140, 0.18));
+      color: var(--gold-2);
+      border-color: var(--gold);
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 9px;
+      border: 1px solid #35354c; background: #0d0d15; color: var(--text);
+      margin-bottom: 10px; font-size: 0.94rem;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); }
+    .badge {
+      display: inline-block; padding: 4px 11px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 600;
+      background: rgba(232, 62, 140, 0.18); color: #ff94c8;
+      border: 1px solid rgba(232, 62, 140, 0.35);
+    }
+    .status { font-size: 0.9rem; color: #7ce8a6; margin-top: 10px; min-height: 22px; }
+    .hidden { display: none !important; }
+
+    /* Tables & Attendance */
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; }
+    th { color: var(--gold-2); background: rgba(245, 185, 66, 0.08); }
+    .att-group { display: inline-flex; gap: 6px; }
+    .att-btn {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid #3a3a52;
+      background: #171724; color: var(--muted); font-weight: 700; cursor: pointer;
+    }
+    .att-btn.p.active { background: rgba(34, 197, 94, 0.22); color: #86efac; border-color: var(--green); }
+    .att-btn.a.active { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: var(--red); }
+    .att-btn.l.active { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border-color: var(--amber); }
+
+    .stats-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px; margin: 14px 0;
+    }
+    .stat-box {
+      background: #12121d; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 12px; text-align: center;
+    }
+    .stat-num { font-size: 1.35rem; font-weight: 800; color: var(--gold-2); }
+    .stat-lbl { font-size: 0.78rem; color: var(--muted); }
   </style>
 </head>
 <body>
   <header>
-    <div>
-      <div class="brand">Kavyam Educational World</div>
-      <div class="sub">Teacher Portal • Private Google Drive Sync</div>
+    <div class="brand-box">
+      <div class="logo-circle">K</div>
+      <div>
+        <div class="brand">કાવ્યમ એજ્યુકેશનલ વર્લ્ડ</div>
+        <div class="sub">શિક્ષક પોર્ટલ • પ્રાઇવેટ Google Drive સિન્ક</div>
+      </div>
     </div>
     <div id="authArea">
-      <button class="btn" id="loginBtn" onclick="startLogin()">🔐 Sign in with Google</button>
+      <button class="btn" onclick="startLogin()">🔐 Google થી લૉગિન કરો</button>
     </div>
   </header>
 
   <div class="wrap">
-    <div class="card" id="welcomeCard">
-      <h2>શિક્ષક પોર્ટલમાં સ્વાગત છે</h2>
-      <p class="sub">તમારા પોતાના Google Drive ના હિડન ફોલ્ડર (<code>appDataFolder</code>) માં ડેટા સુરક્ષિત રહેશે. મુખ્ય શીટમાં માત્ર શિક્ષકની પ્રોફાઇલ નોંધાશે.</p>
+    <!-- Decorative Login Screen -->
+    <div class="login-hero" id="welcomeCard">
+      <div class="hero-pill">✨ ગુજરાત બોર્ડ શિક્ષકો માટે સ્માર્ટ ડિજિટલ પોર્ટલ</div>
+      <h1>શિક્ષક પોર્ટલમાં આપનું હાર્દિક સ્વાગત છે</h1>
+      <p>
+        તમારા વર્ગની વિદ્યાર્થી યાદી, દૈનિક હાજરી રજીસ્ટર અને શૈક્ષણિક કામગીરી એક જ જગ્યાએ સરળતાથી મેનેજ કરો.
+        તમારો બધો જ ડેટા તમારા પોતાના Google Drive ના સુરક્ષિત ફોલ્ડરમાં રહેશે.
+      </p>
+      <button class="hero-btn" onclick="startLogin()">
+        <span>🔐</span>
+        <span>Google ખાતાથી લૉગિન કરો</span>
+      </button>
+
+      <div class="feature-strip">
+        <div class="feature-item">
+          <strong>🔒 ૧૦૦% પ્રાઇવેટ ડેટા</strong>
+          <span>વિદ્યાર્થીઓની માહિતી અને હાજરી માત્ર તમારા પોતાના Drive માં જ સેવ થાય છે.</span>
+        </div>
+        <div class="feature-item">
+          <strong>📋 સ્માર્ટ હાજરી રજીસ્ટર</strong>
+          <span>એક ક્લિકમાં દૈનિક હાજરી નોંધો અને તરત જ ટકાવારી જુઓ.</span>
+        </div>
+        <div class="feature-item">
+          <strong>📱 મોબાઇલ-ફ્રેન્ડલી</strong>
+          <span>વર્ગખંડમાં મોબાઇલ કે કમ્પ્યુટર — ગમે ત્યાંથી સરળતાથી વાપરી શકાય.</span>
+        </div>
+      </div>
     </div>
 
-    <div class="card hidden" id="profileCard">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+    <!-- Main Dashboard (After Login) -->
+    <div id="dashboardArea" class="hidden">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
         <div>
-          <strong id="userName"></strong> <span class="badge" id="roleBadge">Role</span>
+          <strong id="userName" style="font-size:1.1rem; color:var(--gold-2);"></strong>
+          <span class="badge" id="roleBadge">વર્ગ શિક્ષક</span>
           <div class="sub" id="userEmail"></div>
         </div>
-        <div style="display:flex; gap:8px;">
-          <button class="btn secondary" id="syncBtn" onclick="loadFromDriveAppData()">☁️ Drive Sync</button>
-          <button class="btn secondary" id="logoutBtn" onclick="logoutUser()">Logout</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn secondary small" onclick="loadFromDriveAppData()">☁️ Drive સિન્ક કરો</button>
+          <button class="btn danger small" onclick="logoutUser()">લૉગઆઉટ</button>
         </div>
       </div>
 
-      <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
-
-      <div class="grid">
-        <div><label>શિક્ષકનું નામ</label><input id="tName" /></div>
-        <div><label>શાળાનું નામ</label><input id="tSchool" /></div>
-        <div><label>UDISE કોડ</label><input id="tUdise" /></div>
-        <div><label>મોબાઇલ</label><input id="tMobile" /></div>
-        <div>
-          <label>ભૂમિકા (Role)</label>
-          <select id="tRole">
-            <option value="Class Teacher">વર્ગ શિક્ષક</option>
-            <option value="Subject Teacher">વિષય શિક્ષક</option>
-          </select>
-        </div>
-        <div><label>શૈક્ષણિક વર્ષ</label><input id="tYear" value="2026-27" /></div>
-        <div><label>ધોરણ</label><input id="tStd" placeholder="9 / 10 / 11 / 12" /></div>
-        <div><label>વર્ગ</label><input id="tDiv" placeholder="A / B" /></div>
+      <!-- Navigation Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" id="tabBtnProfile" onclick="switchTab('profile')">👤 શિક્ષક પ્રોફાઇલ</button>
+        <button class="tab-btn" id="tabBtnStudents" onclick="switchTab('students')">🎓 વિદ્યાર્થી યાદી</button>
+        <button class="tab-btn" id="tabBtnAttendance" onclick="switchTab('attendance')">📋 દૈનિક હાજરી</button>
+        <button class="tab-btn" id="tabBtnModules" onclick="switchTab('modules')">🚀 અન્ય મોડ્યુલ્સ</button>
       </div>
-      <button class="btn" id="saveProfileBtn" onclick="saveAll()">💾 પ્રોફાઇલ અને Drive Sync સાચવો</button>
+
       <div class="status" id="statusMsg"></div>
-    </div>
 
-    <div class="card hidden" id="modulesCard">
-      <h3>ઉપલબ્ધ મોડ્યુલ્સ</h3>
-      <div class="grid" id="moduleButtons"></div>
+      <!-- TAB 1: Profile -->
+      <div class="card" id="tabProfile">
+        <h3 style="margin-top:0; color:var(--gold-2);">શિક્ષક અને વર્ગની વિગતો</h3>
+        <div class="grid">
+          <div><label>શિક્ષકનું નામ</label><input id="tName" /></div>
+          <div><label>શાળાનું નામ</label><input id="tSchool" /></div>
+          <div><label>UDISE કોડ</label><input id="tUdise" /></div>
+          <div><label>મોબાઇલ નંબર</label><input id="tMobile" /></div>
+          <div>
+            <label>ભૂમિકા (Role)</label>
+            <select id="tRole">
+              <option value="Class Teacher">વર્ગ શિક્ષક</option>
+              <option value="Subject Teacher">વિષય શિક્ષક</option>
+            </select>
+          </div>
+          <div><label>શૈક્ષણિક વર્ષ</label><input id="tYear" value="2026-27" /></div>
+          <div><label>ધોરણ</label><input id="tStd" placeholder="9 / 10 / 11 / 12" /></div>
+          <div><label>વર્ગ</label><input id="tDiv" placeholder="A / B / C" /></div>
+        </div>
+        <button class="btn" onclick="saveProfile()">💾 પ્રોફાઇલ અને Drive સિન્ક સાચવો</button>
+      </div>
+
+      <!-- TAB 2: Students -->
+      <div class="card hidden" id="tabStudents">
+        <h3 style="margin-top:0; color:var(--gold-2);">વિદ્યાર્થી યાદી (Student Roster)</h3>
+        <div class="grid">
+          <div><label>રોલ નંબર</label><input id="sRoll" type="number" placeholder="1" /></div>
+          <div><label>વિદ્યાર્થીનું પૂરું નામ</label><input id="sName" placeholder="દા.ત. પટેલ આરવ મહેશભાઈ" /></div>
+          <div>
+            <label>જાતિ (Gender)</label>
+            <select id="sGender">
+              <option value="કુમાર">કુમાર</option>
+              <option value="કન્યા">કન્યા</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+          <button class="btn" onclick="addStudent()">➕ વિદ્યાર્થી ઉમેરો</button>
+          <button class="btn secondary" onclick="toggleBulkBox()">📥 એકસાથે નામ પેસ્ટ કરો</button>
+          <button class="btn secondary" onclick="saveAllToDrive('✅ વિદ્યાર્થી યાદી Drive માં સેવ થઈ ગઈ.')">💾 યાદી Drive માં સાચવો</button>
+        </div>
+
+        <div id="bulkBox" class="hidden" style="background:#10101a; padding:14px; border-radius:12px; border:1px dashed var(--gold); margin-bottom:14px;">
+          <label>દર લાઇનમાં એક વિદ્યાર્થીનું નામ લખો (અથવા Excel માંથી કોપી કરીને પેસ્ટ કરો):</label>
+          <textarea id="bulkText" rows="5" placeholder="પટેલ આરવભાઈ&#10;શાહ દિયાબેન&#10;પંચાલ કાવ્યભાઈ"></textarea>
+          <button class="btn small" onclick="importBulkStudents()">✅ બધા નામ ઉમેરો</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>રોલ નં.</th>
+                <th>વિદ્યાર્થીનું નામ</th>
+                <th>જાતિ</th>
+                <th>ક્રિયા</th>
+              </tr>
+            </thead>
+            <tbody id="studentTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: Attendance -->
+      <div class="card hidden" id="tabAttendance">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <h3 style="margin:0; color:var(--gold-2);">દૈનિક હાજરી રજીસ્ટર</h3>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <input type="date" id="attDate" style="margin:0; width:auto;" onchange="renderAttendance()" />
+            <button class="btn secondary small" onclick="markAllPresent()">✅ બધા હાજર</button>
+            <button class="btn small" onclick="saveAllToDrive('✅ આજની હાજરી Drive માં સેવ થઈ ગઈ.')">💾 હાજરી સાચવો</button>
+          </div>
+        </div>
+
+        <div class="stats-bar">
+          <div class="stat-box"><div class="stat-num" id="stTotal">0</div><div class="stat-lbl">કુલ વિદ્યાર્થી</div></div>
+          <div class="stat-box"><div class="stat-num" style="color:#86efac;" id="stPresent">0</div><div class="stat-lbl">હાજર (P)</div></div>
+          <div class="stat-box"><div class="stat-num" style="color:#fca5a5;" id="stAbsent">0</div><div class="stat-lbl">ગેરહાજર (A)</div></div>
+          <div class="stat-box"><div class="stat-num" style="color:#fcd34d;" id="stLeave">0</div><div class="stat-lbl">રજા (L)</div></div>
+          <div class="stat-box"><div class="stat-num" id="stPercent">0%</div><div class="stat-lbl">હાજરી %</div></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>રોલ નં.</th>
+                <th>વિદ્યાર્થીનું નામ</th>
+                <th>હાજરી સ્થિતિ</th>
+              </tr>
+            </thead>
+            <tbody id="attTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 4: Upcoming Modules -->
+      <div class="card hidden" id="tabModules">
+        <h3 style="margin-top:0; color:var(--gold-2);">ઉપલબ્ધ અને આગામી મોડ્યુલ્સ</h3>
+        <div class="grid" id="moduleButtons"></div>
+      </div>
     </div>
   </div>
 
@@ -107,23 +398,35 @@
     const MASTER_API_URL = "https://script.google.com/macros/s/AKfycbwvV4bzAjwbrRLcIYl_Q9K-22st6wH5qbkzvd5UrfuO5gJt4NDqYM0HKAC5jrs72VHMXQ/exec";
     const SCOPES = "https://www.googleapis.com/auth/drive.appdata openid email profile";
     const FILE_NAME = "kavyam_teacher_data.json";
+    const AUTH_CACHE_KEY = "kavyam_teacher_auth_v1";
 
     let tokenClient = null;
     let accessToken = null;
     let profile = null;
+    let appData = { teacher: {}, students: [], attendance: {}, updatedAt: "" };
+
+    function todayISO() {
+      const d = new Date();
+      const offset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - offset).toISOString().slice(0, 10);
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusMsg").textContent = msg;
+    }
 
     function initOAuth() {
-      if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        return false;
-      }
+      if (!window.google || !google.accounts || !google.accounts.oauth2) return false;
       if (!tokenClient) {
         tokenClient = google.accounts.oauth2.initTokenClient({
           client_id: CLIENT_ID,
           scope: SCOPES,
           callback: async (resp) => {
-            if (resp.error) return setStatus("Login error: " + resp.error);
+            if (resp.error) return setStatus("લૉગિન એરર: " + resp.error);
             accessToken = resp.access_token;
+            const expiresAt = Date.now() + ((resp.expires_in || 3500) * 1000);
             await loadUserInfo();
+            localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ accessToken, expiresAt, profile }));
             await loadFromDriveAppData();
           }
         });
@@ -133,49 +436,76 @@
 
     function startLogin() {
       if (!initOAuth()) {
-        alert("Google Login સ્ક્રિપ્ટ હજી લોડ થઈ રહી છે. 2 સેકન્ડ પછી ફરી ક્લિક કરો.");
+        alert("Google Login લોડ થઈ રહ્યું છે. 2 સેકન્ડ પછી ફરી ક્લિક કરો.");
         return;
       }
       tokenClient.requestAccessToken({ prompt: "" });
     }
 
     function logoutUser() {
+      localStorage.removeItem(AUTH_CACHE_KEY);
       accessToken = null;
       profile = null;
-      document.getElementById("profileCard").classList.add("hidden");
-      document.getElementById("modulesCard").classList.add("hidden");
+      document.getElementById("dashboardArea").classList.add("hidden");
       document.getElementById("welcomeCard").classList.remove("hidden");
-      document.getElementById("authArea").innerHTML = '<button class="btn" id="loginBtn" onclick="startLogin()">🔐 Sign in with Google</button>';
-    }
-
-    function setStatus(msg) {
-      document.getElementById("statusMsg").textContent = msg;
+      document.getElementById("authArea").innerHTML = '<button class="btn" onclick="startLogin()">🔐 Google થી લૉગિન કરો</button>';
     }
 
     async function loadUserInfo() {
       const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
         headers: { Authorization: "Bearer " + accessToken }
       });
+      if (!res.ok) throw new Error("Token expired");
       profile = await res.json();
+      showDashboardUI();
+    }
+
+    function showDashboardUI() {
       document.getElementById("welcomeCard").classList.add("hidden");
-      document.getElementById("profileCard").classList.remove("hidden");
-      document.getElementById("modulesCard").classList.remove("hidden");
+      document.getElementById("dashboardArea").classList.remove("hidden");
       document.getElementById("userName").textContent = profile.name || "";
       document.getElementById("userEmail").textContent = profile.email || "";
       if (!document.getElementById("tName").value) {
         document.getElementById("tName").value = profile.name || "";
       }
       document.getElementById("authArea").innerHTML = `<span class="badge">${profile.email}</span>`;
+      if (!document.getElementById("attDate").value) {
+        document.getElementById("attDate").value = todayISO();
+      }
+    }
+
+    function switchTab(name) {
+      ["profile", "students", "attendance", "modules"].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById("tab" + cap).classList.toggle("hidden", t !== name);
+        document.getElementById("tabBtn" + cap).classList.toggle("active", t === name);
+      });
+      if (name === "students") renderStudents();
+      if (name === "attendance") renderAttendance();
     }
 
     function renderModules(role) {
-      const mods = role === "Class Teacher"
-        ? ["📋 હાજરી રજીસ્ટર", "📊 માર્કશીટ & પરિણામ", "📝 Paper Generator", "🧪 Unit Test Generator", "📤 Next Year Biodata Excel"]
-        : ["📊 માર્કશીટ", "📝 Paper Generator", "🧪 Unit Test Generator"];
+      const isClassTeacher = role === "Class Teacher";
+      document.getElementById("roleBadge").textContent = isClassTeacher ? "વર્ગ શિક્ષક" : "વિષય શિક્ષક";
+      document.getElementById("tabBtnStudents").classList.toggle("hidden", !isClassTeacher);
+      document.getElementById("tabBtnAttendance").classList.toggle("hidden", !isClassTeacher);
+
+      const mods = isClassTeacher
+        ? [
+            { title: "📊 માર્કશીટ & પરિણામ", desc: "ગુજરાત બોર્ડ ધોરણ 9–12 મુજબ પરિણામ પત્રક (આગામી તબક્કો)" },
+            { title: "📝 Paper Generator", desc: "પ્રશ્નપત્ર અને બ્લુપ્રિન્ટ નિર્માતા" },
+            { title: "🧪 Unit Test Generator", desc: "એકમ કસોટી પેપર મેકર" },
+            { title: "📤 Next Year Biodata Excel", desc: "આવતા વર્ષ માટે વિદ્યાર્થી ડેટા એક્સપોર્ટ" }
+          ]
+        : [
+            { title: "📊 વિષયવાર માર્કશીટ", desc: "વિષયના ગુણની એન્ટ્રી અને વિશ્લેષણ" },
+            { title: "📝 Paper Generator", desc: "પ્રશ્નપત્ર અને બ્લુપ્રિન્ટ નિર્માતા" },
+            { title: "🧪 Unit Test Generator", desc: "એકમ કસોટી પેપર મેકર" }
+          ];
+
       document.getElementById("moduleButtons").innerHTML = mods
-        .map(m => `<div class="card" style="margin:0;padding:14px;">${m}</div>`)
+        .map(m => `<div class="card" style="margin:0;padding:16px;"><strong style="color:var(--gold-2);display:block;margin-bottom:6px;">${m.title}</strong><span class="sub">${m.desc}</span></div>`)
         .join("");
-      document.getElementById("roleBadge").textContent = role;
     }
 
     async function findAppDataFile() {
@@ -183,24 +513,33 @@
       const res = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`, {
         headers: { Authorization: "Bearer " + accessToken }
       });
+      if (res.status === 401) { logoutUser(); throw new Error("સેશન પૂરું થયું, ફરી લૉગિન કરો."); }
       const data = await res.json();
       return (data.files && data.files[0]) ? data.files[0].id : null;
     }
 
     async function loadFromDriveAppData() {
-      setStatus("Drive appDataFolder માંથી ડેટા લોડ થઈ રહ્યો છે...");
-      const fileId = await findAppDataFile();
-      if (!fileId) {
-        renderModules(document.getElementById("tRole").value);
-        return setStatus("નવું ખાતું: પહેલીવાર પ્રોફાઇલ સાચવો.");
-      }
-      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-        headers: { Authorization: "Bearer " + accessToken }
-      });
-      const payload = await res.json();
-      if (payload.teacher) {
-        const t = payload.teacher;
-        document.getElementById("tName").value = t.name || "";
+      try {
+        setStatus("☁️ તમારા Google Drive માંથી ડેટા સિન્ક થઈ રહ્યો છે...");
+        const fileId = await findAppDataFile();
+        if (!fileId) {
+          renderModules(document.getElementById("tRole").value);
+          renderStudents();
+          renderAttendance();
+          return setStatus("નવું ખાતું: કૃપા કરીને તમારી પ્રોફાઇલ ભરીને સાચવો.");
+        }
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+          headers: { Authorization: "Bearer " + accessToken }
+        });
+        const payload = await res.json();
+        appData = {
+          teacher: payload.teacher || {},
+          students: Array.isArray(payload.students) ? payload.students : [],
+          attendance: payload.attendance || {},
+          updatedAt: payload.updatedAt || ""
+        };
+        const t = appData.teacher;
+        document.getElementById("tName").value = t.name || profile.name || "";
         document.getElementById("tSchool").value = t.school || "";
         document.getElementById("tUdise").value = t.udise || "";
         document.getElementById("tMobile").value = t.mobile || "";
@@ -208,59 +547,211 @@
         document.getElementById("tYear").value = t.year || "2026-27";
         document.getElementById("tStd").value = t.std || "";
         document.getElementById("tDiv").value = t.div || "";
+
+        renderModules(document.getElementById("tRole").value);
+        renderStudents();
+        renderAttendance();
+        setStatus("✅ Drive appDataFolder માંથી ડેટા સફળતાપૂર્વક સિન્ક થયો.");
+      } catch (err) {
+        setStatus("⚠️ " + err.message);
       }
-      renderModules(document.getElementById("tRole").value);
-      setStatus("Drive appDataFolder માંથી ડેટા સિન્ક થયો.");
     }
 
-    async function saveToDriveAppData(payload) {
-      const existingId = await findAppDataFile();
-      const metadata = existingId ? { name: FILE_NAME } : { name: FILE_NAME, parents: ["appDataFolder"] };
-      const boundary = "-------kavyam_boundary";
-      const body =
-        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
-        `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(payload)}\r\n--${boundary}--`;
-      const url = existingId
-        ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart`
-        : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
-      const method = existingId ? "PATCH" : "POST";
-      const res = await fetch(url, {
-        method,
-        headers: { Authorization: "Bearer " + accessToken, "Content-Type": `multipart/related; boundary=${boundary}` },
-        body
-      });
-      if (!res.ok) throw new Error("Drive save failed");
-    }
-
-    async function saveAll() {
+    async function saveAllToDrive(successMsg) {
       try {
-        const teacher = {
-          email: profile.email,
-          name: document.getElementById("tName").value.trim(),
-          school: document.getElementById("tSchool").value.trim(),
-          udise: document.getElementById("tUdise").value.trim(),
-          mobile: document.getElementById("tMobile").value.trim(),
-          role: document.getElementById("tRole").value,
-          year: document.getElementById("tYear").value.trim(),
-          std: document.getElementById("tStd").value.trim(),
-          div: document.getElementById("tDiv").value.trim()
-        };
-        renderModules(teacher.role);
-        await saveToDriveAppData({ teacher, students: [], updatedAt: new Date().toISOString() });
+        setStatus("⏳ Google Drive માં સેવ થઈ રહ્યું છે...");
+        appData.updatedAt = new Date().toISOString();
+        const existingId = await findAppDataFile();
+        const metadata = existingId ? { name: FILE_NAME } : { name: FILE_NAME, parents: ["appDataFolder"] };
+        const boundary = "-------kavyam_boundary";
+        const body =
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+          `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(appData)}\r\n--${boundary}--`;
+        const url = existingId
+          ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart`
+          : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+        const method = existingId ? "PATCH" : "POST";
+        const res = await fetch(url, {
+          method,
+          headers: { Authorization: "Bearer " + accessToken, "Content-Type": `multipart/related; boundary=${boundary}` },
+          body
+        });
+        if (!res.ok) throw new Error("Drive સેવ નિષ્ફળ ગયું.");
+        setStatus(successMsg || "✅ બધો ડેટા Drive માં સેવ થઈ ગયો.");
+      } catch (err) {
+        setStatus("❌ સેવ કરવામાં ભૂલ: " + err.message);
+      }
+    }
 
-        if (MASTER_API_URL) {
+    async function saveProfile() {
+      const teacher = {
+        email: profile.email,
+        name: document.getElementById("tName").value.trim(),
+        school: document.getElementById("tSchool").value.trim(),
+        udise: document.getElementById("tUdise").value.trim(),
+        mobile: document.getElementById("tMobile").value.trim(),
+        role: document.getElementById("tRole").value,
+        year: document.getElementById("tYear").value.trim(),
+        std: document.getElementById("tStd").value.trim(),
+        div: document.getElementById("tDiv").value.trim()
+      };
+      appData.teacher = teacher;
+      renderModules(teacher.role);
+      await saveAllToDrive("✅ પ્રોફાઇલ Drive અને Master Sheet માં સેવ થઈ ગઈ.");
+
+      if (MASTER_API_URL) {
+        try {
           await fetch(MASTER_API_URL, {
             method: "POST",
             mode: "no-cors",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(teacher)
           });
-        }
-        setStatus("✅ પ્રોફાઇલ Drive appDataFolder અને Master Sheet માં સેવ થઈ ગઈ.");
-      } catch (err) {
-        setStatus("❌ સેવ કરવામાં ભૂલ: " + err.message);
+        } catch (e) {}
       }
     }
+
+    // --- Student Roster Functions ---
+    function addStudent() {
+      const rollInput = document.getElementById("sRoll");
+      const nameInput = document.getElementById("sName");
+      const gender = document.getElementById("sGender").value;
+      const name = nameInput.value.trim();
+      if (!name) return alert("કૃપા કરીને વિદ્યાર્થીનું નામ લખો.");
+      const roll = rollInput.value.trim() || String(appData.students.length + 1);
+      appData.students.push({
+        id: "st_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        roll: Number(roll) || roll,
+        name,
+        gender
+      });
+      appData.students.sort((a, b) => (Number(a.roll) || 9999) - (Number(b.roll) || 9999));
+      rollInput.value = appData.students.length + 1;
+      nameInput.value = "";
+      renderStudents();
+      setStatus("વિદ્યાર્થી ઉમેરાયો. કાયમી સાચવવા માટે 'યાદી Drive માં સાચવો' દબાવો.");
+    }
+
+    function toggleBulkBox() {
+      document.getElementById("bulkBox").classList.toggle("hidden");
+    }
+
+    function importBulkStudents() {
+      const lines = document.getElementById("bulkText").value
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+      if (!lines.length) return;
+      let nextRoll = appData.students.length + 1;
+      lines.forEach(line => {
+        appData.students.push({
+          id: "st_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+          roll: nextRoll++,
+          name: line,
+          gender: "કુમાર"
+        });
+      });
+      document.getElementById("bulkText").value = "";
+      document.getElementById("bulkBox").classList.add("hidden");
+      renderStudents();
+      setStatus(`✅ ${lines.length} વિદ્યાર્થીઓ ઉમેરાયા. હવે 'યાદી Drive માં સાચવો' દબાવો.`);
+    }
+
+    function deleteStudent(id) {
+      if (!confirm("આ વિદ્યાર્થીને યાદીમાંથી કાઢી નાખવો છે?")) return;
+      appData.students = appData.students.filter(s => s.id !== id);
+      renderStudents();
+      setStatus("વિદ્યાર્થી દૂર થયો. ફેરફાર સાચવવા 'યાદી Drive માં સાચવો' દબાવો.");
+    }
+
+    function renderStudents() {
+      const tbody = document.getElementById("studentTableBody");
+      if (!appData.students.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="sub">હજી કોઈ વિદ્યાર્થી ઉમેરેલ નથી. ઉપરથી ઉમેરો અથવા એકસાથે નામ પેસ્ટ કરો.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = appData.students.map(s => `
+        <tr>
+          <td><strong>${s.roll}</strong></td>
+          <td>${s.name}</td>
+          <td>${s.gender || "-"}</td>
+          <td><button class="btn danger small" onclick="deleteStudent('${s.id}')">દૂર કરો</button></td>
+        </tr>
+      `).join("");
+    }
+
+    // --- Attendance Functions ---
+    function setAtt(studentId, status) {
+      const dt = document.getElementById("attDate").value || todayISO();
+      if (!appData.attendance[dt]) appData.attendance[dt] = {};
+      appData.attendance[dt][studentId] = status;
+      renderAttendance();
+    }
+
+    function markAllPresent() {
+      const dt = document.getElementById("attDate").value || todayISO();
+      if (!appData.attendance[dt]) appData.attendance[dt] = {};
+      appData.students.forEach(s => { appData.attendance[dt][s.id] = "P"; });
+      renderAttendance();
+      setStatus("બધા વિદ્યાર્થીઓ હાજર (P) માર્ક થયા. હવે 'હાજરી સાચવો' દબાવો.");
+    }
+
+    function renderAttendance() {
+      const dt = document.getElementById("attDate").value || todayISO();
+      const dayRec = appData.attendance[dt] || {};
+      const tbody = document.getElementById("attTableBody");
+
+      if (!appData.students.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="sub">પહેલા "વિદ્યાર્થી યાદી" ટેબમાં વિદ્યાર્થીઓ ઉમેરો.</td></tr>';
+        updateAttStats(0, 0, 0, 0);
+        return;
+      }
+
+      let p = 0, a = 0, l = 0;
+      tbody.innerHTML = appData.students.map(s => {
+        const st = dayRec[s.id] || "";
+        if (st === "P") p++;
+        else if (st === "A") a++;
+        else if (st === "L") l++;
+        return `
+          <tr>
+            <td><strong>${s.roll}</strong></td>
+            <td>${s.name}</td>
+            <td>
+              <div class="att-group">
+                <button class="att-btn p ${st === 'P' ? 'active' : ''}" onclick="setAtt('${s.id}','P')">હાજર (P)</button>
+                <button class="att-btn a ${st === 'A' ? 'active' : ''}" onclick="setAtt('${s.id}','A')">ગેરહાજર (A)</button>
+                <button class="att-btn l ${st === 'L' ? 'active' : ''}" onclick="setAtt('${s.id}','L')">રજા (L)</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+      updateAttStats(appData.students.length, p, a, l);
+    }
+
+    function updateAttStats(total, p, a, l) {
+      document.getElementById("stTotal").textContent = total;
+      document.getElementById("stPresent").textContent = p;
+      document.getElementById("stAbsent").textContent = a;
+      document.getElementById("stLeave").textContent = l;
+      document.getElementById("stPercent").textContent = total ? Math.round((p / total) * 100) + "%" : "0%";
+    }
+
+    // Auto-login from cached session on page load
+    window.addEventListener("load", async () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(AUTH_CACHE_KEY) || "null");
+        if (saved && saved.accessToken && saved.expiresAt > Date.now() + 60000 && saved.profile) {
+          accessToken = saved.accessToken;
+          profile = saved.profile;
+          showDashboardUI();
+          await loadFromDriveAppData();
+        }
+      } catch (e) {
+        localStorage.removeItem(AUTH_CACHE_KEY);
+      }
+    });
   </script>
 </body>
 </html>
