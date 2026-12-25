@@ -1305,8 +1305,8 @@ function printAllSubjectsInternal() {
        .res-students-table th,
 .res-students-table td {
   border: 1px solid #1e293b;
-  padding: 7px 5px;      /* પહેલાં 4px 5px હતું — હજી ઊંચી રો જોઈએ તો 8px કે 9px કરી શકો */
-  height: 26px;          /* દરેક રો ની ફિક્સ મિનિમમ ઊંચાઈ (જરૂર મુજબ 24px થી 30px રાખો) */
+  padding: 7px 5px;     
+  height: 26px;        
   line-height: 1.45;
   vertical-align: middle;
   text-align: center;
