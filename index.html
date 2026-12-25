@@ -54,57 +54,6 @@
       table { font-size: 13px !important; }
       .mob-nav-lbl { font-size: 10px !important; line-height: 1.15 !important; }
     }
-    <style>
-    body {
-      font-family: 'Noto Sans Gujarati', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
-    }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    @media print {
-      body * { visibility: hidden; }
-      body.print-class #classDetailsPrintArea, body.print-class #classDetailsPrintArea * { visibility: visible; }
-      body.print-class #classDetailsPrintArea {
-        position: absolute; left: 0; top: 0; width: 100%; background: #fff !important; padding: 10px !important;
-      }
-      .no-print { display: none !important; }
-    }
-    /* Mobile readable Gujarati font boost */
-    @media (max-width: 768px) {
-      body { font-size: 16px; }
-      .text-\[10px\] { font-size: 12px !important; line-height: 1.35 !important; }
-      .text-\[11px\] { font-size: 13px !important; line-height: 1.4 !important; }
-      .text-xs { font-size: 14px !important; line-height: 1.45 !important; }
-      .text-sm { font-size: 15.5px !important; line-height: 1.5 !important; }
-      .text-base { font-size: 17px !important; }
-      input, select, textarea { font-size: 16px !important; }
-      table { font-size: 13px !important; }
-      .mob-nav-lbl { font-size: 10px !important; line-height: 1.15 !important; }
-    }
-
-    /* Marksheet & Result table borders (Screen + Print) */
-    #view-marksheet table,
-    #view-result table,
-    #marksModuleBody table,
-    #resultTabHost table {
-      border-collapse: collapse !important;
-    }
-    #view-marksheet th, #view-marksheet td,
-    #view-result th, #view-result td,
-    #marksModuleBody th, #marksModuleBody td,
-    #resultTabHost th, #resultTabHost td {
-      border: 1px solid #334155 !important;
-    }
-
-    /* Mobile Summary 3-box stack rule */
-    @media (max-width: 768px) {
-      .res-summary-page .res-summary-stats-grid {
-        grid-template-columns: 1fr !important;
-      }
-    }
-  </style>
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100">
@@ -205,6 +154,9 @@
         </button>
         <button onclick="switchMainTab('boardpaper')" id="sideBtn-boardpaper" class="side-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
           <span>📄</span><span>Board Question Paper</span>
+        </button>
+        <button onclick="switchMainTab('govtduty')" id="sideBtn-govtduty" class="side-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
+          <span>🏛️</span><span>Govt. Duty</span>
         </button>
       </nav>
 
@@ -658,7 +610,12 @@
             </div>
           </div>
         </section>
-
+<!-- ===================================================== -->
+        <!-- TAB 10: 🏛️ GOVT. DUTY (govt-duty.js)                  -->
+        <!-- ===================================================== -->
+        <section id="view-govtduty" class="tab-view hidden space-y-4">
+          <div id="govtDutyHost"></div>
+        </section>
       </main>
     </div>
 
@@ -700,6 +657,10 @@
         <button onclick="switchMainTab('boardpaper')" id="navBtn-boardpaper" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
           <span class="text-sm leading-none">📄</span>
           <span class="mob-nav-lbl mt-0.5 truncate max-w-full">Board Paper</span>
+        </button>
+        <button onclick="switchMainTab('govtduty')" id="navBtn-govtduty" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
+          <span class="text-sm leading-none">🏛️</span>
+          <span class="mob-nav-lbl mt-0.5 truncate max-w-full">Govt. Duty</span>
         </button>
       </div>
     </nav>
@@ -763,6 +724,7 @@
       students: [],
       attendance: {},
       marks: {},
+      govtDuties: [],
       updatedAt: ""
     };
 
@@ -886,6 +848,7 @@
         : [];
       appData.attendance = saved.attendance || {};
       appData.marks = saved.marks || {};
+      appData.govtDuties = Array.isArray(saved.govtDuties) ? saved.govtDuties : [];
       appData.updatedAt = saved.updatedAt || "";
     }
 
@@ -1286,6 +1249,7 @@
       if (tab === "vargMarksheet" && typeof openSplitMarksheet === "function") openSplitMarksheet("class");
       if (tab === "anyaMarksheet" && typeof openSplitMarksheet === "function") openSplitMarksheet("subject");
       if (tab === "result" && typeof openDedicatedResultTab === "function") openDedicatedResultTab();
+      if (tab === "govtduty" && typeof renderGovtDutyView === "function") renderGovtDutyView();
       if ((tab === "textbook" || tab === "boardpaper") && typeof loadHomeResources === "function") loadHomeResources();
 
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1332,6 +1296,7 @@
       if (typeof renderSubjectTeachersSummary === "function") renderSubjectTeachersSummary();
       if (typeof renderStudentMasterList === "function") renderStudentMasterList();
       if (typeof renderStrengthSummary === "function") renderStrengthSummary();
+      if (typeof renderGovtDutyView === "function") renderGovtDutyView();
       if (typeof applyRoleVisibility === "function") applyRoleVisibility();
     }
 
@@ -1365,6 +1330,7 @@
   <script src="./marks.js"></script>
   <script src="./admin.js"></script>
   <script src="./results.js"></script>
+  <script src="./govt-duty.js"></script>
   <script src="./resources.js"></script>
 </body>
 </html>
