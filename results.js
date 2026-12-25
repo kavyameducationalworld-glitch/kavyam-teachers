@@ -300,9 +300,6 @@ function resShortSubLabel(sub) {
   return map[sub.id] || String(sub.name || "").slice(0, 8);
 }
 
-// =========================================================
-// FIRST PAGE CONSOLIDATED SUMMARY + PAGE 2+ STUDENTS SHEET
-// =========================================================
 function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
   const t = appData.teacher || {};
   const totalInClass = (appData.students || []).length;
@@ -317,7 +314,6 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
   gradesOrder.forEach(g => { gradeCounts[g] = 0; });
   computed.forEach(r => { if (gradeCounts[r.grade] !== undefined) gradeCounts[r.grade]++; });
 
-  // Fail subject count breakdown (1, 2, 3, >3)
   let f1 = 0, f2 = 0, f3 = 0, fMore = 0, fTotal = 0;
   computed.forEach(r => {
     if (r.status === "Absent" || r.status === "PENDING") return;
@@ -329,7 +325,6 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
     if (fc > 0) fTotal++;
   });
 
-  // Subject-wise Pass / Fail / Total / %age + Grade matrix
   const subStats = subsList.map(sub => {
     let p = 0, f = 0, tot = 0;
     const gMap = {};
@@ -347,7 +342,6 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
     return { sub, p, f, tot, pct, gMap };
   });
 
-  // Top 5 Ranks
   const top5 = [...computed]
     .filter(r => typeof r.rank === "number" && r.rank > 0)
     .sort((a, b) => a.rank - b.rank)
@@ -362,7 +356,6 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
         <p class="text-xs font-extrabold text-indigo-950">${examTitle} • Class Teacher: ${t.name || ""} • STD &amp; Div: ${t.std || "10"}-${t.div || ""}</p>
       </div>
 
-      <!-- Top Summary Grid (Subject Stats + Overall + Grades + Fail Counts) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
         <div class="lg:col-span-6 overflow-x-auto">
           <table class="w-full text-center border-collapse border border-slate-800">
@@ -390,46 +383,39 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
           </table>
         </div>
 
-        <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-2">
-  <div class="overflow-x-auto">
-    <table class="w-full border-collapse border border-slate-800 font-bold whitespace-nowrap">
-      <tbody>
-        <tr><td class="border border-slate-700 px-1.5 py-1">NO OF STUDENTS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${totalInClass}</td></tr>
-        <tr><td class="border border-slate-700 px-1.5 py-1">APPEAR IN EXAM</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${appeared}</td></tr>
-        <tr><td class="border border-slate-700 px-1.5 py-1">PASS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-emerald-700">${passed}</td></tr>
-        <tr><td class="border border-slate-700 px-1.5 py-1">FAIL</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-rose-700">${failed}</td></tr>
-        <tr><td class="border border-slate-700 px-1.5 py-1">ABSENT</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${absent}</td></tr>
-        <tr><td class="border border-slate-700 px-1.5 py-1 bg-indigo-50">PERCENTAGE</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold bg-indigo-50">${passPct}</td></tr>
-      </tbody>
-    </table>
-  </div>
+        <div class="lg:col-span-6 res-summary-stats-grid grid grid-cols-3 gap-1.5">
+          <table class="w-full border-collapse border border-slate-800 font-bold">
+            <tbody>
+              <tr><td class="border border-slate-700 px-1.5 py-1">NO OF STUDENTS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${totalInClass}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">APPEAR IN EXAM</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${appeared}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">PASS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-emerald-700">${passed}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">FAIL</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-rose-700">${failed}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">ABSENT</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${absent}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1 bg-indigo-50">PERCENTAGE</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold bg-indigo-50">${passPct}</td></tr>
+            </tbody>
+          </table>
 
-  <div class="overflow-x-auto">
-    <table class="w-full border-collapse border border-slate-800 font-bold whitespace-nowrap">
-      <thead><tr class="bg-slate-100"><th class="border border-slate-700 px-1.5 py-1 text-left">GRADE</th><th class="border border-slate-700 px-1 py-1">Count</th></tr></thead>
-      <tbody>
-        ${gradesOrder.map(g => `<tr><td class="border border-slate-700 px-1.5 py-0.5 text-left">${g}</td><td class="border border-slate-700 px-1 py-0.5 text-center">${gradeCounts[g]}</td></tr>`).join("")}
-        <tr class="bg-slate-100 font-extrabold"><td class="border border-slate-700 px-1.5 py-0.5">Total</td><td class="border border-slate-700 px-1 py-0.5 text-center">${appeared}</td></tr>
-      </tbody>
-    </table>
-  </div>
+          <table class="w-full border-collapse border border-slate-800 font-bold">
+            <thead><tr class="bg-slate-100"><th class="border border-slate-700 px-1.5 py-1 text-left">GRADE</th><th class="border border-slate-700 px-1 py-1">Count</th></tr></thead>
+            <tbody>
+              ${gradesOrder.map(g => `<tr><td class="border border-slate-700 px-1.5 py-0.5 text-left">${g}</td><td class="border border-slate-700 px-1 py-0.5 text-center">${gradeCounts[g]}</td></tr>`).join("")}
+              <tr class="bg-slate-100 font-extrabold"><td class="border border-slate-700 px-1.5 py-0.5">Total</td><td class="border border-slate-700 px-1 py-0.5 text-center">${appeared}</td></tr>
+            </tbody>
+          </table>
 
-  <div class="overflow-x-auto">
-    <table class="w-full border-collapse border border-slate-800 font-bold whitespace-nowrap">
-      <thead><tr class="bg-rose-50"><th class="border border-slate-700 px-1.5 py-1 text-left">Fail Subjects</th><th class="border border-slate-700 px-1 py-1">Students</th></tr></thead>
-      <tbody>
-        <tr><td class="border border-slate-700 px-1.5 py-1">1 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f1}</td></tr>
-        <tr><td class="border border-slate-700 px-1.5 py-1">2 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f2}</td></tr>
-        <tr><td class="border border-slate-700 px-1.5 py-1">3 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f3}</td></tr>
-        <tr><td class="border border-slate-700 px-1.5 py-1">More than 3</td><td class="border border-slate-700 px-1 py-1 text-center">${fMore}</td></tr>
-        <tr class="bg-rose-50 font-extrabold"><td class="border border-slate-700 px-1.5 py-1">Total Fail</td><td class="border border-slate-700 px-1 py-1 text-center">${fTotal}</td></tr>
-      </tbody>
-    </table>
-  </div>
-</div>
+          <table class="w-full border-collapse border border-slate-800 font-bold">
+            <thead><tr class="bg-rose-50"><th class="border border-slate-700 px-1.5 py-1 text-left">Fail Subjects</th><th class="border border-slate-700 px-1 py-1">Students</th></tr></thead>
+            <tbody>
+              <tr><td class="border border-slate-700 px-1.5 py-1">1 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f1}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">2 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f2}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">3 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f3}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1">More than 3</td><td class="border border-slate-700 px-1 py-1 text-center">${fMore}</td></tr>
+              <tr class="bg-rose-50 font-extrabold"><td class="border border-slate-700 px-1.5 py-1">Total Fail</td><td class="border border-slate-700 px-1 py-1 text-center">${fTotal}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-      <!-- Top 5 Ranks + Subject Grade Matrix -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
         <div class="lg:col-span-5 overflow-x-auto">
           <table class="w-full text-center border-collapse border border-slate-800">
@@ -1011,8 +997,8 @@ function printInternalHTML(htmlContent, orientation = "landscape", title = "Inte
 
   const win = window.open("", "_blank");
   win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>${title}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"><\/script>
+    <link href="[https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap)" rel="stylesheet">
+    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"><\/script>
     <style>
       body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 6px; color: #0f172a; }
       table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
@@ -1183,18 +1169,22 @@ function printAllSubjectsInternal() {
 
     const win = window.open("", "_blank");
     win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>Result Sheet</title>
-      <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
-      <script src="https://cdn.tailwindcss.com"><\/script>
+      <link href="[https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap)" rel="stylesheet">
+      <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"><\/script>
       <style>
         body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 4px; color: #0f172a; }
         .res-summary-page { page-break-after: always; break-after: page; }
         .res-page-break { page-break-after: always; break-after: page; height: 0; }
+        .res-summary-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
         table { width: 100%; border-collapse: collapse; font-size: ${isSingleCard ? "12px" : "9.5px"}; page-break-inside: auto; }
         th, td { border: 1px solid #334155 !important; padding: ${isSingleCard ? "5px 6px" : "2.5px 3px"} !important; }
         thead { display: table-header-group; }
         tr { page-break-inside: avoid; page-break-after: auto; }
         .no-print { display: none !important; }
-        @media print { @page { size: A4 ${orientation}; margin: 6mm; } }
+        @media print {
+          @page { size: A4 ${orientation}; margin: 6mm; }
+          .res-summary-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+        }
       </style>
     </head><body>${temp.innerHTML}<script>setTimeout(()=>window.print(),650)<\/script></body></html>`);
     win.document.close();
