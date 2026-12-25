@@ -1149,11 +1149,18 @@ function printAllSubjectsInternal() {
     const isSingleCard = Boolean(typeof resSelectedStudentId !== "undefined" && resSelectedStudentId);
     const orientation = isSingleCard ? "portrait" : "landscape";
 
-    // Screen પર જે દેખાય છે તેની exact નકલ (no DOM removal/reordering)
     const clone = area.cloneNode(true);
-    clone.querySelectorAll(".no-print").forEach(el => el.remove());
+    clone.querySelectorAll(".no-print, .res-page-break").forEach(el => el.remove());
 
-    // Landscape class result માં દરેક પેજ પર table header repeat થાય (title block દૂર કર્યા વગર)
+    // Blank page break ટાળવા માટે summary wrapper ને auto-break રાખો
+    const summaryPage = clone.querySelector(".res-summary-page");
+    if (summaryPage) {
+      summaryPage.style.pageBreakAfter = "auto";
+      summaryPage.style.breakAfter = "auto";
+      summaryPage.style.marginBottom = "10px";
+    }
+
+    // દરેક પેજ પર table header repeat થાય
     if (!isSingleCard) {
       const table = clone.querySelector("table");
       if (table && !table.querySelector("thead")) {
@@ -1171,35 +1178,59 @@ function printAllSubjectsInternal() {
 
     win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>Result Sheet</title>
       <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
-      <script src="https://cdn.tailwindcss.com"><\/script>
       <style>
         * { box-sizing: border-box; }
-        body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 6px; color: #0f172a; background: #fff; margin: 0; }
+        body { font-family: 'Noto Sans Gujarati', sans-serif; margin: 0; padding: 4px; color: #0f172a; background: #fff; }
         .overflow-x-auto { overflow: visible !important; }
-        .res-summary-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px; }
-        table { width: 100% !important; border-collapse: collapse !important; font-size: ${isSingleCard ? "12px" : "9.5px"}; page-break-inside: auto; }
-        th, td { border: 1px solid #1e293b !important; padding: ${isSingleCard ? "5px 6px" : "2.5px 3px"} !important; }
+        .space-y-4 > * + * { margin-top: 10px !important; }
+
+        /* Summary exact 2-row layout (Tailwind CDN વગર lock) */
+        .res-summary-page { border: 1.5px solid #1e293b; border-radius: 8px; padding: 8px; background: #fff; page-break-inside: avoid; }
+        .res-summary-page .grid.grid-cols-1.lg\\:grid-cols-12 {
+          display: grid !important;
+          grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+          gap: 8px !important;
+          align-items: start;
+        }
+        .res-summary-page .lg\\:col-span-6 { grid-column: span 6 / span 6 !important; }
+        .res-summary-page .lg\\:col-span-5 { grid-column: span 5 / span 5 !important; }
+        .res-summary-page .lg\\:col-span-7 { grid-column: span 7 / span 7 !important; }
+        .res-summary-stats-grid {
+          display: grid !important;
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          gap: 6px !important;
+          align-items: start;
+        }
+
+        /* Tables */
+        table { width: 100% !important; border-collapse: collapse !important; font-size: ${isSingleCard ? "11.5px" : "8.8px"}; page-break-inside: auto; }
+        th, td { border: 1px solid #1e293b !important; padding: ${isSingleCard ? "4px 6px" : "2px 3px"} !important; line-height: 1.25; }
         thead { display: table-header-group; }
         tr { page-break-inside: avoid; page-break-after: auto; }
+
+        /* Colors */
+        .bg-slate-900, .bg-indigo-900 { background: #1e1b4b !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .bg-slate-100 { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .bg-indigo-50 { background: #eef2ff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .bg-rose-50 { background: #fff1f2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .text-emerald-700 { color: #047857 !important; }
+        .text-rose-600, .text-rose-700 { color: #be123c !important; }
+
         @media print {
-          @page { size: A4 landscape; margin: 5mm; }
+          @page { size: A4 ${orientation}; margin: 5mm; }
           body { padding: 0; }
-          .res-summary-stats-grid {
-            display: grid !important;
-            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-            gap: 6px !important;
-          }
-          .lg\:grid-cols-12 {
-            display: grid !important;
-            grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
-            gap: 8px !important;
-          }
-          .lg\:col-span-5 { grid-column: span 5 / span 5 !important; }
-          .lg\:col-span-6 { grid-column: span 6 / span 6 !important; }
-          .lg\:col-span-7 { grid-column: span 7 / span 7 !important; }
         }
       </style>
-    </head><body>${clone.outerHTML}<script>setTimeout(()=>window.print(),650)<\/script></body></html>`);
+    </head><body>${clone.outerHTML}<script>
+      (function () {
+        function trigger() { window.print(); }
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => setTimeout(trigger, 200));
+        } else {
+          setTimeout(trigger, 450);
+        }
+      })();
+    <\/script></body></html>`);
     win.document.close();
   };
 })();
