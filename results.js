@@ -1278,12 +1278,12 @@ function printAllSubjectsInternal() {
         .res-sum-top table { height: 100%; }
         .res-summary-page th,
         .res-summary-page td {
-          border: 1px solid #1e293b;
-          padding: 4px 5px;
-          line-height: 1.35;
-          vertical-align: middle;
-          text-align: center;
-        }
+  border: 1px solid #1e293b;
+  padding: 6px 5px;      /* પહેલાં 4px 5px હતું */
+  line-height: 1.45;
+  vertical-align: middle;
+  text-align: center;
+}
         .res-summary-page .res-wrap-name {
           text-align: left !important;
           white-space: normal !important;
