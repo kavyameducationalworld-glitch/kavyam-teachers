@@ -540,7 +540,7 @@ function renderClassResultTable(computed, allSubs = []) {
                   <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.student.roll}</td>
                   <td class="py-1.5 px-2 text-left font-bold text-slate-800 border border-slate-200">${r.student.name}</td>
                   ${subCells}
-                  <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.total != null ? `${r.total}/${r.max}` : "–"}</td>
+                  <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${(r.total != null && r.max) ? `${r.total}/${r.max}` : (r.total != null ? r.total : "–")}</td>
                   <td class="py-1.5 px-1.5 font-bold border border-slate-200">${r.pct != null ? r.pct.toFixed(1) + "%" : "–"}</td>
                   <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.grade || "–"}</td>
                   <td class="py-1.5 px-1.5 font-extrabold text-indigo-700 border border-slate-200">${r.rank || "–"}</td>
@@ -1155,9 +1155,9 @@ function printAllSubjectsInternal() {
     // Blank page break ટાળવા માટે summary wrapper ને auto-break રાખો
     const summaryPage = clone.querySelector(".res-summary-page");
     if (summaryPage) {
-      summaryPage.style.pageBreakAfter = "auto";
-      summaryPage.style.breakAfter = "auto";
-      summaryPage.style.marginBottom = "10px";
+      summaryPage.style.pageBreakAfter = "always";
+      summaryPage.style.breakAfter = "page";
+      summaryPage.style.marginBottom = "0";
     }
 
     // દરેક પેજ પર table header repeat થાય
@@ -1185,7 +1185,19 @@ function printAllSubjectsInternal() {
         .space-y-4 > * + * { margin-top: 10px !important; }
 
         /* Summary exact 2-row layout (Tailwind CDN વગર lock) */
-        .res-summary-page { border: 1.5px solid #1e293b; border-radius: 8px; padding: 8px; background: #fff; page-break-inside: avoid; }
+        .res-summary-page {
+          border: 1.5px solid #1e293b;
+          border-radius: 8px;
+          padding: 8px;
+          background: #fff;
+          page-break-inside: avoid;
+          break-inside: avoid;
+          page-break-after: always;
+          break-after: page;
+          transform: scale(0.92);
+          transform-origin: top left;
+          width: 108.7%;
+        }
         .res-summary-page .grid.grid-cols-1.lg\\:grid-cols-12 {
           display: grid !important;
           grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
@@ -1203,10 +1215,11 @@ function printAllSubjectsInternal() {
         }
 
         /* Tables */
-        table { width: 100% !important; border-collapse: collapse !important; font-size: ${isSingleCard ? "11.5px" : "8.8px"}; page-break-inside: auto; }
-        th, td { border: 1px solid #1e293b !important; padding: ${isSingleCard ? "4px 6px" : "2px 3px"} !important; line-height: 1.25; }
+        /* Tables */
+        table { width: 100% !important; border-collapse: collapse !important; font-size: ${isSingleCard ? "11.5px" : "8.6px"}; page-break-inside: auto; }
+        th, td { border: 1px solid #1e293b !important; padding: ${isSingleCard ? "4px 6px" : "2px 3px"} !important; line-height: 1.25; white-space: nowrap; }
         thead { display: table-header-group; }
-        tr { page-break-inside: avoid; page-break-after: auto; }
+        tr { page-break-inside: avoid !important; break-inside: avoid !important; }
 
         /* Colors */
         .bg-slate-900, .bg-indigo-900 { background: #1e1b4b !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
