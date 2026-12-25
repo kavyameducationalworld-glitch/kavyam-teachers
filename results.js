@@ -1007,6 +1007,9 @@ function printInternalHTML(htmlContent, orientation = "landscape", title = "Inte
       .sub-int-page { page-break-after: always; border: none !important; padding: 4px !important; max-width: 100% !important; }
       .sub-int-page:last-child { page-break-after: auto; }
       @media print { @page { size: A4 ${orientation}; margin: 7mm; } }
+      /* 👇 અહીં ઉમેરો */
+      table { width: 100% !important; border-collapse: collapse !important; }
+      th, td { border: 1px solid #1e293b !important; }
     </style>
   </head><body>${finalHtml}<script>setTimeout(()=>window.print(),650)<\/script></body></html>`);
   win.document.close();
@@ -1180,11 +1183,14 @@ function printAllSubjectsInternal() {
         th, td { border: 1px solid #334155 !important; padding: ${isSingleCard ? "5px 6px" : "2.5px 3px"} !important; }
         thead { display: table-header-group; }
         tr { page-break-inside: avoid; page-break-after: auto; }
-        .no-print { display: none !important; }
+       .no-print { display: none !important; }
         @media print {
           @page { size: A4 ${orientation}; margin: 6mm; }
           .res-summary-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
         }
+        /* 👇 અહીં ખાતરી કરો (પહેલેથી હોય તો તે જ રાખો, ન હોય તો ઉમેરો) */
+        table { width: 100% !important; border-collapse: collapse !important; }
+        th, td { border: 1px solid #1e293b !important; }
       </style>
     </head><body>${temp.innerHTML}<script>setTimeout(()=>window.print(),650)<\/script></body></html>`);
     win.document.close();
