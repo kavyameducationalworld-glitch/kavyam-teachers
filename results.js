@@ -1,4 +1,4 @@
-// results.js — Kavyam Educational World (Dedicated Result Tab + Consolidated Summary First Page + Students Sheet + Landscape Print)
+// results.js — Kavyam Educational World (Dedicated Result Tab + Consolidated Summary First Page + Students Sheet + Clean Print)
 
 let resExam = "";
 let resSelectedStudentId = "";
@@ -351,14 +351,14 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
 
   return `
     <div class="res-summary-page bg-white rounded-2xl border-2 border-slate-800 p-3 space-y-2.5 text-[11px]">
-      <div class="text-center border-b-2 border-slate-800 pb-1.5">
+      <div class="res-sum-header text-center border-b-2 border-slate-800 pb-1.5">
         <h2 class="text-sm md:text-base font-extrabold uppercase text-slate-950">${t.school || "BAI AVABAI HIGH SCHOOL, VALSAD"}</h2>
         <p class="text-xs font-extrabold text-indigo-950">${examTitle} • Class Teacher: ${t.name || ""} • STD &amp; Div: ${t.std || "10"}-${t.div || ""}</p>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
-        <div class="lg:col-span-6 overflow-x-auto">
-          <table class="w-full text-center border-collapse border border-slate-800">
+      <div class="res-sum-top grid grid-cols-1 lg:grid-cols-12 gap-2">
+        <div class="res-sum-left lg:col-span-6 overflow-x-auto">
+          <table class="w-full h-full text-center border-collapse border border-slate-800">
             <thead>
               <tr class="bg-slate-900 text-white">
                 <th class="border border-slate-800 px-1.5 py-1 text-left">Subject</th>
@@ -383,41 +383,41 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
           </table>
         </div>
 
-        <div class="lg:col-span-6 res-summary-stats-grid grid grid-cols-3 gap-1.5">
-          <table class="w-full border-collapse border border-slate-800 font-bold">
+        <div class="res-sum-right lg:col-span-6 res-summary-stats-grid grid grid-cols-3 gap-1.5">
+          <table class="w-full h-full border-collapse border border-slate-800 font-bold">
             <tbody>
-              <tr><td class="border border-slate-700 px-1.5 py-1">NO OF STUDENTS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${totalInClass}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">APPEAR IN EXAM</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${appeared}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">PASS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-emerald-700">${passed}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">FAIL</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-rose-700">${failed}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">ABSENT</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${absent}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1 bg-indigo-50">PERCENTAGE</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold bg-indigo-50">${passPct}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1 text-left">NO OF STUDENTS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${totalInClass}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1 text-left">APPEAR IN EXAM</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${appeared}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1 text-left">PASS</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-emerald-700">${passed}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1 text-left">FAIL</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold text-rose-700">${failed}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1 text-left">ABSENT</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold">${absent}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1 text-left bg-indigo-50">PERCENTAGE</td><td class="border border-slate-700 px-1.5 py-1 text-center font-extrabold bg-indigo-50">${passPct}</td></tr>
             </tbody>
           </table>
 
-          <table class="w-full border-collapse border border-slate-800 font-bold">
-            <thead><tr class="bg-slate-100"><th class="border border-slate-700 px-1.5 py-1 text-left">GRADE</th><th class="border border-slate-700 px-1 py-1">Count</th></tr></thead>
+          <table class="w-full h-full border-collapse border border-slate-800 font-bold">
+            <thead><tr class="bg-slate-100"><th class="border border-slate-700 px-1.5 py-1 text-left">GRADE</th><th class="border border-slate-700 px-1 py-1 text-center">Count</th></tr></thead>
             <tbody>
               ${gradesOrder.map(g => `<tr><td class="border border-slate-700 px-1.5 py-0.5 text-left">${g}</td><td class="border border-slate-700 px-1 py-0.5 text-center">${gradeCounts[g]}</td></tr>`).join("")}
-              <tr class="bg-slate-100 font-extrabold"><td class="border border-slate-700 px-1.5 py-0.5">Total</td><td class="border border-slate-700 px-1 py-0.5 text-center">${appeared}</td></tr>
+              <tr class="bg-slate-100 font-extrabold"><td class="border border-slate-700 px-1.5 py-0.5 text-left">Total</td><td class="border border-slate-700 px-1 py-0.5 text-center">${appeared}</td></tr>
             </tbody>
           </table>
 
-          <table class="w-full border-collapse border border-slate-800 font-bold">
-            <thead><tr class="bg-rose-50"><th class="border border-slate-700 px-1.5 py-1 text-left">Fail Subjects</th><th class="border border-slate-700 px-1 py-1">Students</th></tr></thead>
+          <table class="w-full h-full border-collapse border border-slate-800 font-bold">
+            <thead><tr class="bg-rose-50"><th class="border border-slate-700 px-1.5 py-1 text-left">Fail Subjects</th><th class="border border-slate-700 px-1 py-1 text-center">Students</th></tr></thead>
             <tbody>
-              <tr><td class="border border-slate-700 px-1.5 py-1">1 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f1}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">2 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f2}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">3 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f3}</td></tr>
-              <tr><td class="border border-slate-700 px-1.5 py-1">More than 3</td><td class="border border-slate-700 px-1 py-1 text-center">${fMore}</td></tr>
-              <tr class="bg-rose-50 font-extrabold"><td class="border border-slate-700 px-1.5 py-1">Total Fail</td><td class="border border-slate-700 px-1 py-1 text-center">${fTotal}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1 text-left">1 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f1}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1 text-left">2 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f2}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1 text-left">3 Subject</td><td class="border border-slate-700 px-1 py-1 text-center">${f3}</td></tr>
+              <tr><td class="border border-slate-700 px-1.5 py-1 text-left">More than 3</td><td class="border border-slate-700 px-1 py-1 text-center">${fMore}</td></tr>
+              <tr class="bg-rose-50 font-extrabold"><td class="border border-slate-700 px-1.5 py-1 text-left">Total Fail</td><td class="border border-slate-700 px-1 py-1 text-center">${fTotal}</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
-        <div class="lg:col-span-5 overflow-x-auto">
+      <div class="res-sum-bottom grid grid-cols-1 lg:grid-cols-12 gap-2">
+        <div class="res-sum-top5 lg:col-span-5 overflow-x-auto">
           <table class="w-full text-center border-collapse border border-slate-800">
             <thead>
               <tr class="bg-indigo-900 text-white">
@@ -434,7 +434,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
                 <tr>
                   <td class="border border-slate-700 px-1 py-0.5 font-extrabold">${r.rank}</td>
                   <td class="border border-slate-700 px-1 py-0.5 font-bold">${r.student.roll}</td>
-                  <td class="border border-slate-700 px-1.5 py-0.5 text-left font-bold truncate max-w-[140px]">${r.student.name}</td>
+                  <td class="res-wrap-name border border-slate-700 px-1.5 py-0.5 text-left font-bold">${r.student.name}</td>
                   <td class="border border-slate-700 px-1 py-0.5">${r.total ?? ""}</td>
                   <td class="border border-slate-700 px-1 py-0.5">${r.pct != null ? r.pct.toFixed(2) : ""}</td>
                   <td class="border border-slate-700 px-1 py-0.5 font-bold">${r.grade || ""}</td>
@@ -443,7 +443,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
           </table>
         </div>
 
-        <div class="lg:col-span-7 overflow-x-auto">
+        <div class="res-sum-gradesub lg:col-span-7 overflow-x-auto">
           <table class="w-full text-center border-collapse border border-slate-800">
             <thead>
               <tr class="bg-slate-100 font-extrabold">
@@ -490,8 +490,8 @@ function renderClassResultTable(computed, allSubs = []) {
   ws.innerHTML = `
     <div id="resultPrintArea" class="space-y-4">
       ${summaryFirstPage}
-     
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto p-2 sm:p-3">
+
+      <div class="res-students-section bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto p-2 sm:p-3">
         <div class="res-print-title text-center border-b border-slate-200 pb-2 mb-2">
           <h3 class="text-sm font-extrabold text-indigo-950 uppercase">${t.school || "કાવ્યમ એજ્યુકેશનલ વર્લ્ડ"}</h3>
           <p class="text-[11px] font-bold text-slate-700">
@@ -499,7 +499,7 @@ function renderClassResultTable(computed, allSubs = []) {
           </p>
         </div>
 
-        <table class="w-full text-[11px] text-center border-collapse whitespace-nowrap">
+        <table class="res-students-table w-full text-[11px] text-center border-collapse whitespace-nowrap">
           <thead class="bg-indigo-900 text-white">
             <tr>
               <th class="py-2 px-1.5 border border-indigo-800">રોલ</th>
@@ -538,9 +538,9 @@ function renderClassResultTable(computed, allSubs = []) {
               return `
                 <tr class="hover:bg-slate-50">
                   <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.student.roll}</td>
-                  <td class="py-1.5 px-2 text-left font-bold text-slate-800 border border-slate-200">${r.student.name}</td>
+                  <td class="res-wrap-name py-1.5 px-2 text-left font-bold text-slate-800 border border-slate-200">${r.student.name}</td>
                   ${subCells}
-                  <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${(r.total != null && r.max) ? `${r.total}/${r.max}` : (r.total != null ? r.total : "–")}</td>
+                  <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${(r.total != null && r.max) ? `${r.total}/${r.max}` : (r.status === "Absent" ? "AB" : (r.total != null ? r.total : "–"))}</td>
                   <td class="py-1.5 px-1.5 font-bold border border-slate-200">${r.pct != null ? r.pct.toFixed(1) + "%" : "–"}</td>
                   <td class="py-1.5 px-1.5 font-extrabold border border-slate-200">${r.grade || "–"}</td>
                   <td class="py-1.5 px-1.5 font-extrabold text-indigo-700 border border-slate-200">${r.rank || "–"}</td>
@@ -558,9 +558,9 @@ function renderClassResultTable(computed, allSubs = []) {
           </tbody>
         </table>
 
-        <div class="mt-3 pt-2 border-t border-dashed border-slate-300 flex justify-between text-[10px] font-bold text-slate-600">
+        <div class="res-sign-footer mt-3 pt-2 border-t border-dashed border-slate-300 flex justify-between text-[10px] font-bold text-slate-600">
           <span>By: Manish Sir | Kavyam Educational World</span>
-          <span>વર્ગશિક્ષકની સહી: __________________ &nbsp;&nbsp; આચાર્યની સહી: __________________</span>
+          <span>વર્ગશિક્ષકની સહી: __________________ &nbsp;&nbsp;&nbsp; આચાર્યની સહી: __________________</span>
         </div>
       </div>
     </div>
@@ -573,6 +573,7 @@ function renderSingleStudentResult(student, r, allSubs) {
   const t = appData.teacher;
   const isAnnual = resExam === "Annual";
   const isBoard = resExam === "Board";
+  const totalDisp = (r.total != null && r.max) ? `${r.total}/${r.max}` : (r.status === "Absent" ? "AB" : "–");
 
   ws.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 no-print">
@@ -584,23 +585,23 @@ function renderSingleStudentResult(student, r, allSubs) {
       </button>
     </div>
 
-    <div id="resultPrintArea" class="bg-white rounded-2xl p-4 border-2 border-slate-300 shadow-xs space-y-3">
-      <div class="text-center border-b-2 border-indigo-900 pb-2">
+    <div id="resultPrintArea" class="res-card-box bg-white rounded-2xl p-4 border-2 border-slate-300 shadow-xs space-y-3">
+      <div class="res-card-header text-center border-b-2 border-indigo-900 pb-2">
         <h3 class="text-base font-extrabold text-indigo-950">${t.school || "કાવ્યમ એજ્યુકેશનલ વર્લ્ડ"}</h3>
         <p class="text-xs font-bold text-slate-600">પ્રગતિ પત્રક (${resExam}) • શૈક્ષણિક વર્ષ: ${t.year} • ધોરણ ${t.std}-${t.div}</p>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+      <div class="res-card-meta grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
         <div><span class="text-slate-400 font-bold">રોલ નં.:</span> <b>${student.roll}</b></div>
         <div><span class="text-slate-400 font-bold">GR નં.:</span> <b>${student.grNo || "-"}</b></div>
         <div class="col-span-2"><span class="text-slate-400 font-bold">નામ:</span> <b>${student.name}</b></div>
         <div><span class="text-slate-400 font-bold">જન્મતારીખ:</span> <b>${student.birthDate ? formatDDMMYYYY(student.birthDate) : "-"}</b></div>
         <div><span class="text-slate-400 font-bold">હાજરી:</span> <b>${att.working ? `${att.present} / ${att.working}` : "–"}</b></div>
-        <div class="col-span-2"><span class="text-slate-400 font-bold">પરિણામ:</span> <b class="${r.status === "FAIL" ? "text-rose-600" : "text-emerald-700"}">${r.status}</b> | કુલ: <b>${r.total ?? "–"}/${r.max ?? "–"}</b> | ગ્રેડ: <b>${r.grade || "–"}</b> | રેન્ક: <b>${r.rank || "–"}</b></div>
+        <div class="col-span-2"><span class="text-slate-400 font-bold">પરિણામ:</span> <b class="${r.status === "FAIL" ? "text-rose-600" : "text-emerald-700"}">${r.status}</b> | કુલ: <b>${totalDisp}</b> | ગ્રેડ: <b>${r.grade || "–"}</b> | રેન્ક: <b>${r.rank || "–"}</b></div>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full text-xs text-center border-collapse">
+        <table class="res-card-table w-full text-xs text-center border-collapse">
           <thead class="bg-indigo-900 text-white">
             ${isAnnual ? `
               <tr>
@@ -681,16 +682,16 @@ function renderSingleStudentResult(student, r, allSubs) {
       </div>
 
       ${isAnnual ? `
-        <p class="text-[11px] font-bold text-slate-600">
+        <p class="res-card-note text-[11px] font-bold text-slate-600">
           ખૂટતા ગુણ: ${r.missing} • પાત્ર સિદ્ધિ: ${r.allowed} • પાત્ર કૃપા: ${r.allowedGrace} • પ્રમોશન: <b>${r.promotion || "–"}</b>
         </p>` : ""}
 
-      <div class="pt-6 grid grid-cols-3 text-center text-[11px] font-bold text-slate-700">
+      <div class="res-card-sign pt-6 grid grid-cols-3 text-center text-[11px] font-bold text-slate-700">
         <div>વર્ગશિક્ષકની સહી</div>
         <div>વાલીની સહી</div>
         <div>આચાર્યની સહી</div>
       </div>
-      <div class="pt-2 border-t border-dashed border-slate-300 text-center text-[10px] font-extrabold text-indigo-800">
+      <div class="res-card-footer pt-2 border-t border-dashed border-slate-300 text-center text-[10px] font-extrabold text-indigo-800">
         By: Manish Sir | PDF created with Kavyam Educational World
       </div>
     </div>
@@ -866,10 +867,10 @@ function buildMasterInternalHTML(students, allSubs) {
   const t = appData.teacher || {};
   return `
     <div id="internalPrintArea" class="bg-white rounded-2xl border border-slate-300 p-3 overflow-x-auto">
-      <div class="text-center mb-2">
+      <div class="int-title-block text-center mb-2">
         <h2 class="text-base font-extrabold uppercase tracking-wide text-slate-900">${t.school || "BAI AVABAI HIGH SCHOOL, VALSAD"}</h2>
         <p class="text-xs font-extrabold uppercase text-indigo-950">INTERNAL MARKSHEET</p>
-        <div class="flex justify-between items-center text-xs font-extrabold text-slate-700 mt-1 px-1">
+        <div class="int-meta-bar flex justify-between items-center text-xs font-extrabold text-slate-700 mt-1 px-1">
           <span>YEAR: ${t.year || "2026-27"}</span>
           <span>STD &amp; DIV: ${t.std || "10"}-${t.div || ""}</span>
         </div>
@@ -921,10 +922,10 @@ function buildSubjectInternalSheetHTML(students, allSubs, subKey) {
 
   return `
     <div class="sub-int-page bg-white rounded-2xl border border-slate-300 p-4 max-w-2xl mx-auto">
-      <div class="text-center border-b-2 border-slate-800 pb-2 mb-2">
+      <div class="int-sub-header text-center border-b-2 border-slate-800 pb-2 mb-2">
         <h2 class="text-base font-extrabold uppercase text-slate-900">${t.school || "BAI AVABAI HIGH SCHOOL, VALSAD"}</h2>
         <p class="text-xs font-extrabold uppercase text-indigo-950">INTERNAL MARKSHEET</p>
-        <div class="grid grid-cols-2 text-xs font-extrabold text-slate-800 mt-1.5 text-left gap-y-0.5">
+        <div class="int-sub-meta grid grid-cols-2 text-xs font-extrabold text-slate-800 mt-1.5 text-left gap-y-0.5">
           <div>STD &amp; DIV: <span class="font-bold">${t.std || "10"}-${t.div || ""}</span></div>
           <div class="text-right">YEAR: <span class="font-bold">${t.year || "2026-27"}</span></div>
           <div>Subject: <span class="text-indigo-900">${def.full}</span></div>
@@ -960,7 +961,7 @@ function buildSubjectInternalSheetHTML(students, allSubs, subKey) {
         </tbody>
       </table>
 
-      <div class="mt-4 pt-2 flex justify-between items-center text-xs font-extrabold text-slate-800">
+      <div class="int-sub-sign mt-4 pt-2 flex justify-between items-center text-xs font-extrabold text-slate-800">
         <span>Examiner's Name: <span class="underline decoration-dotted">${examiner || "______________________"}</span></span>
         <span>Signature: __________________</span>
       </div>
@@ -973,7 +974,7 @@ function printInternalHTML(htmlContent, orientation = "landscape", title = "Inte
   if (orientation === "landscape") {
     const temp = document.createElement("div");
     temp.innerHTML = htmlContent;
-    const titleBlock = temp.querySelector(".text-center");
+    const titleBlock = temp.querySelector(".int-title-block");
     const table = temp.querySelector("table");
     if (titleBlock && table) {
       let thead = table.querySelector("thead");
@@ -984,7 +985,7 @@ function printInternalHTML(htmlContent, orientation = "landscape", title = "Inte
       const repeatRow = document.createElement("tr");
       const th = document.createElement("th");
       th.colSpan = 100;
-      th.className = "border border-slate-800 bg-white px-2 py-1.5 text-center font-extrabold";
+      th.className = "int-repeat-head";
       th.innerHTML = titleBlock.innerHTML;
       repeatRow.appendChild(th);
       thead.prepend(repeatRow);
@@ -994,22 +995,50 @@ function printInternalHTML(htmlContent, orientation = "landscape", title = "Inte
   }
 
   const win = window.open("", "_blank");
+  if (!win) return;
   win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>${title}</title>
-    <link href="[https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap)" rel="stylesheet">
-    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"><\/script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
-      body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 6px; color: #0f172a; }
-      table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
+      * { box-sizing: border-box; }
+      body {
+        font-family: 'Times New Roman', 'Cambria Math', 'Cambria', 'Noto Sans Gujarati', Georgia, serif;
+        margin: 0;
+        padding: 4px;
+        color: #0f172a;
+        background: #fff;
+      }
+      h2 { margin: 0 0 2px; font-size: 15px; font-weight: 700; text-transform: uppercase; }
+      p { margin: 0 0 4px; font-size: 12px; font-weight: 700; }
+      .text-center { text-align: center; }
+      .text-left { text-align: left; }
+      .text-right { text-align: right; }
+      .int-meta-bar, .int-sub-sign { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 700; margin-top: 6px; }
+      .int-sub-header { text-align: center; border-bottom: 1.5px solid #1e293b; padding-bottom: 6px; margin-bottom: 8px; }
+      .int-sub-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; font-size: 11.5px; font-weight: 700; margin-top: 6px; text-align: left; }
+      .int-repeat-head { background: #fff !important; color: #0f172a !important; padding: 6px 8px !important; text-align: center !important; }
+      table { width: 100% !important; border-collapse: collapse !important; font-size: ${orientation === "landscape" ? "10px" : "11.5px"}; page-break-inside: auto; }
+      th, td { border: 1px solid #1e293b !important; padding: ${orientation === "landscape" ? "3.5px 4px" : "4px 6px"} !important; line-height: 1.35; vertical-align: middle; }
       thead { display: table-header-group; }
-      tr { page-break-inside: avoid; page-break-after: auto; }
-      .sub-int-page { page-break-after: always; border: none !important; padding: 4px !important; max-width: 100% !important; }
-      .sub-int-page:last-child { page-break-after: auto; }
-      @media print { @page { size: A4 ${orientation}; margin: 7mm; } }
-      /* 👇 અહીં ઉમેરો */
-      table { width: 100% !important; border-collapse: collapse !important; }
-      th, td { border: 1px solid #1e293b !important; }
+      tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+      .bg-slate-100 { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .bg-indigo-50 { background: #eef2ff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .sub-int-page { page-break-after: always; break-after: page; padding: 4px; }
+      .sub-int-page:last-child { page-break-after: auto; break-after: auto; }
+      @media print {
+        @page { size: A4 ${orientation}; margin: 7mm; }
+        body { padding: 0; }
+      }
     </style>
-  </head><body>${finalHtml}<script>setTimeout(()=>window.print(),650)<\/script></body></html>`);
+  </head><body>${finalHtml}<script>
+    (function () {
+      function go() { window.print(); }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => setTimeout(go, 250));
+      } else {
+        setTimeout(go, 500);
+      }
+    })();
+  <\/script></body></html>`);
   win.document.close();
 }
 
@@ -1152,24 +1181,24 @@ function printAllSubjectsInternal() {
     const clone = area.cloneNode(true);
     clone.querySelectorAll(".no-print, .res-page-break").forEach(el => el.remove());
 
-    // Blank page break ટાળવા માટે summary wrapper ને auto-break રાખો
-    const summaryPage = clone.querySelector(".res-summary-page");
-    if (summaryPage) {
-      summaryPage.style.pageBreakAfter = "always";
-      summaryPage.style.breakAfter = "page";
-      summaryPage.style.marginBottom = "0";
-    }
-
-    // દરેક પેજ પર table header repeat થાય
+    // Students Result Table ma j School + Class header repeat karavu (Summary table par nahi)
     if (!isSingleCard) {
-      const table = clone.querySelector("table");
-      if (table && !table.querySelector("thead")) {
-        const firstRow = table.querySelector("tr");
-        if (firstRow) {
-          const thead = document.createElement("thead");
-          thead.appendChild(firstRow);
-          table.prepend(thead);
+      const studentsTable = clone.querySelector(".res-students-table");
+      const titleBlock = clone.querySelector(".res-print-title");
+      if (studentsTable && titleBlock) {
+        let thead = studentsTable.querySelector("thead");
+        if (!thead) {
+          thead = document.createElement("thead");
+          studentsTable.prepend(thead);
         }
+        const repeatRow = document.createElement("tr");
+        const th = document.createElement("th");
+        th.colSpan = 100;
+        th.className = "res-repeat-banner";
+        th.innerHTML = titleBlock.innerHTML;
+        repeatRow.appendChild(th);
+        thead.prepend(repeatRow);
+        titleBlock.remove();
       }
     }
 
@@ -1180,57 +1209,218 @@ function printAllSubjectsInternal() {
       <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
       <style>
         * { box-sizing: border-box; }
-        body { font-family: 'Noto Sans Gujarati', sans-serif; margin: 0; padding: 4px; color: #0f172a; background: #fff; }
+        body {
+          font-family: 'Times New Roman', 'Cambria Math', 'Cambria', 'Noto Sans Gujarati', Georgia, serif;
+          margin: 0;
+          padding: 4px;
+          color: #0f172a;
+          background: #fff;
+        }
+        h2, h3 { margin: 0 0 2px; font-weight: 700; }
+        p { margin: 0; }
         .overflow-x-auto { overflow: visible !important; }
-        .space-y-4 > * + * { margin-top: 10px !important; }
+        .text-center { text-align: center !important; }
+        .text-left { text-align: left !important; }
+        .text-right { text-align: right !important; }
+        .uppercase { text-transform: uppercase; }
+        .font-bold, .font-semibold { font-weight: 700; }
+        .font-extrabold { font-weight: 700; }
 
-        /* Summary exact 2-row layout (Tailwind CDN વગર lock) */
+        /* ===== PAGE 1: CONSOLIDATED SUMMARY ===== */
         .res-summary-page {
           border: 1.5px solid #1e293b;
-          border-radius: 8px;
-          padding: 8px;
+          border-radius: 6px;
+          padding: 10px 12px;
           background: #fff;
           page-break-inside: avoid;
           break-inside: avoid;
           page-break-after: always;
           break-after: page;
-          transform: scale(0.92);
-          transform-origin: top left;
-          width: 108.7%;
         }
-        .res-summary-page .grid.grid-cols-1.lg\\:grid-cols-12 {
-          display: grid !important;
-          grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
-          gap: 8px !important;
-          align-items: start;
+        .res-sum-header {
+          text-align: center;
+          border-bottom: 1.5px solid #1e293b;
+          padding-bottom: 6px;
+          margin-bottom: 10px;
         }
-        .res-summary-page .lg\\:col-span-6 { grid-column: span 6 / span 6 !important; }
-        .res-summary-page .lg\\:col-span-5 { grid-column: span 5 / span 5 !important; }
-        .res-summary-page .lg\\:col-span-7 { grid-column: span 7 / span 7 !important; }
+        .res-sum-header h2 { font-size: 16px; letter-spacing: 0.3px; }
+        .res-sum-header p { font-size: 12px; font-weight: 700; color: #1e1b4b; }
+
+        .res-sum-top {
+          display: grid;
+          grid-template-columns: 43% 56%;
+          gap: 1%;
+          align-items: stretch;
+          margin-bottom: 10px;
+        }
+        .res-sum-left, .res-sum-right { min-width: 0; }
         .res-summary-stats-grid {
-          display: grid !important;
-          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-          gap: 6px !important;
+          display: grid;
+          grid-template-columns: 1.38fr 0.80fr 1.07fr;
+          gap: 6px;
+          align-items: stretch;
+          height: 100%;
+        }
+        .res-sum-bottom {
+          display: grid;
+          grid-template-columns: 40% 59%;
+          gap: 1%;
           align-items: start;
+        }
+        .res-sum-top5, .res-sum-gradesub { min-width: 0; }
+
+        .res-summary-page table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 10.2px;
+          table-layout: auto;
+        }
+        .res-sum-top table { height: 100%; }
+        .res-summary-page th,
+        .res-summary-page td {
+          border: 1px solid #1e293b;
+          padding: 4px 5px;
+          line-height: 1.35;
+          vertical-align: middle;
+          text-align: center;
+        }
+        .res-summary-page .res-wrap-name {
+          text-align: left !important;
+          white-space: normal !important;
+          word-break: break-word;
         }
 
-        /* Tables */
-        /* Tables */
-        table { width: 100% !important; border-collapse: collapse !important; font-size: ${isSingleCard ? "11.5px" : "8.6px"}; page-break-inside: auto; }
-        th, td { border: 1px solid #1e293b !important; padding: ${isSingleCard ? "4px 6px" : "2px 3px"} !important; line-height: 1.25; white-space: nowrap; }
+        /* ===== PAGE 2+: STUDENTS RESULT SHEET ===== */
+        .res-students-section {
+          padding: 0;
+          border: none;
+          background: #fff;
+        }
+        .res-students-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 10.2px;
+          page-break-inside: auto;
+        }
+        .res-students-table th,
+        .res-students-table td {
+          border: 1px solid #1e293b;
+          padding: 4px 5px;
+          line-height: 1.38;
+          vertical-align: middle;
+          text-align: center;
+          white-space: nowrap;
+        }
+        .res-students-table .res-wrap-name {
+          text-align: left !important;
+          white-space: normal !important;
+          word-break: break-word;
+          min-width: 155px;
+        }
+        .res-repeat-banner {
+          background: #fff !important;
+          color: #0f172a !important;
+          text-align: center !important;
+          padding: 6px 8px !important;
+          border: 1px solid #1e293b !important;
+        }
+        .res-repeat-banner h3 { font-size: 14px; text-transform: uppercase; color: #0f172a; }
+        .res-repeat-banner p { font-size: 11px; color: #1e293b; font-weight: 700; }
+
         thead { display: table-header-group; }
         tr { page-break-inside: avoid !important; break-inside: avoid !important; }
 
-        /* Colors */
-        .bg-slate-900, .bg-indigo-900 { background: #1e1b4b !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .res-sign-footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-top: 16px;
+          padding-top: 8px;
+          border-top: 1px dashed #64748b;
+          font-size: 11px;
+          font-weight: 700;
+          color: #1e293b;
+          page-break-inside: avoid;
+          break-inside: avoid;
+        }
+
+        /* ===== SINGLE STUDENT RESULT CARD (PORTRAIT) ===== */
+        .res-card-box {
+          border: 1.5px solid #1e293b;
+          border-radius: 6px;
+          padding: 14px;
+          background: #fff;
+        }
+        .res-card-header {
+          text-align: center;
+          border-bottom: 2px solid #1e1b4b;
+          padding-bottom: 8px;
+          margin-bottom: 10px;
+        }
+        .res-card-header h3 { font-size: 16px; color: #1e1b4b; }
+        .res-card-header p { font-size: 12px; font-weight: 700; color: #334155; }
+        .res-card-meta {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 6px 10px;
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-radius: 6px;
+          padding: 8px 10px;
+          margin-bottom: 10px;
+          font-size: 12px;
+        }
+        .res-card-meta .col-span-2 { grid-column: span 2 / span 2; }
+        .res-card-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 12px;
+        }
+        .res-card-table th,
+        .res-card-table td {
+          border: 1px solid #1e293b;
+          padding: 5px 7px;
+          line-height: 1.4;
+          text-align: center;
+        }
+        .res-card-note { margin-top: 8px; font-size: 11.5px; font-weight: 700; color: #334155; }
+        .res-card-sign {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          text-align: center;
+          margin-top: 34px;
+          font-size: 12px;
+          font-weight: 700;
+        }
+        .res-card-footer {
+          margin-top: 14px;
+          padding-top: 6px;
+          border-top: 1px dashed #64748b;
+          text-align: center;
+          font-size: 10.5px;
+          font-weight: 700;
+          color: #312e81;
+        }
+
+        /* ===== PRINT COLORS ===== */
+        .bg-slate-900, .bg-indigo-900 {
+          background: #1e1b4b !important;
+          color: #fff !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
         .bg-slate-100 { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .bg-indigo-50 { background: #eef2ff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .bg-rose-50 { background: #fff1f2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .bg-emerald-50 { background: #ecfdf5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .bg-amber-50 { background: #fffbeb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .text-emerald-700 { color: #047857 !important; }
         .text-rose-600, .text-rose-700 { color: #be123c !important; }
+        .text-indigo-700 { color: #4338ca !important; }
+        .text-amber-800 { color: #92400e !important; }
 
         @media print {
-          @page { size: A4 ${orientation}; margin: 5mm; }
+          @page { size: A4 ${orientation}; margin: 6mm; }
           body { padding: 0; }
         }
       </style>
@@ -1238,9 +1428,9 @@ function printAllSubjectsInternal() {
       (function () {
         function trigger() { window.print(); }
         if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(() => setTimeout(trigger, 200));
+          document.fonts.ready.then(() => setTimeout(trigger, 250));
         } else {
-          setTimeout(trigger, 450);
+          setTimeout(trigger, 500);
         }
       })();
     <\/script></body></html>`);
