@@ -490,9 +490,7 @@ function renderClassResultTable(computed, allSubs = []) {
   ws.innerHTML = `
     <div id="resultPrintArea" class="space-y-4">
       ${summaryFirstPage}
-
-      <div class="res-page-break"></div>
-
+     
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto p-2 sm:p-3">
         <div class="res-print-title text-center border-b border-slate-200 pb-2 mb-2">
           <h3 class="text-sm font-extrabold text-indigo-950 uppercase">${t.school || "કાવ્યમ એજ્યુકેશનલ વર્લ્ડ"}</h3>
@@ -1178,16 +1176,27 @@ function printAllSubjectsInternal() {
         * { box-sizing: border-box; }
         body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 6px; color: #0f172a; background: #fff; margin: 0; }
         .overflow-x-auto { overflow: visible !important; }
-        .res-summary-page { page-break-after: always; break-after: page; }
-        .res-page-break { page-break-after: always; break-after: page; height: 0; }
         .res-summary-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px; }
         table { width: 100% !important; border-collapse: collapse !important; font-size: ${isSingleCard ? "12px" : "9.5px"}; page-break-inside: auto; }
         th, td { border: 1px solid #1e293b !important; padding: ${isSingleCard ? "5px 6px" : "2.5px 3px"} !important; }
         thead { display: table-header-group; }
         tr { page-break-inside: avoid; page-break-after: auto; }
         @media print {
-          @page { size: A4 ${orientation}; margin: 6mm; }
+          @page { size: A4 landscape; margin: 5mm; }
           body { padding: 0; }
+          .res-summary-stats-grid {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 6px !important;
+          }
+          .lg\:grid-cols-12 {
+            display: grid !important;
+            grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+          }
+          .lg\:col-span-5 { grid-column: span 5 / span 5 !important; }
+          .lg\:col-span-6 { grid-column: span 6 / span 6 !important; }
+          .lg\:col-span-7 { grid-column: span 7 / span 7 !important; }
         }
       </style>
     </head><body>${clone.outerHTML}<script>setTimeout(()=>window.print(),650)<\/script></body></html>`);
