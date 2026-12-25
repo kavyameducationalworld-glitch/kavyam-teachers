@@ -1141,58 +1141,56 @@ function printAllSubjectsInternal() {
     if (typeof resExam !== "undefined" && resExam === "Internal") {
       return window.kavyamPrintInternalNow();
     }
-    const area = document.getElementById("resultPrintArea") || document.getElementById("resWorkspace");
+
+    const area =
+      document.getElementById("resultPrintArea") ||
+      document.getElementById("resWorkspace") ||
+      document.getElementById("resultTabHost");
     if (!area) return;
 
     const isSingleCard = Boolean(typeof resSelectedStudentId !== "undefined" && resSelectedStudentId);
     const orientation = isSingleCard ? "portrait" : "landscape";
 
-    const temp = document.createElement("div");
-    temp.innerHTML = area.outerHTML;
+    // Screen પર જે દેખાય છે તેની exact નકલ (no DOM removal/reordering)
+    const clone = area.cloneNode(true);
+    clone.querySelectorAll(".no-print").forEach(el => el.remove());
 
+    // Landscape class result માં દરેક પેજ પર table header repeat થાય (title block દૂર કર્યા વગર)
     if (!isSingleCard) {
-      const titleBlock = temp.querySelector(".res-print-title");
-      const table = temp.querySelector("table");
-      if (titleBlock && table) {
-        let thead = table.querySelector("thead");
-        if (!thead) {
-          thead = document.createElement("thead");
+      const table = clone.querySelector("table");
+      if (table && !table.querySelector("thead")) {
+        const firstRow = table.querySelector("tr");
+        if (firstRow) {
+          const thead = document.createElement("thead");
+          thead.appendChild(firstRow);
           table.prepend(thead);
         }
-        const repeatRow = document.createElement("tr");
-        const th = document.createElement("th");
-        th.colSpan = 100;
-        th.className = "bg-white text-slate-900 border border-slate-800 px-2 py-1.5 text-center";
-        th.innerHTML = titleBlock.innerHTML;
-        repeatRow.appendChild(th);
-        thead.prepend(repeatRow);
-        titleBlock.remove();
       }
     }
 
     const win = window.open("", "_blank");
+    if (!win) return;
+
     win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>Result Sheet</title>
-      <link href="[https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap)" rel="stylesheet">
-      <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"><\/script>
+      <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
+      <script src="https://cdn.tailwindcss.com"><\/script>
       <style>
-        body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 4px; color: #0f172a; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Noto Sans Gujarati', sans-serif; padding: 6px; color: #0f172a; background: #fff; margin: 0; }
+        .overflow-x-auto { overflow: visible !important; }
         .res-summary-page { page-break-after: always; break-after: page; }
         .res-page-break { page-break-after: always; break-after: page; height: 0; }
-        .res-summary-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-        table { width: 100%; border-collapse: collapse; font-size: ${isSingleCard ? "12px" : "9.5px"}; page-break-inside: auto; }
-        th, td { border: 1px solid #334155 !important; padding: ${isSingleCard ? "5px 6px" : "2.5px 3px"} !important; }
+        .res-summary-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px; }
+        table { width: 100% !important; border-collapse: collapse !important; font-size: ${isSingleCard ? "12px" : "9.5px"}; page-break-inside: auto; }
+        th, td { border: 1px solid #1e293b !important; padding: ${isSingleCard ? "5px 6px" : "2.5px 3px"} !important; }
         thead { display: table-header-group; }
         tr { page-break-inside: avoid; page-break-after: auto; }
-       .no-print { display: none !important; }
         @media print {
           @page { size: A4 ${orientation}; margin: 6mm; }
-          .res-summary-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+          body { padding: 0; }
         }
-        /* 👇 અહીં ખાતરી કરો (પહેલેથી હોય તો તે જ રાખો, ન હોય તો ઉમેરો) */
-        table { width: 100% !important; border-collapse: collapse !important; }
-        th, td { border: 1px solid #1e293b !important; }
       </style>
-    </head><body>${temp.innerHTML}<script>setTimeout(()=>window.print(),650)<\/script></body></html>`);
+    </head><body>${clone.outerHTML}<script>setTimeout(()=>window.print(),650)<\/script></body></html>`);
     win.document.close();
   };
 })();
