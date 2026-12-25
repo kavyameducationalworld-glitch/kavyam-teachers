@@ -1,9 +1,20 @@
-// govt-duty.js — Kavyam Educational World (Govt. Duty: Training, Board Assessment, Election Duty + Optional Order/Certificate)
+// govt-duty.js — Kavyam Educational World
+// Govt. Duty Module: Training, Board Paper Assessment, Election Duty, BLO, HLO
+// Features: Latest-First Sorting, Custom "Other" Input, Auto Photo Compression, Optional Order/Certificate Scan, A4 Print/PDF
+
+const DUTY_TABS = [
+  { key: "training", label: "🎓 Training", printTitle: "TRAINING DETAILS" },
+  { key: "assessment", label: "📝 Board Assessment", printTitle: "BOARD PAPER ASSESSMENT DETAILS" },
+  { key: "election", label: "🗳️ Election Duty", printTitle: "ELECTION DUTY DETAILS" },
+  { key: "blo", label: "📋 BLO", printTitle: "BLO (BOOTH LEVEL OFFICER) DETAILS" },
+  { key: "hlo", label: "🏠 HLO", printTitle: "HLO (HOUSE LISTING OFFICER / CENSUS) DETAILS" }
+];
 
 const DUTY_ROLE_OPTIONS = {
   training: ["તાલીમાર્થી", "રિસોર્સ પર્સન", "માસ્ટર ટ્રેનર", "અન્ય"],
-  assessment: ["પરીક્ષક", "મોડરેટર", "સબ કોર્ડિનેટર"],
-  election: ["પ્રિસાઇડીંગ", "આસિસ્ટન્ટ પ્રિસાઇડીંગ", "PO1", "PO2", "Ladies Polling", "Zonal", "Trainer"]
+  assessment: ["પરીક્ષક", "મોડરેટર", "સબ કોર્ડિનેટર", "અન્ય"],
+  election: ["પ્રિસાઇડીંગ", "આસિસ્ટન્ટ પ્રિસાઇડીંગ", "PO1", "PO2", "Ladies Polling", "Zonal", "Trainer", "અન્ય"],
+  hlo: ["ગણતરીદાર (Enumerator)", "સુપરવાઇઝર (Supervisor)", "માસ્ટર ટ્રેનર", "ચાર્જ ઓફિસર", "અન્ય"]
 };
 
 const ELECTION_TYPES = [
@@ -12,7 +23,8 @@ const ELECTION_TYPES = [
   "ગ્રામ પંચાયત",
   "જિલ્લા પંચાયત",
   "તાલુકા પંચાયત",
-  "નગરપાલિકા"
+  "નગરપાલિકા",
+  "અન્ય"
 ];
 
 let activeDutySubTab = "training";
@@ -24,6 +36,22 @@ function ensureGovtDutyStore() {
   return appData.govtDuties;
 }
 
+function dutyEsc(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function dutyFmtDate(iso) {
+  if (!iso) return "";
+  if (typeof formatDDMMYYYY === "function") return formatDDMMYYYY(iso);
+  const p = String(iso).split("-");
+  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+}
+
 function calcDutyDays(fromISO, toISO) {
   if (!fromISO || !toISO) return "";
   const a = new Date(fromISO + "T00:00:00");
@@ -32,16 +60,50 @@ function calcDutyDays(fromISO, toISO) {
   return Math.floor((b - a) / 86400000) + 1;
 }
 
+// Auto-compress photos (for fast Drive sync); PDF allowed up to 2.5 MB
 function readScanFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     if (!file) return resolve(null);
+
+    if (file.type && file.type.startsWith("image/")) {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("ફોટો વાંચી શકાયો નહીં."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("માન્ય ઇમેજ ફાઇલ નથી."));
+        img.onload = () => {
+          const maxDim = 1280;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          resolve({
+            name: file.name || "scan.jpg",
+            type: "image/jpeg",
+            dataUrl
+          });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
     if (file.size > 2.5 * 1024 * 1024) {
-      return reject(new Error("ફાઇલ 2.5 MB થી નાની રાખો (મોબાઇલમાં ફોટો crop/compress કરીને અપલોડ કરો)."));
+      return reject(new Error("PDF ફાઇલ 2.5 MB થી નાની રાખો."));
     }
     const reader = new FileReader();
     reader.onload = () => resolve({
-      name: file.name,
-      type: file.type || "application/octet-stream",
+      name: file.name || "document.pdf",
+      type: file.type || "application/pdf",
       dataUrl: reader.result
     });
     reader.onerror = () => reject(new Error("ફાઇલ વાંચી શકાઈ નહીં."));
@@ -58,10 +120,11 @@ function openScanPreview(recordId, docKey) {
     if (typeof showToast === "function") showToast("Popup block છે — browser માં allow કરો.", "⚠️");
     return;
   }
-  if (doc.type.startsWith("image/")) {
-    win.document.write(`<!DOCTYPE html><html><head><title>${doc.name || "Scan"}</title></head><body style="margin:0;background:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="${doc.dataUrl}" style="max-width:100%;max-height:100vh;object-fit:contain"></body></html>`);
+  const safeName = dutyEsc(doc.name || "Document");
+  if (doc.type && doc.type.startsWith("image/")) {
+    win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${safeName}</title></head><body style="margin:0;background:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:10px;padding:10px;box-sizing:border-box"><div style="display:flex;gap:8px"><a href="${doc.dataUrl}" download="${safeName}" style="padding:8px 14px;background:#4f46e5;color:#fff;text-decoration:none;border-radius:8px;font-family:sans-serif;font-size:13px;font-weight:700">⬇ Download</a><button onclick="window.print()" style="padding:8px 14px;background:#fff;color:#0f172a;border:0;border-radius:8px;font-family:sans-serif;font-size:13px;font-weight:700;cursor:pointer">🖨 Print</button></div><img src="${doc.dataUrl}" style="max-width:100%;max-height:90vh;object-fit:contain;border-radius:6px"></body></html>`);
   } else {
-    win.document.write(`<!DOCTYPE html><html><head><title>${doc.name || "Document"}</title></head><body style="margin:0"><iframe src="${doc.dataUrl}" style="width:100vw;height:100vh;border:0"></iframe></body></html>`);
+    win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${safeName}</title></head><body style="margin:0"><iframe src="${doc.dataUrl}" style="width:100vw;height:100vh;border:0"></iframe></body></html>`);
   }
   win.document.close();
 }
@@ -87,16 +150,66 @@ function autoFillDutyDays() {
   if (dEl && calc !== "") dEl.value = calc;
 }
 
+function toggleDutyCustomInput(selectId, wrapId) {
+  const sel = document.getElementById(selectId);
+  const wrap = document.getElementById(wrapId);
+  if (!sel || !wrap) return;
+  wrap.classList.toggle("hidden", sel.value !== "અન્ય");
+}
+
+function toggleBloOngoing() {
+  const chk = document.getElementById("dutyOngoing");
+  const toEl = document.getElementById("dutyToDate");
+  if (!chk || !toEl) return;
+  if (chk.checked) {
+    toEl.value = "";
+    toEl.disabled = true;
+    toEl.classList.add("bg-slate-100", "text-slate-400");
+  } else {
+    toEl.disabled = false;
+    toEl.classList.remove("bg-slate-100", "text-slate-400");
+  }
+}
+
+function getSortedDutyItems(category) {
+  return ensureGovtDutyStore()
+    .filter(x => x.category === category)
+    .sort((a, b) => {
+      const da = a.fromDate || a.createdAt || "";
+      const db = b.fromDate || b.createdAt || "";
+      if (db !== da) return db.localeCompare(da);
+      return (b.createdAt || "").localeCompare(a.createdAt || "");
+    });
+}
+
 async function saveGovtDutyRecord(e) {
   e.preventDefault();
   try {
     const store = ensureGovtDutyStore();
     const existing = editingDutyId ? store.find(x => x.id === editingDutyId) : null;
+    const cat = activeDutySubTab;
 
     const fromDate = (document.getElementById("dutyFromDate")?.value || "").trim();
-    const toDate = (document.getElementById("dutyToDate")?.value || "").trim();
+    const ongoing = cat === "blo" ? Boolean(document.getElementById("dutyOngoing")?.checked) : false;
+    const toDate = ongoing ? "" : (document.getElementById("dutyToDate")?.value || "").trim();
     const daysRaw = (document.getElementById("dutyDays")?.value || "").trim();
-    const days = daysRaw || String(calcDutyDays(fromDate, toDate) || "");
+    const days = (cat === "training" || cat === "assessment" || cat === "hlo")
+      ? (daysRaw || String(calcDutyDays(fromDate, toDate) || ""))
+      : "";
+
+    let role = "";
+    if (cat !== "blo") {
+      const roleSel = (document.getElementById("dutyRole")?.value || "").trim();
+      const roleOther = (document.getElementById("dutyRoleOther")?.value || "").trim();
+      role = roleSel === "અન્ય" ? (roleOther || "અન્ય") : roleSel;
+    }
+
+    let electionType = "";
+    if (cat === "election") {
+      const elSel = (document.getElementById("dutyElectionType")?.value || "").trim();
+      const elOther = (document.getElementById("dutyElectionTypeOther")?.value || "").trim();
+      electionType = elSel === "અન્ય" ? (elOther || "અન્ય") : elSel;
+    }
 
     const orderFile = document.getElementById("dutyOrderFile")?.files?.[0] || null;
     const certFile = document.getElementById("dutyCertFile")?.files?.[0] || null;
@@ -114,14 +227,20 @@ async function saveGovtDutyRecord(e) {
 
     const rec = {
       id: existing ? existing.id : ("duty_" + Date.now() + "_" + Math.floor(Math.random() * 10000)),
-      category: activeDutySubTab,
-      role: (document.getElementById("dutyRole")?.value || "").trim(),
-      electionType: activeDutySubTab === "election" ? (document.getElementById("dutyElectionType")?.value || "") : "",
+      category: cat,
+      role,
+      electionType,
       fromDate,
       toDate,
+      ongoing,
       days,
-      subject: activeDutySubTab !== "election" ? (document.getElementById("dutySubject")?.value || "").trim() : "",
+      subject: (cat === "training" || cat === "assessment") ? (document.getElementById("dutySubject")?.value || "").trim() : "",
+      acName: cat === "blo" ? (document.getElementById("dutyAcName")?.value || "").trim() : "",
+      partNo: cat === "blo" ? (document.getElementById("dutyPartNo")?.value || "").trim() : "",
+      phase: cat === "hlo" ? (document.getElementById("dutyPhase")?.value || "").trim() : "",
+      blockNo: cat === "hlo" ? (document.getElementById("dutyBlockNo")?.value || "").trim() : "",
       venue: (document.getElementById("dutyVenue")?.value || "").trim(),
+      remarks: (document.getElementById("dutyRemarks")?.value || "").trim(),
       orderScan,
       certScan,
       createdAt: existing?.createdAt || new Date().toISOString()
@@ -138,44 +257,194 @@ async function saveGovtDutyRecord(e) {
     editingDutyId = null;
     renderGovtDutyView();
     if (typeof syncWithDrive === "function") await syncWithDrive(true);
+    if (typeof showToast === "function") showToast("Govt. Duty નોંધ Drive માં સેવ થઈ ગઈ!", "✅");
   } catch (err) {
-    if (typeof showToast === "function") showToast(err.message, "❌");
+    if (typeof showToast === "function") showToast(err.message || "સેવ કરવામાં ભૂલ આવી.", "❌");
   }
 }
 
 async function deleteGovtDutyRecord(id) {
-  if (!confirm("આ Duty નોંધ કાઢી નાખવી છે?")) return;
+  if (!confirm("આ Govt. Duty નોંધ કાઢી નાખવી છે?")) return;
   appData.govtDuties = ensureGovtDutyStore().filter(x => x.id !== id);
   renderGovtDutyView();
   if (typeof syncWithDrive === "function") await syncWithDrive(true);
 }
 
-function renderGovtDutyView() {
-  const host = document.getElementById("govtDutyHost");
-  if (!host) return;
+function buildDutyFormHTML(cat, editing) {
+  const roles = DUTY_ROLE_OPTIONS[cat] || [];
+  const isCustomRole = Boolean(editing?.role && roles.length && !roles.includes(editing.role));
+  const selectedRole = isCustomRole ? "અન્ય" : (editing?.role || roles[0] || "");
 
-  const store = ensureGovtDutyStore();
-  // Latest first (Date descending, then createdAt descending)
-  const items = store
-    .filter(x => x.category === activeDutySubTab)
-    .sort((a, b) => {
-      const da = a.fromDate || a.createdAt || "";
-      const db = b.fromDate || b.createdAt || "";
-      if (db !== da) return db.localeCompare(da);
-      return (b.createdAt || "").localeCompare(a.createdAt || "");
-    });
+  const isCustomElection = Boolean(editing?.electionType && !ELECTION_TYPES.includes(editing.electionType));
+  const selectedElection = isCustomElection ? "અન્ય" : (editing?.electionType || ELECTION_TYPES[0]);
 
-  const editing = editingDutyId ? store.find(x => x.id === editingDutyId) : null;
-  const roles = DUTY_ROLE_OPTIONS[activeDutySubTab] || [];
-  const isElection = activeDutySubTab === "election";
+  const certLabel = cat === "blo"
+    ? "Relieving / Certificate Scan (વૈકલ્પિક)"
+    : "Certificate Scan / Photo (વૈકલ્પિક)";
 
-  const tabs = [
-    { key: "training", label: "🎓 Training" },
-    { key: "assessment", label: "📝 Board Paper Assessment" },
-    { key: "election", label: "🗳️ Election Duty" }
-  ];
+  let fieldsHtml = "";
 
-  const formHtml = dutyFormOpen ? `
+  if (cat === "training" || cat === "assessment") {
+    fieldsHtml = `
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Role</label>
+        <select id="dutyRole" onchange="toggleDutyCustomInput('dutyRole','dutyRoleOtherWrap')" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold min-h-[42px]">
+          ${roles.map(r => `<option value="${dutyEsc(r)}" ${selectedRole === r ? "selected" : ""}>${dutyEsc(r)}</option>`).join("")}
+        </select>
+      </div>
+
+      <div id="dutyRoleOtherWrap" class="${selectedRole === "અન્ય" ? "" : "hidden"}">
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">અન્ય Role લખો</label>
+        <input id="dutyRoleOther" type="text" value="${dutyEsc(isCustomRole ? editing.role : "")}" placeholder="Role લખો" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">From Date</label>
+        <input id="dutyFromDate" type="date" onchange="autoFillDutyDays()" value="${dutyEsc(editing?.fromDate || "")}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">To Date</label>
+        <input id="dutyToDate" type="date" onchange="autoFillDutyDays()" value="${dutyEsc(editing?.toDate || "")}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Days</label>
+        <input id="dutyDays" type="number" min="1" value="${dutyEsc(editing?.days || "")}" placeholder="દિવસ (ઓટો)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">વિષય</label>
+        <input id="dutySubject" type="text" value="${dutyEsc(editing?.subject || "")}" placeholder="વિષય" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+      </div>
+
+      <div class="sm:col-span-2">
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">સ્થળ</label>
+        <input id="dutyVenue" type="text" value="${dutyEsc(editing?.venue || "")}" placeholder="સ્થળ / કેન્દ્ર" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+      </div>
+    `;
+  } else if (cat === "election") {
+    fieldsHtml = `
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Election Type</label>
+        <select id="dutyElectionType" onchange="toggleDutyCustomInput('dutyElectionType','dutyElectionOtherWrap')" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold min-h-[42px]">
+          ${ELECTION_TYPES.map(v => `<option value="${dutyEsc(v)}" ${selectedElection === v ? "selected" : ""}>${dutyEsc(v)}</option>`).join("")}
+        </select>
+      </div>
+
+      <div id="dutyElectionOtherWrap" class="${selectedElection === "અન્ય" ? "" : "hidden"}">
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">અન્ય Election Type</label>
+        <input id="dutyElectionTypeOther" type="text" value="${dutyEsc(isCustomElection ? editing.electionType : "")}" placeholder="ચૂંટણીનો પ્રકાર" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Role</label>
+        <select id="dutyRole" onchange="toggleDutyCustomInput('dutyRole','dutyRoleOtherWrap')" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold min-h-[42px]">
+          ${roles.map(r => `<option value="${dutyEsc(r)}" ${selectedRole === r ? "selected" : ""}>${dutyEsc(r)}</option>`).join("")}
+        </select>
+      </div>
+
+      <div id="dutyRoleOtherWrap" class="${selectedRole === "અન્ય" ? "" : "hidden"}">
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">અન્ય Role લખો</label>
+        <input id="dutyRoleOther" type="text" value="${dutyEsc(isCustomRole ? editing.role : "")}" placeholder="Role લખો" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">From Date</label>
+        <input id="dutyFromDate" type="date" value="${dutyEsc(editing?.fromDate || "")}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">To Date</label>
+        <input id="dutyToDate" type="date" value="${dutyEsc(editing?.toDate || "")}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
+      </div>
+
+      <div class="sm:col-span-2">
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">સ્થળ / બૂથ</label>
+        <input id="dutyVenue" type="text" value="${dutyEsc(editing?.venue || "")}" placeholder="બૂથ / મતદાન મથક / સ્થળ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+      </div>
+    `;
+  } else if (cat === "blo") {
+    const isOngoing = Boolean(editing?.ongoing);
+    fieldsHtml = `
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">વિધાનસભા / AC No. &amp; Name</label>
+        <input id="dutyAcName" type="text" value="${dutyEsc(editing?.acName || "")}" placeholder="દા.ત. 179 - વલસાડ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">ભાગ નં. (Part No.)</label>
+        <input id="dutyPartNo" type="text" value="${dutyEsc(editing?.partNo || "")}" placeholder="દા.ત. 142" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
+      </div>
+
+      <div class="sm:col-span-2">
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">બૂથ / સ્થળ</label>
+        <input id="dutyVenue" type="text" value="${dutyEsc(editing?.venue || "")}" placeholder="મતદાન મથકનું નામ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">From Date (નિમણૂક તારીખ)</label>
+        <input id="dutyFromDate" type="date" value="${dutyEsc(editing?.fromDate || "")}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-[11px] font-bold text-slate-600">To Date (છૂટા થયાની તારીખ)</label>
+          <label class="inline-flex items-center gap-1 text-[11px] font-extrabold text-indigo-700 cursor-pointer">
+            <input id="dutyOngoing" type="checkbox" onchange="toggleBloOngoing()" ${isOngoing ? "checked" : ""} class="accent-indigo-600">
+            હજી ચાલુ છે
+          </label>
+        </div>
+        <input id="dutyToDate" type="date" value="${dutyEsc(isOngoing ? "" : (editing?.toDate || ""))}" ${isOngoing ? "disabled" : ""} class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px] ${isOngoing ? "bg-slate-100 text-slate-400" : ""}">
+      </div>
+    `;
+  } else if (cat === "hlo") {
+    fieldsHtml = `
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Role</label>
+        <select id="dutyRole" onchange="toggleDutyCustomInput('dutyRole','dutyRoleOtherWrap')" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold min-h-[42px]">
+          ${roles.map(r => `<option value="${dutyEsc(r)}" ${selectedRole === r ? "selected" : ""}>${dutyEsc(r)}</option>`).join("")}
+        </select>
+      </div>
+
+      <div id="dutyRoleOtherWrap" class="${selectedRole === "અન્ય" ? "" : "hidden"}">
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">અન્ય Role લખો</label>
+        <input id="dutyRoleOther" type="text" value="${dutyEsc(isCustomRole ? editing.role : "")}" placeholder="Role લખો" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Phase / Year</label>
+        <input id="dutyPhase" type="text" value="${dutyEsc(editing?.phase || "")}" placeholder="દા.ત. Census 2027 - House Listing" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">HLB / Block &amp; Ward No.</label>
+        <input id="dutyBlockNo" type="text" value="${dutyEsc(editing?.blockNo || "")}" placeholder="દા.ત. Ward 4 / Block 12" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">From Date</label>
+        <input id="dutyFromDate" type="date" onchange="autoFillDutyDays()" value="${dutyEsc(editing?.fromDate || "")}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">To Date</label>
+        <input id="dutyToDate" type="date" onchange="autoFillDutyDays()" value="${dutyEsc(editing?.toDate || "")}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Days</label>
+        <input id="dutyDays" type="number" min="1" value="${dutyEsc(editing?.days || "")}" placeholder="દિવસ (ઓટો)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">સ્થળ / વિસ્તાર</label>
+        <input id="dutyVenue" type="text" value="${dutyEsc(editing?.venue || "")}" placeholder="કામગીરીનો વિસ્તાર / ગામ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+      </div>
+    `;
+  }
+
+  return `
     <form onsubmit="saveGovtDutyRecord(event)" class="bg-white rounded-2xl p-4 border-2 border-indigo-200 shadow-xs space-y-3">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">
         <h3 class="text-sm font-extrabold text-indigo-950">${editing ? "નોંધ સુધારો" : "નવી નોંધ ઉમેરો"}</h3>
@@ -183,62 +452,30 @@ function renderGovtDutyView() {
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        ${isElection ? `
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Election Type</label>
-            <select id="dutyElectionType" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold min-h-[42px]">
-              ${ELECTION_TYPES.map(v => `<option value="${v}" ${editing?.electionType === v ? "selected" : ""}>${v}</option>`).join("")}
-            </select>
-          </div>` : ""}
-
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">Role</label>
-          <select id="dutyRole" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold min-h-[42px]">
-            ${roles.map(r => `<option value="${r}" ${editing?.role === r ? "selected" : ""}>${r}</option>`).join("")}
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">From Date</label>
-          <input id="dutyFromDate" type="date" onchange="autoFillDutyDays()" value="${editing?.fromDate || ""}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">To Date</label>
-          <input id="dutyToDate" type="date" onchange="autoFillDutyDays()" value="${editing?.toDate || ""}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
-        </div>
-
-        ${!isElection ? `
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Days</label>
-            <input id="dutyDays" type="number" min="1" value="${editing?.days || ""}" placeholder="દિવસ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold min-h-[42px]">
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">વિષય</label>
-            <input id="dutySubject" type="text" value="${(editing?.subject || "").replace(/"/g, "&quot;")}" placeholder="વિષય" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
-          </div>` : ""}
-
-        <div class="${isElection ? "" : "sm:col-span-2"}">
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">સ્થળ</label>
-          <input id="dutyVenue" type="text" value="${(editing?.venue || "").replace(/"/g, "&quot;")}" placeholder="સ્થળ / કેન્દ્ર / બૂથ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
+        ${fieldsHtml}
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Order No. / Remarks (વૈકલ્પિક)</label>
+          <input id="dutyRemarks" type="text" value="${dutyEsc(editing?.remarks || "")}" placeholder="ઓર્ડર નંબર કે વધારાની નોંધ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold min-h-[42px]">
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-dashed border-slate-200">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-dashed border-slate-200">
         <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 space-y-1">
           <label class="block text-[11px] font-extrabold text-slate-700">Order Scan / Photo (વૈકલ્પિક)</label>
           <input id="dutyOrderFile" type="file" accept="image/*,.pdf" capture="environment" class="w-full text-xs">
           ${editing?.orderScan ? `
-            <label class="flex items-center gap-1.5 text-[11px] text-rose-700 font-bold pt-1">
+            <p class="text-[10px] text-emerald-700 font-bold truncate">હાલની ફાઇલ: ${dutyEsc(editing.orderScan.name)}</p>
+            <label class="flex items-center gap-1.5 text-[11px] text-rose-700 font-bold pt-0.5">
               <input id="dutyRemoveOrder" type="checkbox"> હાલનો Order કાઢી નાખો
             </label>` : ""}
         </div>
 
         <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 space-y-1">
-          <label class="block text-[11px] font-extrabold text-slate-700">Certificate Scan / Photo (વૈકલ્પિક)</label>
+          <label class="block text-[11px] font-extrabold text-slate-700">${certLabel}</label>
           <input id="dutyCertFile" type="file" accept="image/*,.pdf" capture="environment" class="w-full text-xs">
           ${editing?.certScan ? `
-            <label class="flex items-center gap-1.5 text-[11px] text-rose-700 font-bold pt-1">
+            <p class="text-[10px] text-emerald-700 font-bold truncate">હાલની ફાઇલ: ${dutyEsc(editing.certScan.name)}</p>
+            <label class="flex items-center gap-1.5 text-[11px] text-rose-700 font-bold pt-0.5">
               <input id="dutyRemoveCert" type="checkbox"> હાલનું Certificate કાઢી નાખો
             </label>` : ""}
         </div>
@@ -247,57 +484,245 @@ function renderGovtDutyView() {
       <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-indigo-800 text-white text-xs font-extrabold min-h-[44px]">
         💾 Drive માં સાચવો
       </button>
-    </form>` : "";
+    </form>
+  `;
+}
+
+function buildDutyCardHTML(item, idx) {
+  const cat = item.category;
+  const fStr = dutyFmtDate(item.fromDate);
+  const tStr = cat === "blo" && item.ongoing ? "ચાલુ છે" : dutyFmtDate(item.toDate);
+  const dRange = [fStr, tStr].filter(Boolean).join(" → ") || "–";
+
+  const orderBtn = item.orderScan?.dataUrl
+    ? `<button type="button" onclick="openScanPreview('${item.id}','orderScan')" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px] font-extrabold">📄 Order</button>`
+    : "";
+  const certBtn = item.certScan?.dataUrl
+    ? `<button type="button" onclick="openScanPreview('${item.id}','certScan')" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">🏅 ${cat === "blo" ? "Relieving / Certi" : "Certificate"}</button>`
+    : "";
+
+  let badges = `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 text-[11px] font-extrabold">#${idx + 1}</span>`;
+  let bodyLines = "";
+
+  if (cat === "blo") {
+    if (item.acName) badges += `<span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold">${dutyEsc(item.acName)}</span>`;
+    if (item.partNo) badges += `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-extrabold">Part: ${dutyEsc(item.partNo)}</span>`;
+    if (item.ongoing) badges += `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">● ચાલુ છે</span>`;
+    bodyLines = `
+      <p class="text-xs font-bold text-slate-700 mt-1.5">📅 ${dutyEsc(dRange)}</p>
+      ${item.venue ? `<p class="text-xs font-semibold text-slate-700 mt-0.5">📍 બૂથ / સ્થળ: ${dutyEsc(item.venue)}</p>` : ""}
+    `;
+  } else if (cat === "hlo") {
+    badges += `<span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold">${dutyEsc(item.role || "–")}</span>`;
+    if (item.phase) badges += `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-extrabold">${dutyEsc(item.phase)}</span>`;
+    if (item.days) badges += `<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 text-[11px] font-bold">${dutyEsc(item.days)} Days</span>`;
+    bodyLines = `
+      <p class="text-xs font-bold text-slate-700 mt-1.5">📅 ${dutyEsc(dRange)}</p>
+      ${item.blockNo ? `<p class="text-xs font-bold text-slate-800 mt-0.5">🔢 HLB / Ward: ${dutyEsc(item.blockNo)}</p>` : ""}
+      ${item.venue ? `<p class="text-xs font-semibold text-slate-600 mt-0.5">📍 સ્થળ: ${dutyEsc(item.venue)}</p>` : ""}
+    `;
+  } else {
+    badges += `<span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold">${dutyEsc(item.role || "–")}</span>`;
+    if (item.electionType) badges += `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-extrabold">${dutyEsc(item.electionType)}</span>`;
+    if (item.days) badges += `<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 text-[11px] font-bold">${dutyEsc(item.days)} Days</span>`;
+    bodyLines = `
+      <p class="text-xs font-bold text-slate-700 mt-1.5">📅 ${dutyEsc(dRange)}</p>
+      ${item.subject ? `<p class="text-xs font-bold text-slate-800 mt-0.5">📘 વિષય: ${dutyEsc(item.subject)}</p>` : ""}
+      ${item.venue ? `<p class="text-xs font-semibold text-slate-600 mt-0.5">📍 સ્થળ: ${dutyEsc(item.venue)}</p>` : ""}
+    `;
+  }
+
+  return `
+    <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-2">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-1.5">${badges}</div>
+          ${bodyLines}
+          ${item.remarks ? `<p class="text-[11px] font-semibold text-slate-500 mt-1">📝 ${dutyEsc(item.remarks)}</p>` : ""}
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="toggleDutyForm('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-extrabold">✎</button>
+          <button type="button" onclick="deleteGovtDutyRecord('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-extrabold">🗑️</button>
+        </div>
+      </div>
+      ${(orderBtn || certBtn) ? `<div class="flex flex-wrap gap-2 pt-1.5 border-t border-slate-100">${orderBtn}${certBtn}</div>` : ""}
+    </div>
+  `;
+}
+
+function printGovtDutyTab() {
+  const cat = activeDutySubTab;
+  const tabMeta = DUTY_TABS.find(t => t.key === cat) || DUTY_TABS[0];
+  const items = getSortedDutyItems(cat);
+  const t = appData.teacher || {};
+
+  let headers = [];
+  let rowsHtml = "";
+
+  if (cat === "training" || cat === "assessment") {
+    headers = ["ક્રમ", "Role", "From Date", "To Date", "Days", "વિષય", "સ્થળ", "Remarks", "Order", "Certi"];
+    rowsHtml = items.map((it, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${dutyEsc(it.role)}</td>
+        <td>${dutyEsc(dutyFmtDate(it.fromDate))}</td>
+        <td>${dutyEsc(dutyFmtDate(it.toDate))}</td>
+        <td>${dutyEsc(it.days)}</td>
+        <td class="text-left">${dutyEsc(it.subject)}</td>
+        <td class="text-left">${dutyEsc(it.venue)}</td>
+        <td class="text-left">${dutyEsc(it.remarks)}</td>
+        <td>${it.orderScan ? "✓" : ""}</td>
+        <td>${it.certScan ? "✓" : ""}</td>
+      </tr>`).join("");
+  } else if (cat === "election") {
+    headers = ["ક્રમ", "Election Type", "Role", "From Date", "To Date", "સ્થળ / બૂથ", "Remarks", "Order", "Certi"];
+    rowsHtml = items.map((it, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${dutyEsc(it.electionType)}</td>
+        <td>${dutyEsc(it.role)}</td>
+        <td>${dutyEsc(dutyFmtDate(it.fromDate))}</td>
+        <td>${dutyEsc(dutyFmtDate(it.toDate))}</td>
+        <td class="text-left">${dutyEsc(it.venue)}</td>
+        <td class="text-left">${dutyEsc(it.remarks)}</td>
+        <td>${it.orderScan ? "✓" : ""}</td>
+        <td>${it.certScan ? "✓" : ""}</td>
+      </tr>`).join("");
+  } else if (cat === "blo") {
+    headers = ["ક્રમ", "AC No. & Name", "Part No.", "બૂથ / સ્થળ", "From Date", "To Date / Status", "Order No. / Remarks", "Order", "Relieving"];
+    rowsHtml = items.map((it, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td class="text-left">${dutyEsc(it.acName)}</td>
+        <td>${dutyEsc(it.partNo)}</td>
+        <td class="text-left">${dutyEsc(it.venue)}</td>
+        <td>${dutyEsc(dutyFmtDate(it.fromDate))}</td>
+        <td>${it.ongoing ? "ચાલુ છે" : dutyEsc(dutyFmtDate(it.toDate))}</td>
+        <td class="text-left">${dutyEsc(it.remarks)}</td>
+        <td>${it.orderScan ? "✓" : ""}</td>
+        <td>${it.certScan ? "✓" : ""}</td>
+      </tr>`).join("");
+  } else if (cat === "hlo") {
+    headers = ["ક્રમ", "Role", "Phase / Year", "From Date", "To Date", "Days", "HLB / Ward No.", "સ્થળ / વિસ્તાર", "Remarks", "Order", "Certi"];
+    rowsHtml = items.map((it, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${dutyEsc(it.role)}</td>
+        <td class="text-left">${dutyEsc(it.phase)}</td>
+        <td>${dutyEsc(dutyFmtDate(it.fromDate))}</td>
+        <td>${dutyEsc(dutyFmtDate(it.toDate))}</td>
+        <td>${dutyEsc(it.days)}</td>
+        <td>${dutyEsc(it.blockNo)}</td>
+        <td class="text-left">${dutyEsc(it.venue)}</td>
+        <td class="text-left">${dutyEsc(it.remarks)}</td>
+        <td>${it.orderScan ? "✓" : ""}</td>
+        <td>${it.certScan ? "✓" : ""}</td>
+      </tr>`).join("");
+  }
+
+  if (!items.length) {
+    rowsHtml = `<tr><td colspan="${headers.length}" style="padding:14px;color:#64748b">કોઈ નોંધ ઉપલબ્ધ નથી.</td></tr>`;
+  }
+
+  const win = window.open("", "_blank");
+  if (!win) return;
+  win.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>${dutyEsc(tabMeta.printTitle)}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        font-family: 'Times New Roman', 'Cambria Math', 'Cambria', 'Noto Sans Gujarati', Georgia, serif;
+        margin: 0;
+        padding: 6px;
+        color: #0f172a;
+        background: #fff;
+      }
+      .head-box { text-align: center; border-bottom: 1.5px solid #1e293b; padding-bottom: 6px; margin-bottom: 10px; }
+      .head-box h2 { margin: 0 0 2px; font-size: 16px; text-transform: uppercase; }
+      .head-box h3 { margin: 0 0 3px; font-size: 13px; color: #1e1b4b; }
+      .head-box p { margin: 0; font-size: 11.5px; font-weight: 700; color: #334155; }
+      table { width: 100%; border-collapse: collapse; font-size: 11px; }
+      th, td { border: 1px solid #1e293b; padding: 6px 5px; height: 26px; line-height: 1.4; text-align: center; vertical-align: middle; }
+      th { background: #1e1b4b; color: #fff; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      td.text-left { text-align: left; }
+      thead { display: table-header-group; }
+      tr { page-break-inside: avoid; break-inside: avoid; }
+      .sign-bar { display: flex; justify-content: space-between; margin-top: 28px; font-size: 11.5px; font-weight: 700; }
+      @media print {
+        @page { size: A4 landscape; margin: 7mm; }
+        body { padding: 0; }
+      }
+    </style>
+  </head><body>
+    <div class="head-box">
+      <h2>${dutyEsc(t.school || "BAI AVABAI HIGH SCHOOL, VALSAD")}</h2>
+      <h3>${dutyEsc(tabMeta.printTitle)}</h3>
+      <p>Teacher: ${dutyEsc(t.name || "")} • Year: ${dutyEsc(t.year || "2026-27")}</p>
+    </div>
+    <table>
+      <thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div class="sign-bar">
+      <span>Teacher's Signature: _____________________</span>
+      <span>Principal's Signature: _____________________</span>
+    </div>
+    <script>
+      (function () {
+        function go() { window.print(); }
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => setTimeout(go, 250));
+        } else {
+          setTimeout(go, 500);
+        }
+      })();
+    <\/script>
+  </body></html>`);
+  win.document.close();
+}
+
+function renderGovtDutyView() {
+  const host = document.getElementById("govtDutyHost");
+  if (!host) return;
+
+  const store = ensureGovtDutyStore();
+  const items = getSortedDutyItems(activeDutySubTab);
+  const editing = editingDutyId ? store.find(x => x.id === editingDutyId) : null;
+
+  const tabCounts = {};
+  DUTY_TABS.forEach(t => { tabCounts[t.key] = store.filter(x => x.category === t.key).length; });
+
+  const formHtml = dutyFormOpen ? buildDutyFormHTML(activeDutySubTab, editing) : "";
 
   const listHtml = !items.length
-    ? `<div class="bg-white rounded-2xl p-6 text-center border border-dashed border-slate-300 text-xs text-slate-500">આ વિભાગમાં હજી કોઈ નોંધ નથી.</div>`
-    : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        ${items.map(item => {
-          const dRange = [item.fromDate, item.toDate].filter(Boolean).join(" → ") || "–";
-          const orderBtn = item.orderScan?.dataUrl
-            ? `<button type="button" onclick="openScanPreview('${item.id}','orderScan')" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px] font-extrabold">📄 Order</button>`
-            : "";
-          const certBtn = item.certScan?.dataUrl
-            ? `<button type="button" onclick="openScanPreview('${item.id}','certScan')" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">🏅 Certificate</button>`
-            : "";
-
-          return `
-            <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold">${item.role || "–"}</span>
-                    ${item.electionType ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-extrabold">${item.electionType}</span>` : ""}
-                    ${item.days ? `<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 text-[11px] font-bold">${item.days} Days</span>` : ""}
-                  </div>
-                  <p class="text-xs font-bold text-slate-700 mt-1.5">📅 ${dRange}</p>
-                  ${item.subject ? `<p class="text-xs font-bold text-slate-800 mt-0.5">📘 વિષય: ${item.subject}</p>` : ""}
-                  ${item.venue ? `<p class="text-xs font-semibold text-slate-600 mt-0.5">📍 સ્થળ: ${item.venue}</p>` : ""}
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="toggleDutyForm('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-extrabold">✎</button>
-                  <button type="button" onclick="deleteGovtDutyRecord('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-extrabold">🗑️</button>
-                </div>
-              </div>
-              ${(orderBtn || certBtn) ? `<div class="flex flex-wrap gap-2 pt-1.5 border-t border-slate-100">${orderBtn}${certBtn}</div>` : ""}
-            </div>`;
-        }).join("")}
-      </div>`;
+    ? `<div class="bg-white rounded-2xl p-6 text-center border border-dashed border-slate-300 text-xs text-slate-500">આ વિભાગમાં હજી કોઈ નોંધ નથી. ઉપર <b>+ નવી નોંધ</b> પર ક્લિક કરી ઉમેરો.</div>`
+    : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${items.map((item, i) => buildDutyCardHTML(item, i)).join("")}</div>`;
 
   host.innerHTML = `
     <div class="space-y-3.5">
-      <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2">
+      <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs space-y-2.5">
         <div class="flex flex-wrap gap-1.5">
-          ${tabs.map(t => `
+          ${DUTY_TABS.map(t => `
             <button type="button" onclick="switchDutySubTab('${t.key}')"
-              class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition min-h-[40px] ${activeDutySubTab === t.key ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-200"}">
-              ${t.label}
+              class="px-3 py-2 rounded-xl text-xs font-extrabold transition min-h-[40px] flex items-center gap-1.5 ${activeDutySubTab === t.key ? "bg-indigo-600 text-white shadow-xs" : "bg-slate-800 text-slate-200"}">
+              <span>${t.label}</span>
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] ${activeDutySubTab === t.key ? "bg-white/20 text-white" : "bg-slate-700 text-slate-300"}">${tabCounts[t.key]}</span>
             </button>`).join("")}
         </div>
-        <button type="button" onclick="toggleDutyForm()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold min-h-[40px]">
-          + નવી નોંધ
-        </button>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <span class="text-xs font-extrabold text-slate-600">કુલ નોંધ: ${items.length}</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="printGovtDutyTab()" class="px-3.5 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold min-h-[40px]">
+              🖨️ Print / PDF
+            </button>
+            <button type="button" onclick="toggleDutyForm()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold min-h-[40px]">
+              + નવી નોંધ
+            </button>
+          </div>
+        </div>
       </div>
+
       ${formHtml}
       ${listHtml}
     </div>
