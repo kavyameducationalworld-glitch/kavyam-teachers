@@ -120,7 +120,12 @@ const Master=(()=>{
  }
  function quiz(body){
    if($('quizForm'))return;
-   body.innerHTML=`<div class="bar">${sheet(0,624900,'Quiz Settings')}${sheet(0,624901,'Quiz Library')}${sheet(0,624902,'Question Bank')}${sheet(0,624903,'Live Results')}</div>
+   body.innerHTML=`<article class="feature"><small>ONLINE QUIZ · ADMIN</small>
+   <h2>ક્વિઝ મેનેજ કરો</h2><p>નવી ક્વિઝ બનાવો, સમય ગોઠવો અને લિંક મેળવો. અહીંથી Live બંધ કરી શકશો, પરિણામ જોઈ શકશો અને વિજેતાની જાહેરાત તૈયાર કરી શકશો.</p>
+   <a class="link" style="background:#ffda89;color:#182145;width:fit-content" target="_blank" rel="noopener noreferrer" href="https://script.google.com/macros/s/AKfycbx89e2NNjrIXtOfYOUIm7tmhDaC8-4j5YkWT8vqoww/dev?admin=1">ક્વિઝ મેનેજ કરો ↗</a>
+   <p>એડમિનના Google એકાઉન્ટથી ખોલો. વિદ્યાર્થીઓને ‘લિંક મેળવો’માંથી મળતી લિંક જ મોકલો.</p></article>
+   <details id="manualQuiz"><summary>Google Sheet દ્વારા ક્વિઝ બનાવો અથવા WhatsApp મેસેજ તૈયાર કરો</summary>
+   <div class="bar">${sheet(0,624900,'Quiz Settings')}${sheet(0,624901,'Quiz Library')}${sheet(0,624902,'Question Bank')}${sheet(0,624903,'Live Results')}</div>
    <div class="pair"><article><h2>ક્વિઝ તૈયાર કરો</h2><form id="quizForm">
    <label>વિષય<select id="qs">${options(Object.keys(subjects))}</select></label>
    <label>ક્વિઝનું નામ<input id="qt" required placeholder="પ્રકરણ અને શીર્ષક"></label>
@@ -135,7 +140,7 @@ const Master=(()=>{
    <li>Quiz Settingsમાં આપેલી પંક્તિ મૂકો અને એ જ પંક્તિ પસંદ રાખો.</li>
    <li><b>Kavyam Quiz → Publish selected settings row</b> પસંદ કરો. બંધ કરવા <b>Close selected live quiz</b> વાપરો.</li></ol></article>
    <article><h2>WhatsApp પર શેર કરો</h2><p>Quiz Libraryમાંથી એક પંક્તિના A થી C કૉલમ કૉપી કરીને અહીં મૂકો. લિંક મોકલતાં પહેલાં ખોલીને તપાસો.</p>
-   <form id="shareForm"><label>Quiz ID · Subject · Title<textarea id="shareRow" required placeholder="Quiz Library → A:C"></textarea></label><button class="primary">મેસેજ બનાવો</button></form><div id="shareOut"></div></article></div></div>`;
+   <form id="shareForm"><label>Quiz ID · Subject · Title<textarea id="shareRow" required placeholder="Quiz Library → A:C"></textarea></label><button class="primary">મેસેજ બનાવો</button></form><div id="shareOut"></div></article></div></div></details>`;
    add();
  }
  function add(){
