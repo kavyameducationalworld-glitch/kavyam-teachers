@@ -1280,8 +1280,7 @@ const isLocked = isCurrentDateLocked();
       const dt = formatDDMMYYYY(currentDate);
       const school = appData.teacher.school || "શાળા";
       const teacher = appData.teacher.name || "વર્ગશિક્ષક";
-      const msg = `નમસ્તે વાલીશ્રી,\n${school} તરફથી જણાવવાનું કે આપના બાળક *${s.name}* (રોલ નં. ${s.roll}, GR: ${s.grNo || "-"}, ${getCurrentClassLabel()}) આજે તારીખ *${dt}* ના રોજ *ગેરહાજર* છે. કૃપા કરીને ગેરહાજરીનું કારણ જણાવશો.\n- ${teacher}`;
-      const rawPhone = (s.whatsapp || s.fatherMobile || "").replace(/\D/g, "");
+      const msg = `નમસ્તે વાલીશ્રી,\n${school} તરફથી જણાવવાનું કે આપના બાળક *${s.name}* (રોલ નં. ${s.roll}, ${getCurrentClassLabel()}) આજે તારીખ *${dt}* ના રોજ *ગેરહાજર* છે. કૃપા કરીને ગેરહાજરીનું કારણ જણાવશો.\n- ${teacher}`;
       const phone = rawPhone.length === 10 ? "91" + rawPhone : rawPhone;
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
     }
