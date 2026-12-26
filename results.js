@@ -835,11 +835,12 @@ function getSubjectExaminerName(def) {
 }
 
 function formatInternalStudentName(s) {
-  const fn = (s.firstName || "").trim().toUpperCase();
+  const tc = v => (typeof toTitleCaseName === "function" ? toTitleCaseName(v) : String(v || "").trim());
+  const fn = tc(s.firstName);
   const fInit = (s.fatherName || "").trim() ? (s.fatherName.trim()[0].toUpperCase() + ".") : "";
-  const sur = (s.surname || "").trim().toUpperCase();
+  const sur = tc(s.surname);
   if (fn || sur) return `${fn} ${fInit} ${sur}`.trim();
-  return String(s.name || "").toUpperCase();
+  return tc(s.name);
 }
 
 function calcSubjectInternalRow(student, sub) {
