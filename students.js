@@ -13,6 +13,15 @@ const RELIGIONS = ["હિન્દુ", "મુસ્લિમ", "ખ્રિ�
 const CATEGORIES = ["GEN", "OBC", "SC", "ST"];
 const STATUSES = ["Active", "Left", "Transferred", "Dropout"];
 
+function toTitleCaseName(str) {
+  return String(str || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .split(" ")
+    .map(w => (w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : ""))
+    .join(" ");
+}
+
 function normalizeStudentRecord(s) {
   const gRaw = String(s.gender || "").trim();
   const gender = (gRaw === "Male" || gRaw === "M" || gRaw === "કુમાર" || gRaw === "Boy") ? "કુમાર" : "કન્યા";
@@ -21,19 +30,22 @@ function normalizeStudentRecord(s) {
     Jain: "જૈન", Sikh: "શીખ", Buddhist: "બૌદ્ધ", Other: "અન્ય"
   };
   const religion = relMap[s.religion] || s.religion || "હિન્દુ";
-  const builtName = [s.firstName, s.fatherName, s.surname].filter(Boolean).join(" ").trim();
-  const fullName = builtName || s.name || "";
+  const firstName = toTitleCaseName(s.firstName);
+  const fatherName = toTitleCaseName(s.fatherName);
+  const surname = toTitleCaseName(s.surname);
+  const motherName = toTitleCaseName(s.motherName);
+  const builtName = [firstName, fatherName, surname].filter(Boolean).join(" ").trim();
+  const fullName = builtName || toTitleCaseName(s.name);
 
   return {
     id: s.id || ("st_" + Date.now() + "_" + Math.floor(Math.random() * 100000)),
     roll: Number(s.roll) || 0,
     grNo: String(s.grNo || ""),
-    firstName: s.firstName || "",
-    fatherName: s.fatherName || "",
-    surname: s.surname || "",
-    motherName: s.motherName || "",
+    firstName,
+    fatherName,
+    surname,
+    motherName,
     name: fullName,
-    gender,
     birthDate: s.birthDate || "",
     religion,
     subCaste: s.subCaste || "",
