@@ -221,32 +221,94 @@ function renderClassMarksUI() {
   else renderClassBoardEntry(activeStudents.find(s => s.id === mkBoardStudentId), allSubs);
 }
 
-// --- 1A. Regular Marks Entry + Excel Paste ---
+const MK_OPT_SUBJECT_NAMES = ["P.T.", "Computer", "Drawing", "Music"];
+
+function isClassSplit50(sub, exam) {
+  return String(appData.teacher.std) === "10" &&
+    (exam === "First" || exam === "Second") &&
+    sub?.kind === "opt";
+}
+
+function isSbStd10OptSplit(book, title) {
+  return String(book?.std) === "10" &&
+    (title === "First" || title === "Second") &&
+    MK_OPT_SUBJECT_NAMES.includes(book?.subject);
+}
+
+// --- 1A. Regular Marks Entry + Excel Paste (With Std 10 Opt 50 Th + 50 Pr) ---
 function renderClassRegularEntry(sub) {
   const ws = document.getElementById("mkClassWorkspace");
   if (!sub) return;
-  const max = sub.maxFor(mkExam);
+  const split50 = isClassSplit50(sub, mkExam);
+  const max = split50 ? 100 : sub.maxFor(mkExam);
   const fieldKey = `${mkExam} / ${sub.id}`;
+  const thKey = `${mkExam} Theory / ${sub.id}`;
+  const prKey = `${mkExam} Practical / ${sub.id}`;
 
   ws.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 bg-indigo-950 text-white rounded-2xl px-4 py-2.5 text-xs font-bold sticky top-[62px] z-20 shadow-md">
-      <span>${sub.name} • કુલ ગુણ: ${max} ${sub.teacher ? "• " + sub.teacher : ""}</span>
+      <span>${sub.name} • ${split50 ? "50 Theory + 50 Practical = 100" : `કુલ ગુણ: ${max}`} ${sub.teacher ? "• " + sub.teacher : ""}</span>
       <span id="mkLiveCounter">ગણતરી...</span>
     </div>
 
     <details id="mkExcelDetails" class="bg-white rounded-2xl p-3.5 border border-indigo-200 shadow-xs text-xs">
       <summary class="font-extrabold text-indigo-800 cursor-pointer">📋 Excel માંથી સીધા ગુણ પેસ્ટ કરો (${sub.students.length} પંક્તિ)</summary>
       <div class="mt-2.5 space-y-2">
-        <p class="text-[11px] text-slate-500">માત્ર ગુણની ૧ કોલમ રોલ નંબરના ક્રમમાં પેસ્ટ કરો (0 થી ${max} અથવા AB). ખાલી લાઇન યથાવત્ રહેશે.</p>
-        <textarea id="mkExcelText" rows="4" placeholder="45&#10;38&#10;AB&#10;29" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs font-mono"></textarea>
-        <button type="button" onclick="applyClassExcelPaste('${sub.id}', ${max})" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
+        <p class="text-[11px] text-slate-500">
+          ${split50
+            ? "Theory (0–50) અને Practical (0–50) ની ૨ કોલમ રોલ નંબરના ક્રમમાં પેસ્ટ કરો (અથવા AB). ખાલી લાઇન યથાવત્ રહેશે."
+            : `માત્ર ગુણની ૧ કોલમ રોલ નંબરના ક્રમમાં પેસ્ટ કરો (0 થી ${max} અથવા AB). ખાલી લાઇન યથાવત્ રહેશે.`}
+        </p>
+        <textarea id="mkExcelText" rows="4" placeholder="${split50 ? "42\t46\n38\t44\nAB" : "45\n38\nAB\n29"}" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs font-mono"></textarea>
+        <button type="button" onclick="applyClassExcelPaste('${sub.id}', ${max}, ${split50})" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
           ✅ ગુણ ભરો
         </button>
       </div>
     </details>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5" id="mkRegCards">
+    <div class="grid grid-cols-1 md:grid-cols-2 ${split50 ? "" : "xl:grid-cols-3"} gap-2.5" id="mkRegCards">
       ${sub.students.map((s, idx) => {
+        if (split50) {
+          const thVal = mkPad(getStudentMarkVal(s.id, thKey));
+          const prVal = mkPad(getStudentMarkVal(s.id, prKey));
+          let totVal = getStudentMarkVal(s.id, fieldKey);
+          if (totVal === "" && thVal !== "" && prVal !== "") {
+            totVal = (thVal === "AB" || prVal === "AB") ? "AB" : String(Number(thVal) + Number(prVal));
+          }
+          const isAB = totVal === "AB" || thVal === "AB" || prVal === "AB";
+          const grade = mkCalcGrade(totVal, 100);
+          const fail = mkIsFail(totVal, 100);
+          return `
+            <div class="mk-split-card bg-white rounded-2xl p-3 border ${fail ? "border-rose-300 bg-rose-50/40" : "border-slate-200"} flex flex-wrap items-center justify-between gap-2" data-sid="${s.id}" data-tot="${totVal}">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-extrabold text-xs flex items-center justify-center shrink-0">${s.roll}</span>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-slate-800 truncate">${s.name}</p>
+                  <p class="text-[10px] text-slate-400 font-bold">GR: ${s.grNo || "-"}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <input type="text" inputmode="numeric" maxlength="2" value="${thVal}"
+                  data-sid="${s.id}" data-part="th" data-idx="${idx * 2}" data-thkey="${thKey}" data-prkey="${prKey}" data-totkey="${fieldKey}"
+                  oninput="onClassSplitChange(this)" placeholder="Th/50"
+                  class="mk-split-inp w-12 h-10 text-center rounded-xl border-2 border-slate-200 focus:border-indigo-500 font-extrabold text-xs outline-none">
+                <span class="text-slate-400 font-bold">+</span>
+                <input type="text" inputmode="numeric" maxlength="2" value="${prVal}"
+                  data-sid="${s.id}" data-part="pr" data-idx="${idx * 2 + 1}" data-thkey="${thKey}" data-prkey="${prKey}" data-totkey="${fieldKey}"
+                  oninput="onClassSplitChange(this)" placeholder="Pr/50"
+                  class="mk-split-inp w-12 h-10 text-center rounded-xl border-2 border-slate-200 focus:border-indigo-500 font-extrabold text-xs outline-none">
+                <span id="mkTot-${s.id}" class="w-9 h-10 rounded-xl bg-indigo-50 text-indigo-900 flex items-center justify-center text-xs font-extrabold">${totVal || "–"}</span>
+                <button type="button" id="mkAbBtn-${s.id}" onclick="toggleClassSplitAB(this)" data-sid="${s.id}" data-thkey="${thKey}" data-prkey="${prKey}" data-totkey="${fieldKey}"
+                  class="px-2 h-10 rounded-xl text-[11px] font-extrabold border ${isAB ? "bg-rose-600 text-white border-rose-600" : "bg-slate-100 text-slate-600 border-slate-200"}">
+                  AB
+                </button>
+                <span id="mkG-${s.id}" class="w-9 h-10 rounded-xl flex items-center justify-center text-xs font-extrabold ${!grade ? "bg-slate-100 text-slate-400" : fail ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-800"}">
+                  ${grade || "–"}
+                </span>
+              </div>
+            </div>`;
+        }
+
         const val = mkPad(getStudentMarkVal(s.id, fieldKey));
         const grade = mkCalcGrade(val, max);
         const fail = mkIsFail(val, max);
@@ -282,7 +344,86 @@ function renderClassRegularEntry(sub) {
       </button>
     </div>
   `;
-  updateClassRegCounter(max);
+  if (split50) updateClassSplitCounter();
+  else updateClassRegCounter(max);
+}
+
+function onClassSplitChange(inp) {
+  let v = inp.value.trim().toUpperCase();
+  if (v !== "" && v !== "AB") {
+    if (!/^\d+$/.test(v) || Number(v) > 50) {
+      inp.classList.add("border-rose-500", "bg-rose-50");
+      return;
+    }
+  }
+  inp.classList.remove("border-rose-500", "bg-rose-50");
+
+  const sid = inp.dataset.sid;
+  const { thkey, prkey, totkey, part } = inp.dataset;
+  setStudentMarkVal(sid, part === "th" ? thkey : prkey, v);
+
+  const th = getStudentMarkVal(sid, thkey);
+  const pr = getStudentMarkVal(sid, prkey);
+  let tot = "";
+  if (th === "AB" || pr === "AB") tot = "AB";
+  else if (th !== "" && pr !== "") tot = String(Number(th) + Number(pr));
+
+  setStudentMarkVal(sid, totkey, tot);
+
+  const totEl = document.getElementById("mkTot-" + sid);
+  if (totEl) totEl.textContent = tot || "–";
+
+  const card = document.querySelector(`.mk-split-card[data-sid="${sid}"]`);
+  if (card) card.dataset.tot = tot;
+
+  const abBtn = document.getElementById("mkAbBtn-" + sid);
+  if (abBtn) {
+    const isAB = tot === "AB";
+    abBtn.className = `px-2 h-10 rounded-xl text-[11px] font-extrabold border ${isAB ? "bg-rose-600 text-white border-rose-600" : "bg-slate-100 text-slate-600 border-slate-200"}`;
+  }
+
+  const gEl = document.getElementById("mkG-" + sid);
+  const grade = mkCalcGrade(tot, 100);
+  const fail = mkIsFail(tot, 100);
+  if (gEl) {
+    gEl.textContent = grade || "–";
+    gEl.className = `w-9 h-10 rounded-xl flex items-center justify-center text-xs font-extrabold ${!grade ? "bg-slate-100 text-slate-400" : fail ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-800"}`;
+  }
+  updateClassSplitCounter();
+
+  if (/^\d{2}$/.test(v)) {
+    const all = Array.from(document.querySelectorAll(".mk-split-inp"));
+    const next = all[Number(inp.dataset.idx) + 1];
+    if (next) { next.focus(); next.select(); }
+  }
+}
+
+function toggleClassSplitAB(btn) {
+  const sid = btn.dataset.sid;
+  const thInp = document.querySelector(`.mk-split-inp[data-sid="${sid}"][data-part="th"]`);
+  const prInp = document.querySelector(`.mk-split-inp[data-sid="${sid}"][data-part="pr"]`);
+  if (!thInp || !prInp) return;
+  const nextVal = (thInp.value === "AB" || prInp.value === "AB") ? "" : "AB";
+  thInp.value = nextVal;
+  prInp.value = nextVal;
+  onClassSplitChange(thInp);
+  onClassSplitChange(prInp);
+}
+
+function updateClassSplitCounter() {
+  const cards = Array.from(document.querySelectorAll(".mk-split-card"));
+  let filled = 0, ab = 0, pass = 0, fail = 0;
+  cards.forEach(c => {
+    const v = (c.dataset.tot || "").trim().toUpperCase();
+    if (v === "AB") ab++;
+    else if (v !== "" && /^\d+$/.test(v)) {
+      filled++;
+      if (mkIsFail(v, 100)) fail++; else pass++;
+    }
+  });
+  const pending = cards.length - filled - ab;
+  const el = document.getElementById("mkLiveCounter");
+  if (el) el.textContent = `કુલ ${cards.length} • ભરેલ ${filled} • પાસ ${pass} • નાપાસ ${fail} • AB ${ab} • બાકી ${pending}`;
 }
 
 function onClassMarkChange(inp) {
@@ -338,32 +479,65 @@ function updateClassRegCounter(max) {
   if (el) el.textContent = `કુલ ${inputs.length} • ભરેલ ${filled} • પાસ ${pass} • નાપાસ ${fail} • AB ${ab} • બાકી ${pending}`;
 }
 
-function applyClassExcelPaste(subId, max) {
+function applyClassExcelPaste(subId, max, isSplit = false) {
   const txt = document.getElementById("mkExcelText").value.replace(/\r\n?/g, "\n");
   const lines = txt.split("\n");
   if (lines.length && lines[lines.length - 1] === "") lines.pop();
-  const inputs = Array.from(document.querySelectorAll(".mk-reg-inp"));
   if (!lines.length) { showToast("પહેલા ગુણ પેસ્ટ કરો", "⚠️"); return; }
 
   let applied = 0, skipped = 0;
-  lines.forEach((raw, idx) => {
-    const inp = inputs[idx];
-    if (!inp) return;
-    const v = raw.trim().toUpperCase();
-    if (!v) return;
-    if (v === "AB" || (/^\d{1,3}$/.test(v) && Number(v) <= max)) {
-      inp.value = mkPad(v);
-      onClassMarkChange(inp);
-      applied++;
-    } else {
-      skipped++;
-    }
-  });
+
+  if (isSplit) {
+    const cards = Array.from(document.querySelectorAll(".mk-split-card"));
+    lines.forEach((raw, idx) => {
+      const card = cards[idx];
+      if (!card) return;
+      const trimmed = raw.trim().toUpperCase();
+      if (!trimmed) return;
+      const sid = card.dataset.sid;
+      const thInp = card.querySelector(`.mk-split-inp[data-sid="${sid}"][data-part="th"]`);
+      const prInp = card.querySelector(`.mk-split-inp[data-sid="${sid}"][data-part="pr"]`);
+      if (trimmed === "AB") {
+        thInp.value = "AB"; prInp.value = "AB";
+        onClassSplitChange(thInp); onClassSplitChange(prInp);
+        applied++;
+        return;
+      }
+      const parts = trimmed.split(/[\t,\s]+/);
+      const v0 = parts[0] || "", v1 = parts[1] || "";
+      const ok0 = v0 === "AB" || (/^\d{1,2}$/.test(v0) && Number(v0) <= 50);
+      const ok1 = v1 === "" || v1 === "AB" || (/^\d{1,2}$/.test(v1) && Number(v1) <= 50);
+      if (ok0 && ok1) {
+        thInp.value = mkPad(v0);
+        if (v1 !== "") prInp.value = mkPad(v1);
+        onClassSplitChange(thInp);
+        if (v1 !== "") onClassSplitChange(prInp);
+        applied++;
+      } else {
+        skipped++;
+      }
+    });
+  } else {
+    const inputs = Array.from(document.querySelectorAll(".mk-reg-inp"));
+    lines.forEach((raw, idx) => {
+      const inp = inputs[idx];
+      if (!inp) return;
+      const v = raw.trim().toUpperCase();
+      if (!v) return;
+      if (v === "AB" || (/^\d{1,3}$/.test(v) && Number(v) <= max)) {
+        inp.value = mkPad(v);
+        onClassMarkChange(inp);
+        applied++;
+      } else {
+        skipped++;
+      }
+    });
+  }
+
   document.getElementById("mkExcelText").value = "";
   document.getElementById("mkExcelDetails").open = false;
   showToast(`${applied} ગુણ ભરાયા${skipped ? ` (${skipped} અમાન્ય છોડ્યા)` : ""}. હવે Save દબાવો!`, "✅");
 }
-
 // --- 1B. Internal 20 Marks Entry (Responsive: Roll-only on Mobile, Roll+Name on Laptop) ---
 function renderClassInternalEntry(sub) {
   const ws = document.getElementById("mkClassWorkspace");
@@ -836,15 +1010,26 @@ async function deleteSubjectBook(bookId) {
 
 function getOrCreateTest(book, title) {
   let t = book.tests.find(x => x.title === title);
+  const autoSplit50 = isSbStd10OptSplit(book, title);
   if (!t) {
-    const defMax = title.startsWith("Unit") ? 25 : (title === "Annual" || book.std === "10" ? 80 : 50);
-    t = { title, max: defMax, split: "", left: [], rows: Array.from({ length: book.n }, () => [""]) };
+    const defMax = autoSplit50 ? 100 : (title.startsWith("Unit") ? 25 : (title === "Annual" || book.std === "10" ? 80 : 50));
+    const defSplit = autoSplit50 ? "50+50" : "";
+    t = {
+      title,
+      max: defMax,
+      split: defSplit,
+      left: [],
+      rows: Array.from({ length: book.n }, () => defSplit ? ["", ""] : [""])
+    };
     book.tests.push(t);
+  } else if (autoSplit50 && !t.split && t.rows.every(r => !r[0])) {
+    t.split = "50+50";
+    t.max = 100;
+    t.rows = Array.from({ length: book.n }, () => ["", ""]);
   }
   while (t.rows.length < book.n) t.rows.push(t.split ? ["", ""] : [""]);
   return t;
 }
-
 function sbRowTotal(t, row) {
   if (!row) return "";
   if (!t.split) return row[0] || "";
@@ -1111,21 +1296,34 @@ function applySubjectBookExcel(bookId, title) {
   if (!t) return;
   const lines = document.getElementById("sbExcelText").value.replace(/\r\n?/g, "\n").split("\n");
   if (lines.length && lines[lines.length - 1] === "") lines.pop();
-  const lim = t.split ? Number(t.split.split("+")[0]) : t.max;
+  const lims = t.split ? t.split.split("+").map(Number) : [t.max];
   let ok = 0;
   lines.forEach((raw, i) => {
     if (i >= b.n) return;
-    const v = raw.trim().toUpperCase();
-    if (!v) return;
-    if (v === "LEFT") { if (!(t.left || []).includes(i)) t.left.push(i); ok++; return; }
-    if (v === "AB" || (/^\d{1,3}$/.test(v) && Number(v) <= lim)) { t.rows[i][0] = v; ok++; }
+    const trimmed = raw.trim().toUpperCase();
+    if (!trimmed) return;
+    if (trimmed === "LEFT") { if (!(t.left || []).includes(i)) t.left.push(i); ok++; return; }
+    if (t.split) {
+      if (trimmed === "AB") { t.rows[i] = ["AB", "AB"]; ok++; return; }
+      const parts = trimmed.split(/[\t,\s]+/);
+      const v0 = parts[0] || "", v1 = parts[1] || "";
+      const valid0 = v0 === "AB" || (/^\d{1,2}$/.test(v0) && Number(v0) <= lims[0]);
+      const valid1 = v1 === "" || v1 === "AB" || (/^\d{1,2}$/.test(v1) && Number(v1) <= lims[1]);
+      if (valid0 && valid1) {
+        t.rows[i][0] = v0;
+        if (v1 !== "") t.rows[i][1] = v1;
+        ok++;
+      }
+    } else if (trimmed === "AB" || (/^\d{1,3}$/.test(trimmed) && Number(trimmed) <= lims[0])) {
+      t.rows[i][0] = trimmed;
+      ok++;
+    }
   });
   document.getElementById("sbExcelText").value = "";
   document.getElementById("sbExcelDetails").open = false;
   renderSubjectBookUI();
   showToast(`${ok} ગુણ ભરાયા! હવે Drive માં સેવ કરો.`, "✅");
 }
-
 function renderSubjectBookPDFList(books) {
   const ws = document.getElementById("sbWorkspace");
   const cards = [];
