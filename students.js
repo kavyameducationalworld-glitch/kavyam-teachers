@@ -37,6 +37,11 @@ function studentGender(value) {
   return "";
 }
 
+const PRIMARY_TYPES = ["City", "District", "Other"];
+function primaryType(value) {
+  return PRIMARY_TYPES.find(t=>t.toLowerCase()===String(value||"").trim().toLowerCase()) || "";
+}
+
 function normalizeStudentRecord(s) {
   const relMap = {
     Hindu: "હિન્દુ", Muslim: "મુસ્લિમ", Christian: "ખ્રિસ્તી", Parsi: "પારસી",
@@ -60,11 +65,13 @@ function normalizeStudentRecord(s) {
     motherName,
     name: fullName,
     gender: studentGender(s.gender || s.Gender || s.sex),
-    birthDate: s.birthDate || "",
+    birthDate: portalISO(s.birthDate || s.dob),
     religion,
-    subCaste: s.subCaste || "",
+    minority: s.minority || "", minorityType: s.minorityType || "",
+    subCaste: s.subCaste || s.caste || "",
     category: (s.category || "GEN").toUpperCase(),
-    joiningDate: s.joiningDate || "",
+    joiningDate: portalISO(s.joiningDate),
+    primarySchoolType: primaryType(s.primarySchoolType) || primaryType(s.prevSchool),
     prevSchool: s.prevSchool || "",
     prevSchoolType: s.prevSchoolType || "Government",
     uid: s.uid || "",
@@ -72,7 +79,7 @@ function normalizeStudentRecord(s) {
     apaar: s.apaar || "",
     aadhaar: s.aadhaar || "",
     status: s.status || "Active",
-    leavingDate: s.leavingDate || "",
+    leavingDate: portalISO(s.leavingDate),
     leavingReason: s.leavingReason || "",
     lcNo: s.lcNo || "",
     whatsapp: s.whatsapp || s.phone || "",
@@ -231,7 +238,7 @@ function openStudentFormModal(id = null) {
         ${inp("fJoinDate", "શાળા પ્રવેશ તારીખ", s?.joiningDate, "date")}
         ${sel("fPrevType", "અગાઉની શાળા પ્રકાર", ["Government", "Grant-in-Aid", "Private", "Other"], s?.prevSchoolType || "Government")}
       </div>
-      ${inp("fPrevSchool", "અગાઉની શાળાનું નામ", s?.prevSchool)}
+      ${sel("fPrimaryType", "પ્રાથમિક શાળાનો પ્રકાર (Primary School Type)", ["", ...PRIMARY_TYPES], s?.primarySchoolType || "")}
       <div class="grid grid-cols-2 gap-2">
         ${inp("fUid", "UID (18 અંક)", s?.uid, "text", false, 'maxlength="18" inputmode="numeric"')}
         ${inp("fPen", "PEN (11 અંક)", s?.pen, "text", false, 'maxlength="11" inputmode="numeric"')}
@@ -262,6 +269,10 @@ function openStudentFormModal(id = null) {
         ${sel("fWidow", "વિધવા સંતાન", ["No", "Yes"], s?.childOfWidow || "No")}
         ${sel("fBpl", "BPL", ["No", "Yes"], s?.bpl || "No", "toggleConditionalStudentFields()")}
         ${sel("fDis", "દિવ્યાંગ", ["No", "Yes"], s?.disability || "No", "toggleConditionalStudentFields()")}
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        ${sel("fMinority", "Minority", ["","Yes","No"], s?.minority || "")}
+        ${inp("fMinorityType", "Minority Type", s?.minorityType)}
       </div>
       <div id="bplBox" class="${(s?.bpl || "No") === "Yes" ? "" : "hidden"}">${inp("fBplNo", "BPL નંબર", s?.bplNo)}</div>
       <div id="disBox" class="${(s?.disability || "No") === "Yes" ? "" : "hidden"} grid grid-cols-2 gap-2">
@@ -323,10 +334,12 @@ async function handleSaveStudentMaster(e) {
     surname: v("fSurname"), motherName: v("fMotherName"),
     name: [v("fFirstName"), v("fFatherName"), v("fSurname")].filter(Boolean).join(" "),
     gender: v("fGender"), category: v("fCategory"), religion: v("fReligion"),
+    minority:v("fMinority"), minorityType:v("fMinorityType"),
     subCaste: v("fSubCaste"), birthDate: v("fDob"),
     firstLang:v("fFirstLang"), thirdLang: v("fThirdLang"), optionalSub: v("fOptionalSub") || "Vocational",
     mathsType: v("fMathsType") || "Basic", vocationalTrade: v("fVocTrade"),
-    joiningDate: v("fJoinDate"), prevSchoolType: v("fPrevType"), prevSchool: v("fPrevSchool"),
+    joiningDate: v("fJoinDate"), prevSchoolType: v("fPrevType"), primarySchoolType: v("fPrimaryType"),
+    prevSchool: appData.students.find(x=>x.id===editingStudentId)?.prevSchool || "",
     uid: v("fUid"), pen: v("fPen"), apaar: v("fApaar"), aadhaar: v("fAadhaar"),
     status: v("fStatus"), leavingDate: v("fLeaveDate"), lcNo: v("fLcNo"), leavingReason: v("fLeaveReason"),
     whatsapp: v("fWhatsapp"), fatherMobile: v("fFatherMob"),
@@ -463,7 +476,7 @@ const EXCEL_COLS = [
   { key: "surname", header: "Surname", req: true, aliases: ["surname", "અટક"] },
   { key: "motherName", header: "Mother Name", req: false, aliases: ["mother name", "mother's name"] },
   { key: "gender", header: "Gender", req: true, opts: ["કુમાર", "કન્યા"], aliases: ["gender", "male / female", "sex", "લિંગ", "male/female"] },
-  { key: "birthDate", header: "Birth Date", req: false, note: "YYYY-MM-DD", aliases: ["birth date", "birthdate", "birth date (yyyy-mm-dd)"] },
+  { key: "birthDate", header: "Birth Date", req: false, note: "DD-MM-YYYY", aliases: ["birth date", "birthdate", "birth date (yyyy-mm-dd)"] },
   { key: "religion", header: "Religion", req: true, opts: RELIGIONS, aliases: ["religion", "cast"] },
   { key: "subCaste", header: "Sub Caste", req: false, aliases: ["sub caste", "sub-cast"] },
   { key: "category", header: "Category", req: true, opts: CATEGORIES, aliases: ["category"] },
@@ -477,7 +490,11 @@ const EXCEL_COLS = [
   { key: "uid", header: "UID", req: false, aliases: ["uid", "uid no."] },
   { key: "pen", header: "PEN", req: false, aliases: ["pen"] },
   { key: "apaar", header: "APAAR ID", req: false, aliases: ["apaar id", "apaar"] },
-  { key: "joiningDate", header: "School Joining Date", req: false, note: "YYYY-MM-DD", aliases: ["school joining date", "joining date"] },
+  { key: "joiningDate", header: "School Joining Date", req: false, note: "DD-MM-YYYY", aliases: ["school joining date", "joining date"] },
+  { key: "primarySchoolType", header: "Primary School Type", req: false, opts: PRIMARY_TYPES, aliases: ["primary school type","primary type"] },
+  { key: "minority", header: "Minority", req:false, opts:["Yes","No"] },
+  { key: "minorityType", header: "Minority Type", req:false },
+  { key: "disabilityPct", header: "Disability Percentage", req:false },
   { key: "prevSchool", header: "Previous School Name", req: false, aliases: ["previous school name"] },
   { key: "fatherProfession", header: "Father Profession", req: false, aliases: ["father profession", "father's profession"] },
   { key: "annualIncome", header: "Annual Income", req: false, aliases: ["annual income"] },
@@ -532,6 +549,7 @@ async function downloadStudentExcel(mode) {
       if (mode === "blank") {
         for (let r = 2; r <= 301; r++) {
           const cell = sh.getCell(r, idx + 1);
+          if (c.note==="DD-MM-YYYY") cell.numFmt="dd-mm-yyyy";
           if (c.req) {
             cell.fill = pinkFill;
             cell.border = { bottom: { style: "thin", color: { argb: "FFFDA4AF" } }, right: { style: "thin", color: { argb: "FFFDA4AF" } } };
@@ -544,7 +562,7 @@ async function downloadStudentExcel(mode) {
     });
 
     if (mode === "filled") {
-      getActiveStudents().forEach(s => sh.addRow(EXCEL_COLS.map(c => s[c.key] || "")));
+      getActiveStudents().forEach(s => sh.addRow(EXCEL_COLS.map(c => c.note==="DD-MM-YYYY" ? portalDay(s[c.key]) : s[c.key] || "")));
     }
 
     const g = wb.addWorksheet("Guide");

@@ -121,28 +121,7 @@ function renderSubjectTeachersSummary() {
 // 4. CLASS REGISTER DEFAULT TABLE (વર્ગ રજીસ્ટર)
 // =========================================================
 function renderClassRegisterTable() {
-  const tbody = document.getElementById("classRegisterTableBody");
-  const cnt = document.getElementById("regTableCount");
-  if (!tbody) return;
-  const list = typeof getActiveStudents === "function" ? getActiveStudents() : [];
-  if (cnt) cnt.textContent = list.length;
-
-  if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">કોઈ વિદ્યાર્થી નોંધાયેલ નથી. <b>👨‍🎓 વિદ્યાર્થી યાદી</b> માંથી ઉમેરો.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = list.map(s => `
-    <tr class="hover:bg-indigo-50/50 cursor-pointer" onclick="showStudentFullProfileById('${s.id}')">
-      <td class="py-2 px-3 text-center font-extrabold text-indigo-900">${s.roll || "-"}</td>
-      <td class="py-2 px-3">${s.grNo || "-"}</td>
-      <td class="py-2 px-3 font-extrabold text-slate-900">${s.name || "-"}</td>
-      <td class="py-2 px-3">${s.caste || s.subCaste || "-"}</td>
-      <td class="py-2 px-3">${s.category || "-"}</td>
-      <td class="py-2 px-3">${s.gender || "-"}</td>
-      <td class="py-2 px-3">${s.whatsapp || "-"}</td>
-      <td class="py-2 px-3">${s.fatherMobile || s.mobile || s.motherMobile || "-"}</td>
-    </tr>`).join("");
+  if (typeof RegisterDesk !== "undefined") RegisterDesk.render();
 }
 
 // =========================================================
@@ -150,7 +129,7 @@ function renderClassRegisterTable() {
 // =========================================================
 const STUDENT_FIELD_LABELS = {
   roll: "રોલ નંબર", grNo: "GR નંબર", name: "વિદ્યાર્થીનું પૂરું નામ", gender: "જાતિ (Gender)",
-  dob: "જન્મ તારીખ", birthPlace: "જન્મ સ્થળ", religion: "ધર્મ", category: "કેટેગરી",
+  birthDate:"જન્મ તારીખ", joiningDate:"પ્રવેશ તારીખ", leavingDate:"શાળા છોડ્યા તારીખ", dob: "જન્મ તારીખ", birthPlace: "જન્મ સ્થળ", religion: "ધર્મ", category: "કેટેગરી",
   caste: "જ્ઞાતિ (Cast)", subCaste: "પેટા જ્ઞાતિ", bloodGroup: "બ્લડ ગ્રુપ",
   uid: "Child UID (18 અંક)", diseNo: "DISE / PEN નંબર", apaarId: "APAAR ID",
   aadhaar: "આધાર નંબર", rationCard: "રેશનકાર્ડ નંબર", rationType: "રેશનકાર્ડ પ્રકાર",
@@ -159,7 +138,7 @@ const STUDENT_FIELD_LABELS = {
   whatsapp: "WhatsApp નંબર", fatherMobile: "પિતાનો મોબાઇલ", motherMobile: "માતાનો મોબાઇલ",
   mobile: "મોબાઇલ નંબર", email: "ઈમેલ", address: "સરનામું", village: "ગામ / શહેર",
   taluka: "તાલુકો", district: "જિલ્લો", pincode: "પિનકોડ",
-  admissionDate: "પ્રવેશ તારીખ", prevSchool: "અગાઉની શાળા", medium: "માધ્યમ",
+  admissionDate: "પ્રવેશ તારીખ", primarySchoolType: "Primary School Type", prevSchool: "અગાઉની શાળા", medium: "માધ્યમ",
   thirdLang: "તૃતીય ભાષા", optionalSub: "વૈકલ્પિક વિષય", vocationalTrade: "વોકેશનલ ટ્રેડ",
   bankName: "બેંકનું નામ", bankAccount: "બેંક ખાતા નંબર", ifsc: "IFSC કોડ",
   branchName: "બેંક શાખા", bplNo: "BPL નંબર", disability: "દિવ્યાંગતા",
@@ -219,7 +198,7 @@ function renderFullProfileCards(students) {
       return `
         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
           <p class="text-[10px] font-bold text-slate-500">${label}</p>
-          <p class="text-xs font-extrabold text-slate-900 mt-0.5 break-words">${s[k]}</p>
+          <p class="text-xs font-extrabold text-slate-900 mt-0.5 break-words">${escapeNoticeHtml(["birthDate","joiningDate","leavingDate","dob"].includes(k)?portalDay(s[k]):String(s[k]))}</p>
         </div>`;
     }).join("");
 

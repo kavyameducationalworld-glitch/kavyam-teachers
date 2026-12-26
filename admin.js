@@ -59,7 +59,7 @@ const Master=(()=>{
    if(!isAdminUser()||root.hidden)return;
    $('mTitle').textContent=nav[tab];
    root.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===tab)));
-   $('mInfo').textContent=loading?'માહિતી મેળવી રહ્યા છીએ…':data?data.today+'   ·   છેલ્લું અપડેટ '+lastRead+' IST':'શિક્ષકોની માહિતી મળી નથી. ફરી તાજું કરો અથવા લૉગિન તપાસો.';
+   $('mInfo').textContent=loading?'માહિતી મેળવી રહ્યા છીએ…':data?portalDay(data.today)+'   ·   છેલ્લું અપડેટ '+lastRead+' IST':'શિક્ષકોની માહિતી મળી નથી. ફરી તાજું કરો અથવા લૉગિન તપાસો.';
    const body=$('mBody');
    if(tab==='quiz')return quiz(body);
    if(tab==='manage')return manage(body);
@@ -73,12 +73,12 @@ const Master=(()=>{
      body.innerHTML=`<div class="metrics">${[['schools',schools.length],['teachers',teachers.length],['today',recent.length],['notices',notices.length]].map(([k,n])=>`<button data-go="${k}">${icon(k)}<strong>${n}</strong>${nav[k]}</button>`).join('')}</div>
        <div class="pair"><article><h2>શિક્ષકોની વિગતો</h2>${[['સક્રિય',active],['વર્ગશિક્ષક',cls],['વિષય શિક્ષક',sub]].map(([k,n])=>`<div class="line">${k}<b>${n} / ${teachers.length}</b></div><progress max="${teachers.length||1}" value="${n}"></progress>`).join('')}</article>
        <article class="feature"><small>ONLINE QUIZ</small><h2>નવી ક્વિઝ તૈયાર કરો</h2><p>પ્રશ્નો ઉમેરો, સમય નક્કી કરો અને શેર કરવા માટે લિંક બનાવો.</p>${go('quiz','ક્વિઝ ખોલો')}</article></div>
-       <article><div class="line"><h2>આજે લૉગિન કરેલા શિક્ષકો</h2>${go('today','બધા જુઓ')}</div>${recent.slice(0,5).map(t=>`<div class="line row"><b>${html(t.name)}</b><span>${html(t.school)}</span><span>${html(t.lastLogin)}</span></div>`).join('')||empty('આજે હજી કોઈ લૉગિન નોંધાયું નથી.')}</article>
+       <article><div class="line"><h2>આજે લૉગિન કરેલા શિક્ષકો</h2>${go('today','બધા જુઓ')}</div>${recent.slice(0,5).map(t=>`<div class="line row"><b>${html(t.name)}</b><span>${html(t.school)}</span><span>${html(portalDay(t.lastLogin))}</span></div>`).join('')||empty('આજે હજી કોઈ લૉગિન નોંધાયું નથી.')}</article>
        <div class="bar">${go('notices','નોટિસ લખો')}${go('manage')}</div>`;
    }else if(tab==='notices'){
      body.innerHTML=`<div class="pair"><article><h2>નવી નોટિસ</h2><form id="noticeForm"><label>પ્રાપ્તકર્તા<select id="mDest"><option value="ALL">બધી શાળાઓ</option>${schools.filter(s=>s.udise&&s.udise!=='-').map(s=>`<option value="${html(s.udise)}">${html(s.name)} · ${html(s.udise)}</option>`).join('')}</select></label>
      <label>સૂચના<textarea rows="6" id="mNotice" required>${html(draft)}</textarea></label><button class="primary">પ્રકાશિત કરો</button></form></article>
-     <div><h2>અગાઉની નોટિસ · ${notices.length}</h2>${notices.map((n,i)=>`<article><small>${html(n.time)} · ${n.dest==='ALL'?'બધી શાળાઓ':html(n.dest)}</small><p class="msg">${html(n.body)}</p><button class="danger" data-del="${i}">દૂર કરો</button></article>`).join('')||empty('કોઈ નોટિસ નથી.')}</div></div>`;
+     <div><h2>અગાઉની નોટિસ · ${notices.length}</h2>${notices.map((n,i)=>`<article><small>${html(portalDay(n.time))} · ${n.dest==='ALL'?'બધી શાળાઓ':html(n.dest)}</small><p class="msg">${html(n.body)}</p><button class="danger" data-del="${i}">દૂર કરો</button></article>`).join('')||empty('કોઈ નોટિસ નથી.')}</div></div>`;
      if(pending)$('mDest').value=pending;
    }else{
      body.innerHTML=`<article><div class="bar"><input id="mSearch" type="search" placeholder="નામ, શાળા, મોબાઇલ, ઈમેલ કે UDISE" aria-label="શોધો">
@@ -99,14 +99,14 @@ const Master=(()=>{
      return ['mStatus','mStream'].every((x,i)=>!$(x)?.selectedIndex||$(x).value===t[i?'stream':'status']);
    });
    $('mRows').innerHTML='<p>કુલ નોંધો · '+rows.length+'</p>'+rows.map((t,i)=>`<div class="line row"><div><b>${html(t.name||'—')}</b><p>${html(schools?'UDISE '+t.udise:(t.school||'')+' · '+(t.udise||''))}</p>
-   ${schools?'':html([t.email,t.mobile].filter(Boolean).join(' · '))}</div><div>${schools?'શિક્ષકો '+html(t.total)+' · સક્રિય '+html(t.active)+' · આજે '+html(t.today):html([t.role,t.std,t.div,t.stream,t.status].filter(Boolean).join(' · '))}<p>છેલ્લું લૉગિન · ${html(t.lastLogin||'—')}</p></div>
+   ${schools?'':html([t.email,t.mobile].filter(Boolean).join(' · '))}</div><div>${schools?'શિક્ષકો '+html(t.total)+' · સક્રિય '+html(t.active)+' · આજે '+html(t.today):html([t.role,t.std,t.div,t.stream,t.status].filter(Boolean).join(' · '))}<p>છેલ્લું લૉગિન · ${html(portalDay(t.lastLogin)||'—')}</p></div>
    ${schools?`<button data-school="${i}">શિક્ષકો જુઓ →</button>`:`<button data-status="${i}" class="${t.status==='Active'?'danger':''}">${t.status==='Active'?'સ્થગિત કરો':'સક્રિય કરો'}</button>`}</div>`).join('');
  }
  function csv(){
    if(!rows.length)return;
    const fields=tab==='schools'?['name','udise','total','active','today','lastLogin']:['name','school','udise','role','std','div','stream','email','mobile','status','lastLogin'];
    const cell=x=>'"'+String(x??'').replace(/^([\s]*[=+@-])/,"'$1").replace(/"/g,'""')+'"';
-   const out=[fields,...rows.map(t=>fields.map(k=>t[k]))].map(r=>r.map(cell).join(',')).join('\r\n');
+   const out=[fields,...rows.map(t=>fields.map(k=>k==='lastLogin'?portalDay(t[k]):t[k]))].map(r=>r.map(cell).join(',')).join('\r\n');
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',out],{type:'text/csv;charset=utf-8'}));a.download='Kavyam-'+tab+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
  }
  function manage(body){
@@ -325,7 +325,7 @@ function renderTeacherNoticeBanner() {
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">
             ${n.dest === "ALL" ? "બધી શાળાઓ માટે" : "તમારી શાળા માટે"}
           </span>
-          <span class="text-[10px] font-semibold text-amber-700">${escapeNoticeHtml(n.time)}</span>
+          <span class="text-[10px] font-semibold text-amber-700">${escapeNoticeHtml(portalDay(n.time))}</span>
         </div>
         <p class="text-xs md:text-sm font-semibold text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeNoticeHtml(n.body)}</p>
       </div>

@@ -445,7 +445,7 @@ async function downloadAttendanceExcel() {
     const sh = wb.addWorksheet(attProMonth, { views: [{ state: "frozen", xSplit: 3, ySplit: 3 }] });
 
     sh.addRow(["Kavyam Attendance", `${appData.teacher.std}-${appData.teacher.div}`, attProMonth, "W=Working", "Use P or AB"]);
-    sh.addRow(["Roll", "GR", "Name", ...ds]);
+    sh.addRow(["Roll", "GR", "Name", ...ds.map(portalDay)]);
     sh.addRow(["", "", "Day Type", ...ds.map(getEffectiveDayType)]);
 
     sh.getColumn(1).width = 9;
@@ -508,10 +508,10 @@ async function importAttendanceExcel() {
     for (let c = 4; c <= sh.columnCount; c++) {
       let val = sh.getCell(2, c).value;
       if (val instanceof Date) val = val.toISOString().slice(0, 10);
-      const iso = String(val ?? "").trim();
+      const iso = portalISO(val);
       if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) dateCols.push({ col: c, iso });
     }
-    if (!dateCols.length) throw new Error("Row 2 માં તારીખ (YYYY-MM-DD) મળી નથી.");
+    if (!dateCols.length) throw new Error("Row 2 માં તારીખ (DD-MM-YYYY) મળી નથી.");
 
     let updatedDays = 0;
     dateCols.forEach(({ col, iso }) => {

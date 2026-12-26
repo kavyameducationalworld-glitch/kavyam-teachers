@@ -75,6 +75,7 @@
   </style>
 <style>.class-only-nav.hidden,[hidden]{display:none!important} #roleWelcome::backdrop{background:#071531bb} #classTeacherOnlyFields select:disabled,#tRole:disabled,#tDiv:disabled{background:#eef2f7;color:#334155}</style>
 <link rel="stylesheet" href="./master.css?v=1">
+  <link rel="stylesheet" href="./register.css?v=1">
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100">
 
@@ -321,23 +322,14 @@
               <h2 class="text-sm font-extrabold text-indigo-950">📋 વર્ગ રજીસ્ટર (<span id="regTableCount">0</span> વિદ્યાર્થી)</h2>
               <button onclick="switchRegisterSub('students')" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">+ વિદ્યાર્થી ઉમેરો / શોધો</button>
             </div>
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
-              <table class="w-full text-xs text-left whitespace-nowrap">
-                <thead class="bg-slate-900 text-white">
-                  <tr>
-                    <th class="py-2.5 px-3 text-center">રોલ નં</th>
-                    <th class="py-2.5 px-3">GR No</th>
-                    <th class="py-2.5 px-3">Name (Full)</th>
-                    <th class="py-2.5 px-3">Cast</th>
-                    <th class="py-2.5 px-3">Category</th>
-                    <th class="py-2.5 px-3">Gender</th>
-                    <th class="py-2.5 px-3">WhatsApp No.</th>
-                    <th class="py-2.5 px-3">Mobile No.</th>
-                  </tr>
-                </thead>
-                <tbody id="classRegisterTableBody" class="divide-y divide-slate-100 font-semibold text-slate-800"></tbody>
-              </table>
-            </div>
+            <section id="registerDesk">
+              <div id="registerTabs" aria-label="રજીસ્ટરની યાદીઓ"></div>
+              <div class="rgTools">
+                <div id="registerFilters"></div>
+                <button type="button" id="registerPrint" onclick="RegisterDesk.print()">પ્રિન્ટ / Save PDF</button>
+              </div>
+              <div id="registerOutput"></div>
+            </section>
           </div>
 
           <!-- SUB-VIEW 3B: હાજરી (દૈનિક / માસિક & રજા) -->
@@ -801,9 +793,7 @@
     }
 
     function formatDDMMYYYY(iso) {
-      if (!iso) return "";
-      const [y, m, d] = iso.split("-");
-      return `${d}/${m}/${y}`;
+      return portalDay(iso);
     }
 
     function getCurrentClassLabel() {
@@ -854,6 +844,7 @@
 
     let adminExpires=0;
     function logoutUser() {
+      if (typeof RegisterDesk !== "undefined") RegisterDesk.reset();
       if(typeof Master!=="undefined") Master.clear();
       adminExpires=0;
       teacherNoticesCache=null;
@@ -1544,12 +1535,14 @@ const isLocked = isCurrentDateLocked();
     <button class="mt-4" onclick="this.closest('dialog').close();logoutUser()">લૉગઆઉટ</button>
   </dialog>
   <!-- MODULES -->
-  <script src="./students.js?v=strength3"></script>
-  <script src="./attendance.js?v=strength2"></script>
+  <script src="./dates.js?v=1"></script>
+  <script src="./students.js?v=register1"></script>
+  <script src="./attendance.js?v=register1"></script>
   <script src="./marks.js?v=roles-v1"></script>
-  <script src="./admin.js?v=master2"></script>
+  <script src="./admin.js?v=register1"></script>
   <script src="./results.js?v=roles-v1"></script>
   <script src="./govt-duty.js"></script>
-  <script src="./resources.js?v=resources2"></script>
+  <script src="./resources.js?v=register1"></script>
+  <script src="./register.js?v=1"></script>
 </body>
 </html>
