@@ -451,7 +451,16 @@
           <!-- Strength Summary (students.js) -->
           <div id="subView-summary" class="hidden space-y-4">
             <div id="missingGender" hidden class="bg-amber-50 text-amber-950 rounded-xl p-3 text-sm">
-              <span id="missingGenderCount"></span> વિદ્યાર્થી યાદીમાં લિંગ સુધારો અથવા મૂળ Excel પસંદ કરીને ફક્ત ખાલી લિંગ ભરો.
+              <span id="missingGenderCount"></span> વિદ્યાર્થી યાદી, રોલ નંબર અથવા મૂળ Excelથી ખાલી લિંગ ભરો.
+              <form onsubmit="fillGenderRanges(event)" class="bg-white rounded-xl p-3 my-2 flex flex-wrap items-end gap-3">
+                <label class="font-bold">કન્યા · રોલ નંબર
+                  <input name="girls" placeholder="શરૂઆત-અંત" autocomplete="off" class="block border rounded-lg p-2 w-36">
+                </label>
+                <label class="font-bold">કુમાર · રોલ નંબર
+                  <input name="boys" placeholder="શરૂઆત-અંત" autocomplete="off" class="block border rounded-lg p-2 w-36">
+                </label>
+                <button class="rounded-lg bg-indigo-700 text-white px-3 py-2 font-bold">તપાસો અને સાચવો</button>
+              </form>
               <div class="flex flex-wrap gap-2 mt-2">
                 <input type="file" id="genderExcel" accept=".xlsx" class="max-w-full">
                 <button type="button" class="bg-slate-900 text-white rounded-xl px-3 py-2" onclick="importStudentExcel(true)">Excelમાંથી ખાલી લિંગ ભરો</button>
@@ -1535,7 +1544,7 @@ const isLocked = isCurrentDateLocked();
     <button class="mt-4" onclick="this.closest('dialog').close();logoutUser()">લૉગઆઉટ</button>
   </dialog>
   <!-- MODULES -->
-  <script src="./students.js?v=strength2"></script>
+  <script src="./students.js?v=strength3"></script>
   <script src="./attendance.js?v=strength2"></script>
   <script src="./marks.js?v=roles-v1"></script>
   <script src="./admin.js?v=master2"></script>

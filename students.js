@@ -570,6 +570,45 @@ async function downloadStudentExcel(mode) {
   }
 }
 
+async function fillGenderRanges(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const ranges = [];
+  for (const [field, gender] of [["girls", "કન્યા"], ["boys", "કુમાર"]]) {
+    const raw = form.elements[field].value.trim().replace(/[૦-૯]/g, d => "૦૧૨૩૪૫૬૭૮૯".indexOf(d));
+    if (!raw) continue;
+    const match = raw.match(/^(\d+)\s*(?:[-–—]|થી|to)\s*(\d+)$/i);
+    if (!match || +match[1]<1 || +match[2]<+match[1] || !Number.isSafeInteger(+match[2])) {
+      return showToast(gender+" માટે રોલ નંબર શરૂઆત-અંત પ્રમાણે લખો.", "⚠️");
+    }
+    ranges.push({from:+match[1], to:+match[2], gender, count:0});
+  }
+  ranges.sort((a,b)=>a.from-b.from);
+  if (!ranges.length || ranges[1]?.from <= ranges[0].to) return showToast("રોલ નંબર લખો અને બંને શ્રેણી અલગ રાખો.", "⚠️");
+  const edits = [], seen = new Set(), conflicts = [];
+  for (const st of getActiveStudents()) {
+    const roll = Number(st.roll);
+    const range = ranges.find(r=>Number.isInteger(roll) && r.from<=roll && roll<=r.to);
+    if (!range) continue;
+    if (seen.has(roll)) return showToast("એક જ રોલ નંબર બે વાર છે "+roll, "⚠️");
+    seen.add(roll);
+    if (studentGender(st.gender)) {
+      if (studentGender(st.gender)!==range.gender) conflicts.push(roll);
+      continue;
+    }
+    edits.push([st,range.gender]);
+    range.count++;
+  }
+  if (!edits.length) return showToast("આ રોલ નંબરમાં ખાલી નોંધ મળી નથી.", "⚠️");
+  const preview = ranges.map(r=>r.gender+" · "+r.from+"–"+r.to+" → "+r.count+" ખાલી નોંધ").join("\n");
+  const warning = conflicts.length ? "\nઅગાઉની અલગ નોંધ યથાવત્ રહેશે. રોલ "+conflicts.join(", ") : "";
+  if (!confirm(getCurrentClassLabel()+"\n"+preview+warning+"\nઆ વર્ગમાં ફક્ત ખાલી લિંગ ભરવું છે?")) return;
+  for (const [st,gender] of edits) st.gender=gender;
+  form.reset();
+  renderAllViews();
+  await syncWithDrive(true);
+}
+
 async function importStudentExcel(repair = false) {
   try {
     const fileInput = document.getElementById(repair ? "genderExcel" : "studentExcelFile");
