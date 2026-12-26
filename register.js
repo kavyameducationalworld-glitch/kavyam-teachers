@@ -1,7 +1,7 @@
 // Register views use the active class only. No student data is sent to another service.
 const RegisterDesk = (() => {
   const $ = id => document.getElementById(id);
-  const tabs = ['Main','Subject wise','GR No wise','Board Form','Cast wise'];
+  const tabs = ['Main','Subject wise','GR No wise','Board Form','માહિતી સુધારો','Cast wise'];
   const esc = v => escapeNoticeHtml(String(v ?? ''));
   const digits = v => String(v ?? '').trim().replace(/[૦-૯]/g,c=>'૦૧૨૩૪૫૬૭૮૯'.indexOf(c));
   const numberKey = v => digits(v).replace(/^0+(?=\d+$)/,'').toLowerCase();
@@ -9,6 +9,7 @@ const RegisterDesk = (() => {
   const collator = new Intl.Collator('en-IN',{numeric:true,sensitivity:'base'});
   let tab=0, filter='', group='category', query='', chosen='', printable=false;
   function reset(){
+    BulkStudents.reset();
     tab=0; filter=query=chosen=''; group='category'; printable=false;
     ['registerOutput','registerFilters','registerTabs','regTableCount'].forEach(id=>$(id).replaceChildren());
     $('registerPaper')?.remove();
@@ -109,11 +110,16 @@ const RegisterDesk = (() => {
     $('registerFilters').replaceChildren();
     const out=$('registerOutput');out.replaceChildren();
     printable=false; $('registerPrint').disabled=true;
+    $('registerPrint').hidden=false;
+    if(tab===4)return BulkStudents.render();
     if(tab===3)return board(list);
     if(!list.length){out.textContent='વિદ્યાર્થી યાદીમાં વિદ્યાર્થી ઉમેરો.';return}
     printable=true;$('registerPrint').disabled=false;
-    if(tab===0)table('Main',['Roll No','GR No','Name (Full)','Birthdate','Cast','Category','Gender','WhatsApp No.','Mobile No.'],list,
-      s=>[s.roll,s.grNo,s.name,date(s.birthDate),s.subCaste||s.caste,s.category,s.gender,s.whatsapp,s.fatherMobile||s.mobile||s.motherMobile]);
+    if(tab===0){
+      const seat=String(appData.teacher.std)==='10'&&list.some(s=>appData.classSettings.seatNos?.[s.id]);
+      table('Main',['Roll No','GR No','Name (Full)','Birthdate','Cast','Category','Gender','WhatsApp No.','Mobile No.',...(seat?['Board Seat No.']:[])],list,
+      s=>[s.roll,s.grNo,s.name,date(s.birthDate),s.subCaste||s.caste,s.category,s.gender,s.whatsapp,s.fatherMobile||s.mobile||s.motherMobile,...(seat?[boardNumber(s)]:[])]);
+    }
     if(tab===1){
       const options=[...new Set(list.flatMap(subjects).filter(Boolean))].sort(collator.compare);
       if(!options.includes(filter)) filter='';
@@ -126,7 +132,7 @@ const RegisterDesk = (() => {
       table(tabs[2],['GR No','Roll No','Name',"Mother’s Name",'Birthdate','Primary School Type','Sub Cast'],list,
         s=>[s.grNo,s.roll,s.name,s.motherName,date(s.birthDate),s.primarySchoolType,s.subCaste]);
     }
-    if(tab===4){
+    if(tab===5){
       select('યાદીનો પ્રકાર',[['category','Category'],['subCaste','Sub Cast']],group,x=>{group=x;filter=''});
       const key=s=>String(s[group]||'').trim()||'નોંધ બાકી';
       const groups=[...new Set(list.map(key))].sort(collator.compare);

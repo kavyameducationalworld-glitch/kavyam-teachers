@@ -622,7 +622,7 @@ function renderSingleStudentResult(student, r, allSubs) {
       </div>
 
       <div class="res-card-meta grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
-        <div><span class="text-slate-400 font-bold">રોલ નં.:</span> <b>${student.roll}</b></div>
+        <div><span class="text-slate-400 font-bold">રોલ નં.:</span> <b>${student.roll}</b>${boardNumber(student) ? " · Seat No. <b>"+escapeNoticeHtml(boardNumber(student))+"</b>" : ""}</div>
         <div><span class="text-slate-400 font-bold">GR નં.:</span> <b>${student.grNo || "-"}</b></div>
         <div class="col-span-2"><span class="text-slate-400 font-bold">નામ:</span> <b>${student.name}</b></div>
         <div><span class="text-slate-400 font-bold">જન્મતારીખ:</span> <b>${student.birthDate ? formatDDMMYYYY(student.birthDate) : "-"}</b></div>

@@ -770,7 +770,11 @@ function closeClassSettingsModal() {
 
 async function saveClassSettings() {
   const pEl = document.getElementById("csPrefix");
-  if (pEl) appData.classSettings.seatPrefix = pEl.value.trim().toUpperCase();
+  if (pEl) {
+    const initial = pEl.value.trim().toUpperCase();
+    if (!/^[A-Z]{0,2}$/.test(initial)) return showToast("એક કે બે અંગ્રેજી અક્ષર લખો", "⚠️");
+    appData.classSettings.seatPrefix = initial;
+  }
   const map = {};
   document.querySelectorAll(".cs-sub-inp").forEach(inp => {
     const val = inp.value.trim();
@@ -778,6 +782,7 @@ async function saveClassSettings() {
   });
   appData.classSettings.subjectTeachers = map;
   closeClassSettingsModal();
+  renderClassRegisterTable();
   if (typeof renderSubjectTeachersSummary === "function") renderSubjectTeachersSummary();
   await syncWithDrive(true);
 }
