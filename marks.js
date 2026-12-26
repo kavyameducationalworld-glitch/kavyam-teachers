@@ -1486,7 +1486,7 @@ function downloadSubjectBookPDF(bookId, title) {
 
     g.fillStyle = "#312e81"; g.fillRect(0, 1565, 1104, 3);
     g.textAlign = "left"; g.fillStyle = "#312e81"; g.font = "bold 18px Arial";
-    g.fillText("By: Manish Sir | PDF created with Kavyam Educational World", 0, 1592);
+    g.fillText(portalPrintCredit, 0, 1592);
     g.textAlign = "right"; g.fillStyle = "#475569";
     g.fillText(`Page ${1 + start / 70} / ${pageTotal}`, 1104, 1592);
 
@@ -1565,7 +1565,7 @@ function downloadSubjectBookInternalPDF(bookId) {
 
     g.fillStyle = "#312e81"; g.fillRect(0, 1565, 1104, 3);
     g.textAlign = "left"; g.fillStyle = "#312e81"; g.font = "bold 18px Arial";
-    g.fillText("By: Manish Sir | PDF created with Kavyam Educational World", 0, 1592);
+    g.fillText(portalPrintCredit, 0, 1592);
     g.textAlign = "right"; g.fillStyle = "#475569";
     g.fillText(`Page ${1 + start / 70} / ${pageTotal}`, 1104, 1592);
 

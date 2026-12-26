@@ -614,7 +614,7 @@ function renderClassResultTable(computed, allSubs = []) {
         </table>
 
         <div class="res-sign-footer mt-3 pt-2 border-t border-dashed border-slate-300 flex justify-between text-[10px] font-bold text-slate-600">
-          <span>By: Manish Sir | Kavyam Educational World</span>
+          <span>${portalPrintCredit}</span>
           <span>વર્ગશિક્ષકની સહી: __________________ &nbsp;&nbsp;&nbsp; આચાર્યની સહી: __________________</span>
         </div>
       </div>
@@ -756,7 +756,7 @@ function renderSingleStudentResult(student, r, allSubs) {
         <div>આચાર્યની સહી</div>
       </div>
       <div class="res-card-footer pt-2 border-t border-dashed border-slate-300 text-center text-[10px] font-extrabold text-indigo-800">
-        By: Manish Sir | PDF created with Kavyam Educational World
+        ${portalPrintCredit}
       </div>
     </div>
 
@@ -1092,6 +1092,7 @@ function printInternalHTML(htmlContent, orientation = "landscape", title = "Inte
       .sub-int-page:last-child { page-break-after: auto; break-after: auto; }
       @media print {
         @page { size: A4 ${orientation}; margin: 7mm; }
+          ${portalPrintFooterCSS}
         body { padding: 0; }
       }
     </style>
@@ -1245,6 +1246,9 @@ function printAllSubjectsInternal() {
     const orientation = isSingleCard ? "portrait" : "landscape";
 
     const clone = area.cloneNode(true);
+    if ("CSSMarginRule" in window) {
+      clone.querySelectorAll(".res-sign-footer span:first-child, .res-card-footer").forEach(el => el.remove());
+    }
     clone.querySelectorAll(".no-print, .res-page-break").forEach(el => el.remove());
 
     // Students Result Table ma j School + Class header repeat karavu (Summary table par nahi)
@@ -1488,6 +1492,7 @@ function printAllSubjectsInternal() {
 
         @media print {
           @page { size: A4 ${orientation}; margin: 6mm; }
+          ${portalPrintFooterCSS}
           body { padding: 0; }
         }
       </style>

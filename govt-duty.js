@@ -772,6 +772,7 @@ function printGovtDutyTab() {
       .sign-bar { display: flex; justify-content: space-between; margin-top: 28px; font-size: 11.5px; font-weight: 700; }
       @media print {
         @page { size: A4 landscape; margin: 7mm; }
+          ${portalPrintFooterCSS}
         body { padding: 0; }
       }
     </style>

@@ -1535,13 +1535,30 @@ const isLocked = isCurrentDateLocked();
     <button class="mt-4" onclick="this.closest('dialog').close();logoutUser()">લૉગઆઉટ</button>
   </dialog>
   <!-- MODULES -->
+  <script>
+    const portalPrintCredit = "By : Manish Sir | Kavyam Classes | Created with Kavyam Educational World";
+    const portalPrintFooterCSS = `
+      @page {
+        margin-bottom: 12mm;
+        @bottom-center {
+          content: "${portalPrintCredit}";
+          font: bold 9pt "Times New Roman", serif;
+          color: #312e81;
+          white-space: nowrap;
+        }
+      }`;
+    const footerStyle = document.createElement("style");
+    footerStyle.media = "print";
+    footerStyle.textContent = portalPrintFooterCSS;
+    document.head.append(footerStyle);
+  </script>
   <script src="./dates.js?v=1"></script>
   <script src="./students.js?v=seat1"></script>
-  <script src="./attendance.js?v=register1"></script>
-  <script src="./marks.js?v=roles-v1"></script>
+  <script src="./attendance.js?v=credit1"></script>
+  <script src="./marks.js?v=credit1"></script>
   <script src="./admin.js?v=register1"></script>
-  <script src="./results.js?v=first2"></script>
-  <script src="./govt-duty.js"></script>
+  <script src="./results.js?v=credit1"></script>
+  <script src="./govt-duty.js?v=credit1"></script>
   <script src="./resources.js?v=register1"></script>
   <script src="./bulk.js?v=1"></script>
   <script src="./register.js?v=2"></script>
