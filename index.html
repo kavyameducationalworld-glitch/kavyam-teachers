@@ -1270,8 +1270,7 @@ const isLocked = isCurrentDateLocked();
         msg += `🎉 *આજે વર્ગમાં ૧૦૦% હાજરી છે!*`;
       } else {
         msg += `❌ *ગેરહાજર વિદ્યાર્થીઓ (${absList.length}):*\n`;
-        absList.forEach((s, i) => { msg += `${i + 1}. રોલ નં. ${s.roll} | GR: ${s.grNo || "-"} | ${s.name}\n`; });
-      }
+        absList.forEach((s, i) => { msg += `${i + 1}. રોલ નં. ${s.roll} | ${s.name}\n`; });
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
