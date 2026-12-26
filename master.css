@@ -1,0 +1,79 @@
+#master{--ink:#122747;--accent:#3f45a4;--line:#dee5f1;background:#f3f6fc;min-height:100vh;color:var(--ink);font:500 15px/1.5 "Noto Sans Gujarati",system-ui,sans-serif;display:grid;grid-template-columns:244px minmax(0,1fr)}
+#master *{box-sizing:border-box;min-width:0}
+#master aside{display:flex;flex-direction:column;background:linear-gradient(164deg,#101e40,#232252);color:white;padding:28px 15px;height:100vh;position:sticky;top:0;overflow:auto}
+#master .brand{display:flex;gap:12px;align-items:center;padding:0 10px 28px;font:bold 25px Georgia}
+#master .brand b{background:#ffcf6d;color:#172449;display:grid;place-items:center;width:43px;height:43px;border-radius:14px}
+#master small{font:700 11px/1.6 system-ui;letter-spacing:1.4px;color:#50569e}
+#master aside small{display:block;font-size:9px;color:#d6defa}
+#master .account{margin-top:auto;padding:16px 4px;border-top:1px solid #ffffff30;font:500 11px/1.7 system-ui;color:#d6defa;overflow-wrap:anywhere}
+#master button,#master a.link{display:inline-flex;align-items:center;justify-content:center;gap:9px;color:#353b94;background:#eef0fe;padding:10px 15px;font-weight:750;border-radius:11px;cursor:pointer;min-height:43px;transition:filter .16s}
+#master button:hover,#master a.link:hover{filter:brightness(.95)}
+#master svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
+#master nav button{width:100%;justify-content:flex-start;background:transparent;color:#dbe4ff;margin-bottom:6px;padding:13px 14px;gap:14px}
+#master nav button:hover{background:#ffffff18}
+#master nav button[aria-current=true]{background:#ffda89;color:#17244b}
+#master main{width:100%;max-width:1250px;margin:0 auto;padding:32px clamp(16px,3vw,50px)}
+#master header,#master .line,#master .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#master header>div{margin-right:auto}
+#master h1{font-size:29px;font-weight:850;line-height:1.3}
+#master h2{font-size:18px;font-weight:800}
+#master #mInfo,#master p,#master ol{color:#475979;font-size:14px;margin:8px 0}
+#master #mInfo{margin:8px 0 22px}
+#master .metrics,#master .pair{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:start}
+#master .pair{grid-template-columns:1fr 1fr}
+#master article,#master .metrics button{border:1px solid var(--line);background:white;border-radius:19px;box-shadow:0 5px 16px #20365a06;padding:22px;margin:0 0 18px;overflow-wrap:anywhere}
+#master .metrics button{display:grid;text-align:left;grid-template-columns:1fr auto;color:#3b4e71;gap:6px;width:100%}
+#master .metrics svg{grid-column:2;grid-row:1;width:38px;height:38px;border-radius:12px;padding:8px;color:#414bb7;background:#eef0ff}
+#master .metrics button:nth-child(2) svg{color:#087866;background:#ddf8ef}
+#master .metrics button:nth-child(3) svg{color:#a74e17;background:#fff1df}
+#master .metrics button:nth-child(4) svg{color:#96347a;background:#fceaf7}
+#master strong{grid-row:1;grid-column:1;font:750 32px system-ui;color:var(--ink)}
+#master progress{width:100%;height:9px;accent-color:#4c58c3;display:block;margin-top:6px}
+#master h2+.line,#master progress+.line{margin-top:14px}
+#master .feature{align-self:stretch;background:radial-gradient(circle at 100% 0,#623fa3,transparent 60%),#202d66;color:white;padding:26px}
+#master .feature h2{margin-top:16px;font-size:22px}
+#master .feature p{color:#e2e7ff;margin-bottom:18px}
+#master .feature small{color:#ffdb83}
+#master .feature button{background:#ffda89;color:#182145}
+#master .row{border-top:1px solid var(--line);padding:16px 0;font-size:14px;margin-top:8px}
+#master .row>div{flex:1 1 210px}
+#master .row p{margin:3px 0}
+#master .danger{color:#9b2248;background:#fff0f4}
+#master .primary{color:white;background:#3e429e}
+#master .msg{white-space:pre-wrap}
+#master .bar{justify-content:flex-start;margin-bottom:14px;gap:8px}
+#master input,#master textarea,#master select{display:block;width:100%;border:1px solid #cbd5e8;border-radius:10px;background:white;color:#162b50;padding:11px;font-size:15px;font-family:inherit;font-weight:500;margin:5px 0}
+#master input:disabled{background:#f5f6fb}
+#master .bar input[type=search]{flex:1 1 200px}
+#master .bar select{width:auto;max-width:100%}
+#master label{display:block;margin:12px 0;font-weight:700;font-size:14px}
+#master .bar label{flex:1;margin:0}
+#master details{padding:12px;background:#f5f7ff;border-radius:12px;margin:12px 0}
+#master summary{font-weight:bold;cursor:pointer}
+#master form button{margin:4px 2px}
+#master ol{list-style:decimal;padding-left:20px}
+#master li{margin:12px 0}
+#master a.link{display:flex;justify-content:space-between;margin:8px 0;font-size:14px}
+#master a.link span{margin-left:auto}
+#master #qOutput,#master #shareOut{margin-top:16px}
+@media(max-width:1000px){
+#master{display:block}
+#master aside{height:auto;z-index:5;padding:10px;overflow:visible}
+#master .brand,#master .account{display:none}
+#master nav{display:flex;overflow:auto;gap:6px}
+#master nav button{flex:none;width:auto;margin:0;gap:6px;padding:8px 12px;font-size:14px}
+#master main{padding:18px 12px}
+}
+@media(max-width:700px){
+#master .pair{display:block}
+#master .metrics{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+#master .metrics button{padding:14px;margin:0;font-size:14px}
+#master strong{font-size:27px}
+#master article{padding:15px}
+#master header{gap:5px}
+#master h1{font-size:20px}
+#master header button{padding:8px;font-size:13px}
+#master .bar select{flex:auto}
+}
+
+@media(max-width:700px){#master nav{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}#master nav button{width:100%;padding:5px 1px;flex-direction:column;gap:3px;font-size:12px}#master nav button:last-child{grid-column:span 2}#master aside{position:static}#master svg{width:18px;height:18px}}

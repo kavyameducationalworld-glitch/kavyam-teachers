@@ -74,6 +74,7 @@
     }
   </style>
 <style>.class-only-nav.hidden,[hidden]{display:none!important} #roleWelcome::backdrop{background:#071531bb} #classTeacherOnlyFields select:disabled,#tRole:disabled,#tDiv:disabled{background:#eef2f7;color:#334155}</style>
+<link rel="stylesheet" href="./master.css?v=1">
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100">
 
@@ -134,6 +135,7 @@
   <!-- ========================================================= -->
   <!-- RESPONSIVE APP SHELL (MOBILE + LAPTOP/DESKTOP)            -->
   <!-- ========================================================= -->
+  <div id="master" hidden></div>
   <div id="appShell" class="hidden min-h-screen flex flex-col lg:flex-row bg-slate-100">
 
     <!-- DESKTOP LEFT SIDEBAR -->
@@ -804,8 +806,11 @@
             }
             accessToken = resp.access_token;
             const expiresAt = Date.now() + ((resp.expires_in || 3500) * 1000);
-            await fetchGoogleProfile();
-            localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ accessToken, expiresAt, googleUser }));
+            try { await fetchGoogleProfile(); }
+            catch { logoutUser(); document.getElementById("loginStatusMsg").textContent="ફરી લૉગિન કરો.";return; }
+            adminExpires=expiresAt;
+            if (isAdminUser()) localStorage.removeItem(AUTH_CACHE_KEY);
+            else localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ accessToken, expiresAt, googleUser }));
             enterApp();
           }
         });
@@ -829,7 +834,12 @@
       googleUser = await res.json();
     }
 
+    let adminExpires=0;
     function logoutUser() {
+      if(typeof Master!=="undefined") Master.clear();
+      adminExpires=0;
+      teacherNoticesCache=null;
+      document.getElementById("teacherNoticeBanner")?.remove();
       localStorage.removeItem(AUTH_CACHE_KEY);
       accessToken = null;
       googleUser = null;
@@ -844,6 +854,12 @@
       profileEditing = profileReady = false;
       document.getElementById('roleWelcome')?.close();
       document.getElementById("loginScreen").classList.add("hidden");
+      if(isAdminUser()){
+        localStorage.removeItem(AUTH_CACHE_KEY);
+        document.getElementById("appShell").classList.add("hidden");
+        initAdminPortal();
+        return;
+      }
       document.getElementById("appShell").classList.remove("hidden");
       document.getElementById("attendanceDate").value = currentDate;
       document.getElementById("displayDateText").textContent = formatDDMMYYYY(currentDate);
@@ -1489,7 +1505,8 @@ const isLocked = isCurrentDateLocked();
         const saved = JSON.parse(localStorage.getItem(AUTH_CACHE_KEY) || "null");
         if (saved && saved.accessToken && saved.expiresAt > Date.now() + 60000 && saved.googleUser) {
           accessToken = saved.accessToken;
-          googleUser = saved.googleUser;
+          await fetchGoogleProfile();
+          adminExpires=saved.expiresAt;
           await enterApp();
         }
       } catch (e) {
@@ -1509,7 +1526,7 @@ const isLocked = isCurrentDateLocked();
   <script src="./students.js?v=roles-v1"></script>
   <script src="./attendance.js"></script>
   <script src="./marks.js?v=roles-v1"></script>
-  <script src="./admin.js"></script>
+  <script src="./admin.js?v=master1"></script>
   <script src="./results.js?v=roles-v1"></script>
   <script src="./govt-duty.js"></script>
   <script src="./resources.js?v=roles-v1"></script>

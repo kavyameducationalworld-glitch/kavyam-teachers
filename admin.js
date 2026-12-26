@@ -1,439 +1,256 @@
-// admin.js — Kavyam Educational World (Admin-Only Mode for kavyameducationalworld@gmail.com)
-
-const ADMIN_EMAIL = "kavyameducationalworld@gmail.com";
-let adminData = null;
-let adminSubTab = "schools"; // "schools" | "teachers" | "today" | "notices"
-let adminRoleFilter = "ALL"; // "ALL" | "class" | "subject"
-let adminSearch = "";
-let adminSchoolFilter = "";
-
-function isAdminUser() {
-  return String(googleUser?.email || "").trim().toLowerCase() === ADMIN_EMAIL;
-}
-
-function isClassTeacherRole(role) {
-  const r = String(role || "").toLowerCase();
-  return !r || r.includes("class") || r.includes("વર્ગ");
-}
-
-function isSubjectTeacherRole(role) {
-  const r = String(role || "").toLowerCase();
-  return r.includes("subject") || r.includes("વિષય");
-}
-
-function hideAllTeacherViewsForAdmin() {
-  ["view-register", "view-marksheet", "view-paper", "view-more"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.classList.add("hidden");
-      el.style.display = "none";
-    }
-  });
-}
-
-function initAdminPortal() {
-  const teacherSideBtns = ["sideBtn-register", "sideBtn-marksheet", "sideBtn-paper", "sideBtn-more"];
-  const mobileBottomNav = document.querySelector("#appShell > nav");
-  const drivePill = document.getElementById("driveSyncPill");
-  const existingAdminSide = document.getElementById("adminSideNavWrap");
-  const existingAdminBottom = document.getElementById("adminBottomNav");
-  const existingAdminLogout = document.getElementById("hdrAdminLogoutBtn");
-
-  if (existingAdminSide) existingAdminSide.remove();
-  if (existingAdminBottom) existingAdminBottom.remove();
-  if (existingAdminLogout) existingAdminLogout.remove();
-
-  // Normal Teacher Mode (kavyaprit@gmail.com & all other teachers)
-  if (!isAdminUser()) {
-    adminData = null;
-    teacherSideBtns.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) { el.classList.remove("hidden"); el.style.display = ""; }
-    });
-    ["view-register", "view-marksheet", "view-paper", "view-more"].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.style.display = "";
-    });
-    if (mobileBottomNav) { mobileBottomNav.classList.remove("hidden"); mobileBottomNav.style.display = ""; }
-    if (drivePill) { drivePill.classList.remove("hidden"); drivePill.style.display = ""; }
-    const admSec = document.getElementById("view-admin");
-    if (admSec) { admSec.classList.add("hidden"); admSec.style.display = "none"; }
-    return;
-  }
-
-  // --- ADMIN-ONLY MODE (kavyameducationalworld@gmail.com) ---
-  // 1. Force-hide Teacher Tabs, Bottom Nav & Drive Sync Pill
-  teacherSideBtns.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) { el.classList.add("hidden"); el.style.display = "none"; }
-  });
-  if (mobileBottomNav) { mobileBottomNav.classList.add("hidden"); mobileBottomNav.style.display = "none"; }
-  if (drivePill) { drivePill.classList.add("hidden"); drivePill.style.display = "none"; }
-  hideAllTeacherViewsForAdmin();
-
-  // 2. Update Header & Sidebar Footer for Admin
-  const hdrLbl = document.getElementById("headerClassLabel");
-  if (hdrLbl) hdrLbl.textContent = "👑 Admin Panel • કાવ્યમ એજ્યુકેશનલ વર્લ્ડ";
-  const sideName = document.getElementById("sideTeacherName");
-  const sideSchool = document.getElementById("sideSchoolName");
-  if (sideName) sideName.textContent = "👑 Admin (Manish Sir)";
-  if (sideSchool) sideSchool.textContent = ADMIN_EMAIL;
-
-  if (drivePill && drivePill.parentElement) {
-    const outBtn = document.createElement("button");
-    outBtn.id = "hdrAdminLogoutBtn";
-    outBtn.className = "lg:hidden px-3 py-1.5 rounded-full bg-rose-500 text-white text-xs font-extrabold active:scale-95 min-h-[36px]";
-    outBtn.textContent = "લૉગઆઉટ";
-    outBtn.onclick = () => logoutUser();
-    drivePill.parentElement.appendChild(outBtn);
-  }
-
-  // 3. Create Admin Main Section
-  const mainEl = document.querySelector("#appShell main");
-  if (mainEl && !document.getElementById("view-admin")) {
-    const sec = document.createElement("section");
-    sec.id = "view-admin";
-    sec.className = "tab-view space-y-4";
-    mainEl.prepend(sec);
-  }
-
-  // 4. Desktop Admin Sidebar Menu
-  const sideNav = document.querySelector("#appShell aside nav");
-  if (sideNav) {
-    const wrap = document.createElement("div");
-    wrap.id = "adminSideNavWrap";
-    wrap.className = "space-y-1.5";
-    wrap.innerHTML = `
-      <button type="button" onclick="setAdminTab('schools')" id="admSide-schools" class="adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-extrabold transition"><span>🏫</span><span>શાળાઓ</span></button>
-      <button type="button" onclick="setAdminTab('teachers')" id="admSide-teachers" class="adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition"><span>👩‍🏫</span><span>વર્ગ & વિષય શિક્ષકો</span></button>
-      <button type="button" onclick="setAdminTab('today')" id="admSide-today" class="adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition"><span>⚡</span><span>આજના લૉગિન</span></button>
-      <button type="button" onclick="setAdminTab('notices')" id="admSide-notices" class="adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition"><span>📢</span><span>નોટિસ બોર્ડ</span></button>
-    `;
-    sideNav.prepend(wrap);
-  }
-
-  // 5. Mobile Admin Bottom Navigation Bar
-  const shell = document.getElementById("appShell");
-  if (shell) {
-    const bNav = document.createElement("nav");
-    bNav.id = "adminBottomNav";
-    bNav.className = "lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]";
-    bNav.innerHTML = `
-      <div class="grid grid-cols-4 h-[64px]">
-        <button type="button" onclick="setAdminTab('schools')" id="admBot-schools" class="adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-indigo-700 font-extrabold">
-          <span class="text-lg">🏫</span><span class="text-xs">શાળાઓ</span>
-        </button>
-        <button type="button" onclick="setAdminTab('teachers')" id="admBot-teachers" class="adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold">
-          <span class="text-lg">👩‍🏫</span><span class="text-xs">શિક્ષકો</span>
-        </button>
-        <button type="button" onclick="setAdminTab('today')" id="admBot-today" class="adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold">
-          <span class="text-lg">⚡</span><span class="text-xs">આજના</span>
-        </button>
-        <button type="button" onclick="setAdminTab('notices')" id="admBot-notices" class="adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold">
-          <span class="text-lg">📢</span><span class="text-xs">નોટિસ</span>
-        </button>
-      </div>
-    `;
-    shell.appendChild(bNav);
-  }
-
-  openAdminPanel(true);
-}
-
-function setAdminTab(tab) {
-  adminSubTab = tab;
-  if (tab === "schools") adminSchoolFilter = "";
-  openAdminPanel(!adminData);
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function updateAdminNavHighlight() {
-  ["schools", "teachers", "today", "notices"].forEach(k => {
-    const active = k === adminSubTab;
-    const sBtn = document.getElementById(`admSide-${k}`);
-    if (sBtn) {
-      sBtn.className = active
-        ? "adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-extrabold bg-amber-400 text-indigo-950 shadow-sm transition"
-        : "adm-side-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-indigo-200 hover:bg-white/10 transition";
-    }
-    const bBtn = document.getElementById(`admBot-${k}`);
-    if (bBtn) {
-      bBtn.className = active
-        ? "adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-indigo-700 font-extrabold"
-        : "adm-bot-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold";
-    }
-  });
-}
-
-async function openAdminPanel(forceRefresh = false) {
-  if (!isAdminUser()) return;
-
-  hideAllTeacherViewsForAdmin();
-  const adminSec = document.getElementById("view-admin");
-  if (adminSec) {
-    adminSec.classList.remove("hidden");
-    adminSec.style.display = "block";
-  }
-  updateAdminNavHighlight();
-
-  if (!adminData || forceRefresh) {
-    if (adminSec) {
-      adminSec.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm font-bold text-indigo-800 border border-slate-200">⏳ Master Sheet માંથી Admin ડેટા લોડ થઈ રહ્યો છે...</div>`;
-    }
-    try {
-      const url = `${MASTER_API_URL}?action=adminSummary&email=${encodeURIComponent(ADMIN_EMAIL)}`;
-      const res = await fetch(url);
-      const json = await res.json();
-      if (!json.ok) throw new Error(json.error || "Admin ડેટા લોડ થઈ શક્યો નથી.");
-      adminData = json;
-    } catch (err) {
-      if (adminSec) {
-        adminSec.innerHTML = `
-          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-5 text-sm text-rose-800 space-y-2.5">
-            <p class="font-extrabold">❌ Admin ડેટા લોડ કરવામાં ભૂલ: ${err.message}</p>
-            <button type="button" onclick="openAdminPanel(true)" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">↻ ફરી પ્રયાસ કરો</button>
-          </div>`;
-      }
-      return;
-    }
-  }
-  renderAdminPanel();
-}
-
-function renderAdminPanel() {
-  const sec = document.getElementById("view-admin");
-  if (!sec || !adminData) return;
-
-  const allStaff = (adminData.teachers || []).filter(t => t.email !== ADMIN_EMAIL);
-  const schools = adminData.schools || [];
-  const notices = adminData.notices || [];
-  const classCount = allStaff.filter(t => isClassTeacherRole(t.role)).length;
-  const subCount = allStaff.filter(t => isSubjectTeacherRole(t.role)).length;
-  const todayCount = allStaff.filter(t => (t.lastLogin || "").startsWith(adminData.today)).length;
-
-  sec.innerHTML = `
-    <div class="bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-900 text-white rounded-2xl p-4 md:p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-xs font-extrabold border border-amber-300/30">👑 ONLY ADMIN DASHBOARD</span>
-        <h2 class="text-base md:text-lg font-extrabold mt-1">કાવ્યમ એજ્યુકેશનલ વર્લ્ડ — સંચાલન પેનલ</h2>
-        <p class="text-xs text-indigo-200">તારીખ: ${adminData.today} • વર્ગશિક્ષક અને વિષય શિક્ષક સંચાલન</p>
-      </div>
-      <button type="button" onclick="openAdminPanel(true)" class="px-4 py-2 rounded-xl bg-amber-400 text-indigo-950 text-xs font-extrabold shadow-xs active:scale-95">
-        ↻ Refresh
-      </button>
-    </div>
-
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-      <div onclick="setAdminTab('schools')" class="cursor-pointer bg-white rounded-2xl p-3.5 border border-slate-200 border-t-4 border-t-indigo-600 shadow-xs">
-        <p class="text-xs font-bold text-slate-500">કુલ શાળાઓ</p>
-        <p class="text-2xl font-extrabold text-indigo-900 mt-1">${schools.length}</p>
-      </div>
-      <div onclick="adminRoleFilter='class';setAdminTab('teachers')" class="cursor-pointer bg-white rounded-2xl p-3.5 border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
-        <p class="text-xs font-bold text-slate-500">વર્ગશિક્ષક</p>
-        <p class="text-2xl font-extrabold text-emerald-700 mt-1">${classCount}</p>
-      </div>
-      <div onclick="adminRoleFilter='subject';setAdminTab('teachers')" class="cursor-pointer bg-white rounded-2xl p-3.5 border border-slate-200 border-t-4 border-t-sky-500 shadow-xs">
-        <p class="text-xs font-bold text-slate-500">વિષય શિક્ષક</p>
-        <p class="text-2xl font-extrabold text-sky-800 mt-1">${subCount}</p>
-      </div>
-      <div onclick="setAdminTab('today')" class="cursor-pointer bg-white rounded-2xl p-3.5 border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
-        <p class="text-xs font-bold text-slate-500">આજના લૉગિન</p>
-        <p class="text-2xl font-extrabold text-amber-700 mt-1">${todayCount}</p>
-      </div>
-    </div>
-
-    <div id="adminSubBody" class="space-y-3"></div>
-  `;
-
-  if (adminSubTab === "notices") renderAdminNoticesTab(notices, schools);
-  else renderAdminListTab(schools, allStaff);
-}
-
-function selectAdminSchoolFilter(encodedKey) {
-  adminSchoolFilter = decodeURIComponent(encodedKey);
-  adminRoleFilter = "ALL";
-  setAdminTab("teachers");
-}
-
-function renderAdminListTab(schools, teachers) {
-  const box = document.getElementById("adminSubBody");
-  const isSchool = adminSubTab === "schools";
-  const q = adminSearch.trim().toLowerCase();
-
-  let list = isSchool ? schools : teachers.filter(t => {
-    if (adminSchoolFilter && (t.udise || t.school) !== adminSchoolFilter) return false;
-    if (adminSubTab === "today" && !(t.lastLogin || "").startsWith(adminData.today)) return false;
-    if (adminRoleFilter === "class" && !isClassTeacherRole(t.role)) return false;
-    if (adminRoleFilter === "subject" && !isSubjectTeacherRole(t.role)) return false;
-    return true;
-  });
-
-  if (q) {
-    list = list.filter(item => Object.values(item).join(" ").toLowerCase().includes(q));
-  }
-
-  const roleFilterBar = !isSchool ? `
-    <div class="grid grid-cols-3 bg-slate-200/80 p-1 rounded-xl gap-1 max-w-md">
-      <button type="button" onclick="adminRoleFilter='ALL';renderAdminListTab(adminData.schools,(adminData.teachers||[]).filter(t=>t.email!==ADMIN_EMAIL))"
-        class="py-2 rounded-lg text-xs font-extrabold ${adminRoleFilter === "ALL" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"}">બધા શિક્ષકો</button>
-      <button type="button" onclick="adminRoleFilter='class';renderAdminListTab(adminData.schools,(adminData.teachers||[]).filter(t=>t.email!==ADMIN_EMAIL))"
-        class="py-2 rounded-lg text-xs font-extrabold ${adminRoleFilter === "class" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600"}">વર્ગશિક્ષક</button>
-      <button type="button" onclick="adminRoleFilter='subject';renderAdminListTab(adminData.schools,(adminData.teachers||[]).filter(t=>t.email!==ADMIN_EMAIL))"
-        class="py-2 rounded-lg text-xs font-extrabold ${adminRoleFilter === "subject" ? "bg-white text-sky-700 shadow-xs" : "text-slate-600"}">વિષય શિક્ષક</button>
-    </div>` : "";
-
-  box.innerHTML = `
-    ${roleFilterBar}
-    <div class="flex flex-wrap items-center gap-2">
-      <input type="search" value="${adminSearch.replace(/"/g, "&quot;")}"
-        oninput="adminSearch=this.value;renderAdminListTab(adminData.schools,(adminData.teachers||[]).filter(t=>t.email!==ADMIN_EMAIL))"
-        placeholder="🔍 શાળા, UDISE, શિક્ષકનું નામ અથવા ઈમેલ શોધો..."
-        class="flex-1 min-w-[220px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold min-h-[44px]">
-      ${adminSchoolFilter ? `<button type="button" onclick="adminSchoolFilter='';renderAdminPanel()" class="px-3.5 py-2.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-extrabold">✕ શાળા ફિલ્ટર હટાવો</button>` : ""}
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-      ${!list.length ? `<div class="md:col-span-2 bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-dashed border-slate-300">કોઈ નોંધ મળી નથી.</div>` :
-        isSchool ? list.map(s => {
-          const sKey = encodeURIComponent(s.udise !== "-" ? s.udise : s.name);
-          return `
-          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <p class="text-sm font-extrabold text-indigo-950">${s.name}</p>
-              <span class="shrink-0 text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">UDISE: ${s.udise}</span>
-            </div>
-            <p class="text-xs font-bold text-slate-600">શિક્ષકો: ${s.total} • સક્રિય: ${s.active} • આજે લૉગિન: ${s.today}</p>
-            <p class="text-xs text-slate-400">છેલ્લું લૉગિન: ${s.lastLogin || "–"}</p>
-            <button type="button" onclick="selectAdminSchoolFilter('${sKey}')"
-              class="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold">
-              👩‍🏫 આ શાળાના શિક્ષકો જુઓ
-            </button>
-          </div>`;
-        }).join("")
-        : list.map(t => {
-          const isAct = t.status === "Active";
-          const roleLabel = isSubjectTeacherRole(t.role) ? "વિષય શિક્ષક" : "વર્ગશિક્ષક";
-          const roleBadge = isSubjectTeacherRole(t.role) ? "bg-sky-100 text-sky-800" : "bg-emerald-100 text-emerald-800";
-          return `
-            <div class="bg-white rounded-2xl p-4 border ${isAct ? "border-slate-200" : "border-rose-300 bg-rose-50/40"} shadow-xs space-y-1.5">
-              <div class="flex items-start justify-between gap-2">
-                <p class="text-sm font-extrabold text-slate-800">${t.name || "નામ બાકી"}</p>
-                <span class="shrink-0 text-xs font-extrabold px-2.5 py-0.5 rounded-full ${isAct ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}">${t.status}</span>
-              </div>
-              <span class="inline-block text-xs font-extrabold px-2 py-0.5 rounded-md ${roleBadge}">${roleLabel}</span>
-              <p class="text-xs font-bold text-indigo-700 break-all">${t.email}</p>
-              <p class="text-xs text-slate-600">${t.school || "-"} (${t.udise || "-"})</p>
-              <p class="text-xs font-semibold text-slate-500">ધો. ${t.std || "-"}-${t.div || "-"} • 📱 ${t.mobile || "-"}</p>
-              <p class="text-xs text-slate-400">છેલ્લું લૉગિન: ${t.lastLogin || "–"}</p>
-              <button type="button" onclick="adminToggleTeacherStatus('${t.email}','${isAct ? "Suspended" : "Active"}')"
-                class="mt-1 w-full py-2.5 rounded-xl text-xs font-extrabold ${isAct ? "bg-rose-50 text-rose-700 border border-rose-200" : "bg-emerald-600 text-white"}">
-                ${isAct ? "⏸️ Suspend કરો" : "✅ ફરી સક્રિય કરો"}
-              </button>
-            </div>`;
-        }).join("")}
-    </div>
-  `;
-}
-
-function renderAdminNoticesTab(notices, schools) {
-  const box = document.getElementById("adminSubBody");
-  box.innerHTML = `
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <div class="lg:col-span-5 bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
-        <h3 class="text-sm font-extrabold text-indigo-900">📢 નવી સૂચના પ્રકાશિત કરો</h3>
-        <select id="adminNoticeDest" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-bold min-h-[44px]">
-          <option value="ALL">બધી શાળાઓ (ALL)</option>
-          ${schools.filter(s => s.udise && s.udise !== "-").map(s => `<option value="${s.udise}">${s.name} (${s.udise})</option>`).join("")}
-        </select>
-        <textarea id="adminNoticeText" rows="4" maxlength="800" placeholder="શિક્ષકો માટે સૂચના લખો..." class="w-full rounded-xl border border-slate-300 p-3 text-sm font-semibold"></textarea>
-        <button type="button" onclick="adminPostNotice()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold min-h-[46px]">
-          📤 નોટિસ પ્રકાશિત કરો
-        </button>
-      </div>
-
-      <div class="lg:col-span-7 space-y-2.5">
-        <h3 class="text-sm font-extrabold text-slate-600 px-1">અગાઉની નોટિસ (${notices.length})</h3>
-        ${!notices.length ? `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-dashed border-slate-300">હાલ કોઈ નોટિસ નથી.</div>` :
-          notices.map(n => `
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-indigo-800">${n.dest === "ALL" ? "🌐 બધી શાળાઓ" : "🏫 UDISE: " + n.dest}</span>
-                <span class="text-xs text-slate-400">${n.time}</span>
-              </div>
-              <p class="text-sm text-slate-700 whitespace-pre-wrap">${n.body}</p>
-              <button type="button" onclick="adminDeleteNotice('${n.id}')" class="text-xs font-bold text-rose-600 hover:underline pt-1">🗑️ નોટિસ કાઢો</button>
-            </div>`).join("")}
-      </div>
-    </div>
-  `;
-}
-
-async function adminToggleTeacherStatus(targetEmail, nextStatus) {
-  if (!confirm(`${targetEmail} ને ${nextStatus} કરવું છે?`)) return;
-  showToast("અપડેટ થઈ રહ્યું છે...", "⏳");
-  await fetch(MASTER_API_URL, {
-    method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ action: "toggleStatus", adminEmail: ADMIN_EMAIL, targetEmail, status: nextStatus })
-  });
-  setTimeout(() => openAdminPanel(true), 1200);
-}
-
-async function adminPostNotice() {
-  const dest = document.getElementById("adminNoticeDest").value;
-  const body = document.getElementById("adminNoticeText").value.trim();
-  if (!body) { showToast("પહેલા સૂચના લખો", "⚠️"); return; }
-  showToast("નોટિસ પ્રકાશિત થઈ રહી છે...", "⏳");
-  await fetch(MASTER_API_URL, {
-    method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ action: "postNotice", adminEmail: ADMIN_EMAIL, dest, body })
-  });
-  document.getElementById("adminNoticeText").value = "";
-  setTimeout(() => openAdminPanel(true), 1200);
-}
-
-async function adminDeleteNotice(noticeId) {
-  if (!confirm("આ નોટિસ કાઢી નાખવી છે?")) return;
-  showToast("નોટિસ દૂર થઈ રહી છે...", "⏳");
-  await fetch(MASTER_API_URL, {
-    method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ action: "deleteNotice", adminEmail: ADMIN_EMAIL, noticeId })
-  });
-  setTimeout(() => openAdminPanel(true), 1200);
-}
-
-// Keep Admin locked inside Admin Panel even if index.html calls switchMainTab()
-(function guardAdminMode() {
-  const origSwitch = window.switchMainTab;
-  window.switchMainTab = function (tab) {
-    if (typeof isAdminUser === "function" && isAdminUser()) {
-      openAdminPanel(!adminData);
-      return;
-    }
-    if (typeof origSwitch === "function") origSwitch(tab);
-  };
+// Teacher records remain in the existing master service. School results stay in teacher Drive.
+const ADMIN_EMAIL='kavyameducationalworld@gmail.com';
+function isAdminUser(){return googleUser?.email?.trim().toLowerCase()===ADMIN_EMAIL && googleUser.email_verified===true}
+function initAdminPortal(){if(isAdminUser()) Master.start()}
+const Master=(()=>{
+ const root=document.getElementById('master');
+ const $=id=>document.getElementById(id);
+ const html=v=>escapeNoticeHtml(String(v??'')).replace(/'/g,'&#39;');
+ const nav={home:'ડૅશબોર્ડ',schools:'શાળાઓ',teachers:'શિક્ષકો',today:'આજના લૉગિન',notices:'નોટિસ',quiz:'ઓનલાઇન ક્વિઝ',manage:'વેબસાઇટ અને સામગ્રી'};
+ const paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M2 9l10-6 10 6H2z M5 12v6m5-6v6m5-6v6m4-6v6M2 21h20','M4 21v-2a5 5 0 015-5h2a5 5 0 015 5v2M6 7a4 4 0 108 0 4 4 0 10-8 0M17 5q5 4 0 7m1 3q4 1 3 6','M12 3a9 9 0 100 18 9 9 0 100-18M12 7v5l4 2','M3 9h5l12-5v16L8 15H3z M7 15l2 6h3l-2-5','M5 3h14v18H5zM8 8l1 1 2-3m2 2h3m-8 7 1 1 2-3m2 2h3','M3 5h18v15H3zM3 10h18M9 10v10'];
+ const icon=k=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[Object.keys(nav).indexOf(k)]}"/></svg>`;
+ const books=['1DlOAwHwvAINunjyh3Fa3WHDeu8d4L3w7JFoKY5U9EQE','1nJWU1LbWoh7D6Pa8gDtan9jkgyTKa59-Es7X6sJ-8Ho','1R5e2-WbYx9SrkzOPRzWVbgYmDXWeI2tCncHGEdDQd2k','1t8aMsMD2mhmZgZFHlGpLzQ-K7mZ0zuo7X1pBv5b4y3M'];
+ const sheet=(b,g,label,range='')=>`<a class="link" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/${books[b]}/edit#gid=${g}${range?'&amp;range='+range:''}">${html(label)} <span>↗</span></a>`;
+ const subjects={'9 Maths':0,'9 Sci':718216169,'10 Maths':252244078,'10 Sci':1541768771,'11 Chemistry':529651484,'12 Chemistry':998809827,GUJCET:397202796};
+ const liveBase='https://script.google.com/macros/s/AKfycbzN76ZImB2Qa62VAeqoqHAS7mpehjP0-BWGAPvUJRo6F214fvVWcjD3rxil8Xl1QkfH/exec';
+ let data,tab,school,rows,epoch=0,loading=false,writing=false,timer,draft='',pending='',lastRead='';
+ const options=a=>a.map(v=>`<option>${html(v)}</option>`).join('');
+ const empty=t=>`<p class="empty">${html(t)}</p>`;
+ const go=(k,title=nav[k])=>`<button data-go="${k}">${icon(k)}${title}</button>`;
+ function clear(){
+   epoch++;clearTimeout(timer);root.replaceChildren();root.hidden=true;root.inert=false;
+   data=null;rows=[];loading=writing=false;school=draft=pending=lastRead='';
+ }
+ function start(){
+   if(!isAdminUser()) return;
+   clear();tab='home';root.hidden=false;
+   root.innerHTML=`<aside><div class="brand"><b>K</b><div>Kavyam<small>EDUCATIONAL WORLD</small></div></div>
+   <nav>${Object.keys(nav).map(k=>go(k)).join('')}</nav><div class="account">Admin<br>${ADMIN_EMAIL}</div></aside>
+   <main><header><div><small>MASTER ADMIN</small><h1 id="mTitle"></h1></div><button data-act="refresh">↻ તાજું કરો</button><button data-act="out">લૉગઆઉટ</button></header>
+   <div id="mInfo" role="status"></div><section id="mBody"></section></main>`;
+   timer=setTimeout(()=>{if(isAdminUser())logoutUser()},Math.max(0,adminExpires-Date.now()-30000));
+   refresh();
+ }
+ async function verify(){
+   const token=accessToken;
+   if(!isAdminUser()||!token||Date.now()>=adminExpires) throw Error();
+   const res=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+   if(token!==accessToken)throw Error();
+   if(res.status===401){logoutUser();throw Error()}
+   if(!res.ok)throw Error();
+   const u=await res.json();
+   if(token!==accessToken)throw Error();
+   if(u.email_verified!==true||u.email?.toLowerCase()!==ADMIN_EMAIL){logoutUser();throw Error()}
+ }
+ async function refresh(){
+   if(loading||writing||!isAdminUser())return;
+   const id=epoch;loading=true;render();
+   try{
+     await verify();if(id!==epoch)return;
+     const res=await fetch(MASTER_API_URL+'?action=adminSummary&email='+encodeURIComponent(ADMIN_EMAIL),{cache:'no-store'});
+     const j=await res.json();if(id!==epoch)return;
+     if(!res.ok||!j.ok||!Array.isArray(j.teachers)||!Array.isArray(j.schools)||!j.today)throw Error();
+     data={...j,teachers:j.teachers.filter(t=>String(t.email).toLowerCase()!==ADMIN_EMAIL),notices:j.notices||[]};
+     lastRead=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});
+   }catch{if(id===epoch)data=null}
+   finally{if(id===epoch){loading=false;render()}}
+ }
+ function render(){
+   if(!isAdminUser()||root.hidden)return;
+   $('mTitle').textContent=nav[tab];
+   root.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===tab)));
+   $('mInfo').textContent=loading?'માહિતી મેળવી રહ્યા છીએ…':data?data.today+'   ·   છેલ્લું અપડેટ '+lastRead+' IST':'શિક્ષકોની માહિતી મળી નથી. ફરી તાજું કરો અથવા લૉગિન તપાસો.';
+   const body=$('mBody');
+   if(tab==='quiz')return quiz(body);
+   if(tab==='manage')return manage(body);
+   if(!data){body.innerHTML=go('quiz')+go('manage');return}
+   const {schools,teachers,notices}=data;
+   if(tab==='home'){
+     const active=teachers.filter(x=>x.status==='Active').length;
+     const recent=teachers.filter(today);
+     const cls=teachers.filter(t=>/class|વર્ગ/i.test(t.role)).length;
+     const sub=teachers.filter(t=>/subject|વિષય/i.test(t.role)).length;
+     body.innerHTML=`<div class="metrics">${[['schools',schools.length],['teachers',teachers.length],['today',recent.length],['notices',notices.length]].map(([k,n])=>`<button data-go="${k}">${icon(k)}<strong>${n}</strong>${nav[k]}</button>`).join('')}</div>
+       <div class="pair"><article><h2>શિક્ષકોની વિગતો</h2>${[['સક્રિય',active],['વર્ગશિક્ષક',cls],['વિષય શિક્ષક',sub]].map(([k,n])=>`<div class="line">${k}<b>${n} / ${teachers.length}</b></div><progress max="${teachers.length||1}" value="${n}"></progress>`).join('')}</article>
+       <article class="feature"><small>ONLINE QUIZ</small><h2>નવી ક્વિઝ તૈયાર કરો</h2><p>પ્રશ્નો ઉમેરો, સમય નક્કી કરો અને શેર કરવા માટે લિંક બનાવો.</p>${go('quiz','ક્વિઝ ખોલો')}</article></div>
+       <article><div class="line"><h2>આજે લૉગિન કરેલા શિક્ષકો</h2>${go('today','બધા જુઓ')}</div>${recent.slice(0,5).map(t=>`<div class="line row"><b>${html(t.name)}</b><span>${html(t.school)}</span><span>${html(t.lastLogin)}</span></div>`).join('')||empty('આજે હજી કોઈ લૉગિન નોંધાયું નથી.')}</article>
+       <div class="bar">${go('notices','નોટિસ લખો')}${go('manage')}</div>`;
+   }else if(tab==='notices'){
+     body.innerHTML=`<div class="pair"><article><h2>નવી નોટિસ</h2><form id="noticeForm"><label>પ્રાપ્તકર્તા<select id="mDest"><option value="ALL">બધી શાળાઓ</option>${schools.filter(s=>s.udise&&s.udise!=='-').map(s=>`<option value="${html(s.udise)}">${html(s.name)} · ${html(s.udise)}</option>`).join('')}</select></label>
+     <label>સૂચના<textarea rows="6" id="mNotice" required>${html(draft)}</textarea></label><button class="primary">પ્રકાશિત કરો</button></form></article>
+     <div><h2>અગાઉની નોટિસ · ${notices.length}</h2>${notices.map((n,i)=>`<article><small>${html(n.time)} · ${n.dest==='ALL'?'બધી શાળાઓ':html(n.dest)}</small><p class="msg">${html(n.body)}</p><button class="danger" data-del="${i}">દૂર કરો</button></article>`).join('')||empty('કોઈ નોટિસ નથી.')}</div></div>`;
+     if(pending)$('mDest').value=pending;
+   }else{
+     body.innerHTML=`<article><div class="bar"><input id="mSearch" type="search" placeholder="નામ, શાળા, મોબાઇલ, ઈમેલ કે UDISE" aria-label="શોધો">
+     ${tab==='schools'?'':`<select id="mRole" aria-label="ભૂમિકા">${options(['બંને ભૂમિકા','વર્ગશિક્ષક','વિષય શિક્ષક'])}</select><select id="mStatus" aria-label="સ્થિતિ">${options(['બધી સ્થિતિ','Active','Suspended'])}</select>${teachers.some(t=>t.stream)?'<select id="mStream" aria-label="વિભાગ">'+options(['બધા વિભાગ','General','Vocational'])+'</select>':''}`}
+     <button data-act="csv">CSV ↓</button></div>${school?`<button data-go="teachers">${html(school)} ×</button>`:''}<div id="mRows"></div></article>`;list();
+   }
+ }
+ function today(t){return String(t.lastLogin||'').startsWith(data.today)}
+ function key(s){return String(s.udise&&s.udise!=='-'?s.udise:s.school||s.name)}
+ function list(){
+   const schools=tab==='schools',q=$('mSearch').value.toLowerCase().trim();
+   rows=(schools?data.schools:data.teachers).filter(t=>{
+     if(q&&!Object.values(t).join(' ').toLowerCase().includes(q))return false;
+     if(schools)return true;
+     if(school&&key(t)!==school||tab==='today'&&!today(t))return false;
+     const role=$('mRole').selectedIndex;
+     if(role===1&&!/class|વર્ગ/i.test(t.role)||role===2&&!/subject|વિષય/i.test(t.role))return false;
+     return ['mStatus','mStream'].every((x,i)=>!$(x)?.selectedIndex||$(x).value===t[i?'stream':'status']);
+   });
+   $('mRows').innerHTML='<p>કુલ નોંધો · '+rows.length+'</p>'+rows.map((t,i)=>`<div class="line row"><div><b>${html(t.name||'—')}</b><p>${html(schools?'UDISE '+t.udise:(t.school||'')+' · '+(t.udise||''))}</p>
+   ${schools?'':html([t.email,t.mobile].filter(Boolean).join(' · '))}</div><div>${schools?'શિક્ષકો '+html(t.total)+' · સક્રિય '+html(t.active)+' · આજે '+html(t.today):html([t.role,t.std,t.div,t.stream,t.status].filter(Boolean).join(' · '))}<p>છેલ્લું લૉગિન · ${html(t.lastLogin||'—')}</p></div>
+   ${schools?`<button data-school="${i}">શિક્ષકો જુઓ →</button>`:`<button data-status="${i}" class="${t.status==='Active'?'danger':''}">${t.status==='Active'?'સ્થગિત કરો':'સક્રિય કરો'}</button>`}</div>`).join('');
+ }
+ function csv(){
+   if(!rows.length)return;
+   const fields=tab==='schools'?['name','udise','total','active','today','lastLogin']:['name','school','udise','role','std','div','stream','email','mobile','status','lastLogin'];
+   const cell=x=>'"'+String(x??'').replace(/^([\s]*[=+@-])/,"'$1").replace(/"/g,'""')+'"';
+   const out=[fields,...rows.map(t=>fields.map(k=>t[k]))].map(r=>r.map(cell).join(',')).join('\r\n');
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',out],{type:'text/csv;charset=utf-8'}));a.download='Kavyam-'+tab+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ }
+ function manage(body){
+   const groups=[
+    ['Home અને મેનુ',1,[[20063433,'Home Menu'],[202612100,'Pages'],[202612101,'Page Buttons'],[71209124,'Banners'],[6329820,'Home Quotes']]],
+    ['અભ્યાસ સામગ્રી',2,[[221921741,'Textbooks'],[721963462,'Board Papers'],]],
+    ['Paper Generator',3,[[0,'Chapters'],[32894842,'Drive Links'],[1,'Config'],[4,'9 Maths'],[5,'9 Science'],[2,'10 Maths'],[3,'10 Science'],[6,'11 Chemistry'],[7,'12 Chemistry'],[8,'GUJCET Chemistry']]],
+    ['Online Quiz',0,[[624900,'Quiz Settings'],[624901,'Quiz Library'],[624902,'Question Bank'],[624903,'Live Results']]]
+   ];
+   body.innerHTML='<p>સંપાદન માટે સંબંધિત Google Sheet નવી ટૅબમાં ખૂલશે. પ્રવેશ માટે શીટની પરવાનગી જરૂરી છે.</p><div class="pair">'+groups.map(([title,b,links])=>`<article><h2>${title}</h2>${links.map(([id,l])=>sheet(b,id,l)).join('')}</article>`).join('')+'</div>';
+ }
+ function quiz(body){
+   if($('quizForm'))return;
+   body.innerHTML=`<div class="bar">${sheet(0,624900,'Quiz Settings')}${sheet(0,624901,'Quiz Library')}${sheet(0,624902,'Question Bank')}${sheet(0,624903,'Live Results')}</div>
+   <div class="pair"><article><h2>ક્વિઝ તૈયાર કરો</h2><form id="quizForm">
+   <label>વિષય<select id="qs">${options(Object.keys(subjects))}</select></label>
+   <label>ક્વિઝનું નામ<input id="qt" required placeholder="પ્રકરણ અને શીર્ષક"></label>
+   <div class="bar"><label>પ્રકાર<select id="qm">${options(['Live','Practice'])}</select></label><label>મિનિટ<input type="number" min="1" max="1440" value="30" id="qmin" required></label></div>
+   <label>શરૂઆત (IST)<input type="datetime-local" id="qstart" required></label>
+   <label>અંત (IST)<input type="datetime-local" id="qend" required></label>
+   <h2>બહુવિકલ્પી પ્રશ્નો</h2><div id="qCards"></div><button type="button" data-act="add">＋ પ્રશ્ન ઉમેરો</button>
+   <button class="primary">શીટ માટે તૈયાર કરો</button></form><div id="qOutput"></div></article>
+   <div><article><h2>ક્વિઝ Live કરવાની રીત</h2><ol>
+   <li>પ્રશ્નો અને સમય ભરીને શીટ માટે તૈયાર કરો. ડ્રાફ્ટ આ ટૅબમાં જ રહેશે.</li>
+   <li>વિષયની શીટમાં જૂના પ્રશ્નોની નકલ સાચવો. નવી યાદી A2 થી મૂકો અને વધેલી જૂની પંક્તિઓ તપાસો.</li>
+   <li>Quiz Settingsમાં આપેલી પંક્તિ મૂકો અને એ જ પંક્તિ પસંદ રાખો.</li>
+   <li><b>Kavyam Quiz → Publish selected settings row</b> પસંદ કરો. બંધ કરવા <b>Close selected live quiz</b> વાપરો.</li></ol></article>
+   <article><h2>WhatsApp પર શેર કરો</h2><p>Quiz Libraryમાંથી એક પંક્તિના A થી C કૉલમ કૉપી કરીને અહીં મૂકો. લિંક મોકલતાં પહેલાં ખોલીને તપાસો.</p>
+   <form id="shareForm"><label>Quiz ID · Subject · Title<textarea id="shareRow" required placeholder="Quiz Library → A:C"></textarea></label><button class="primary">મેસેજ બનાવો</button></form><div id="shareOut"></div></article></div></div>`;
+   add();
+ }
+ function add(){
+   const el=document.createElement('details');el.open=true;
+   el.innerHTML=`<summary></summary><label>પ્રશ્ન<textarea required></textarea></label>${Array.from('ABCD',c=>`<label>${c}<input required></label>`).join('')}<label>સાચો વિકલ્પ<select>${options(['A','B','C','D'])}</select></label><label>સમજૂતી<textarea></textarea></label><label>ગુણ<input type="number" value="1" min="1" required></label><button type="button" data-act="remove" class="danger">પ્રશ્ન કાઢો</button>`;
+   $('qCards').append(el);renumber();
+ }
+ function renumber(){
+   $('qCards').querySelectorAll('button').forEach(b=>b.hidden=$('qCards').children.length===1);
+   $('qCards').querySelectorAll('summary').forEach((s,i)=>s.textContent='પ્રશ્ન '+(i+1));
+   $('qOutput').replaceChildren();
+ }
+ function output(id,txt,label){
+   const field=document.createElement('textarea');field.readOnly=true;field.value=txt;field.setAttribute('aria-label',label);
+   const b=document.createElement('button');b.type='button';b.textContent=label;
+   b.onclick=async()=>{try{await navigator.clipboard.writeText(txt);b.textContent='કૉપી થયું ✓'}catch{field.select();b.textContent='Ctrl+C થી કૉપી કરો'}};
+   $(id).append(field,b);
+ }
+ function build(){
+   const safe=x=>x.trim().replace(/[\r\n\t]+/g,' ').replace(/^[=+@-]/,"'$&");
+   const date=s=>{const [y,m,d,h,t]=s.split(/[-T:]/);return d+' '+('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[+m-1])+' '+y+' '+h+':'+t};
+   const live=$('qm').value==='Live',a=$('qstart').value,b=$('qend').value;
+   if(live&&a>=b)return alert('અંતનો સમય શરૂઆત પછી રાખો.');
+   if(!$('qt').value.trim())return alert('ક્વિઝનું નામ લખો.');
+   const questions=[],seen=new Set();
+   for(const card of $('qCards').children){
+     const [q,A,B,C,D,answer,info,marks]=[...card.querySelectorAll('input,select,textarea')].map(e=>safe(e.value));
+     const choices=[A,B,C,D];
+     if(!q||choices.includes('')||seen.has(q)||new Set(choices).size!==4){card.open=true;return alert('પ્રશ્ન અને ચાર અલગ વિકલ્પો લખો. પ્રશ્નોનું પુનરાવર્તન તપાસો.')}
+     seen.add(q);questions.push(['Q'+(questions.length+1),'TEXT',q,...choices,'('+answer+') '+choices['ABCD'.indexOf(answer)],info,marks].join('\t'));
+   }
+   const sub=$('qs').value,row=$('qs').selectedIndex+2;
+   $('qOutput').innerHTML='<h2>ડ્રાફ્ટ · '+questions.length+' પ્રશ્નો</h2><p>હજી શીટમાં ફેરફાર થયો નથી.</p>'+sheet(0,subjects[sub],sub+' · A2','A2');
+   output('qOutput',questions.join('\n'),'પ્રશ્નો કૉપી કરો');
+   $('qOutput').insertAdjacentHTML('beforeend',sheet(0,624900,'Quiz Settings · A'+row,'A'+row));
+   output('qOutput',[sub,safe($('qt').value),live?date(a):'',live?date(b):'',$('qmin').value,$('qm').value].join('\t'),'સેટિંગ્સ કૉપી કરો');
+ }
+ function share(){
+   const line=$('shareRow').value.trim(),[id,s,title]=line.split('\t');
+   if(line.includes('\n')||!title||!Object.hasOwn(subjects,s)||!/^[-A-Za-z0-9_]+$/.test(id))return alert('Quiz Libraryમાંથી એક જ પંક્તિના A, B અને C કોષ પસંદ કરો.');
+   if(s==='GUJCET')return alert('GUJCET માટે મોબાઇલ લિંકની ચકાસણી બાકી છે.');
+   const std=s.split(' ')[0],url=liveBase+'?mobile=1&page='+std+'&qid='+encodeURIComponent(id);
+   const msg='Kavyam Educational World • '+s+'\n'+title+'\nક્વિઝ રમો 👇\n'+url;
+   $('shareOut').innerHTML=`<a class="link" target="_blank" rel="noopener noreferrer" href="${html(url)}">લિંક તપાસો ↗</a><a class="link" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(msg)}">WhatsApp ખોલો ↗</a>`;
+   output('shareOut',msg,'મેસેજ કૉપી કરો');
+ }
+ async function write(payload,question){
+   if(!isAdminUser()||writing||loading||!confirm(question))return;
+   const id=epoch;writing=true;root.inert=true;
+   try{
+     await verify();if(id!==epoch)return;
+     await fetch(MASTER_API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...payload,adminEmail:ADMIN_EMAIL})});
+     if(id!==epoch)return;
+     writing=false;await refresh();if(id!==epoch)return;
+     const ok=data&&(payload.action==='postNotice'?data.notices.some(n=>n.body===payload.body&&String(n.dest)===payload.dest):
+       payload.action==='deleteNotice'?!data.notices.some(n=>n.id===payload.noticeId):data.teachers.some(t=>t.email===payload.targetEmail&&t.status===payload.status));
+     if(ok&&payload.action==='postNotice'){draft=pending='';render()}
+     $('mInfo').textContent=ok?'ફેરફાર ચકાસ્યો ✓':'ફેરફારની પુષ્ટિ મળી નથી. ફરી પ્રયાસ પહેલાં તાજું કરો.';
+   }catch{if(id===epoch)$('mInfo').textContent='ફેરફાર ચકાસી શકાયો નથી. લૉગિન અને કનેક્શન તપાસો.'}
+   finally{if(id===epoch){writing=false;root.inert=false}}
+ }
+ root.addEventListener('input',e=>{
+   const id=e.target.id;
+   if(['mSearch','mRole','mStatus','mStream'].includes(id))list();
+   if(id==='mNotice')draft=e.target.value;
+   if(id==='mDest')pending=e.target.value;
+   if(id==='shareRow')$('shareOut').replaceChildren();
+   if(id==='qm')for(const k of ['qstart','qend']){$(k).required=e.target.value==='Live';$(k).disabled=!$(k).required}
+   if(e.target.closest('#quizForm'))$('qOutput').replaceChildren();
+ });
+ root.addEventListener('invalid',e=>{const c=e.target.closest('details');if(c)c.open=true},true);
+ root.addEventListener('submit',e=>{
+   e.preventDefault();if(!isAdminUser())return;
+   if(e.target.id==='quizForm')return build();
+   if(e.target.id==='shareForm')return share();
+   const dest=$('mDest').value,body=$('mNotice').value.trim();
+   if(body&&dest)write({action:'postNotice',dest,body},$('mDest').selectedOptions[0].text+' માટે નોટિસ પ્રકાશિત કરવી?');
+ });
+ root.addEventListener('click',e=>{
+   const b=e.target.closest('button');if(!b||!isAdminUser())return;
+   const d=b.dataset;
+   if(d.act==='out')return logoutUser();
+   if(d.act==='refresh')return refresh();
+   if(d.act==='csv')return csv();
+   if(d.act==='add')return add();
+   if(d.act==='remove'&&$('qCards').children.length>1&&confirm('પ્રશ્ન કાઢવો છે?')){b.closest('details').remove();renumber()}
+   if(d.status!==undefined){
+     const t=rows[d.status],status=t.status==='Active'?'Suspended':'Active';
+     return write({action:'toggleStatus',targetEmail:t.email,status},t.email+' → '+status+' કરવું છે?');
+   }
+   if(d.del!==undefined)return write({action:'deleteNotice',noticeId:data.notices[d.del].id},'આ નોટિસ દૂર કરવી છે?');
+   if(d.go||d.school!==undefined){
+     if(tab==='quiz'&&d.go==='quiz')return;
+     if(tab==='quiz'&&[...$('quizForm').querySelectorAll('textarea,input:not([type=number])')].some(e=>e.value)&&!confirm('આ પેજ છોડવાથી ક્વિઝનો ડ્રાફ્ટ દૂર થશે. આગળ વધવું છે?'))return;
+     school=d.school!==undefined?key(rows[d.school]):'';tab=d.go||'teachers';render();window.scrollTo(0,0);
+   }
+ });
+ return {start,clear};
 })();
 // =========================================================
 // TEACHER PORTAL NOTICE BANNER (VISIBLE ON ALL TEACHER TABS)
 // =========================================================
-const READ_NOTICES_KEY = "kavyam_read_notices_v1";
+const noticeKey = () => "kavyam_read_notices_v1_" + (googleUser?.email || "guest");
 let teacherNoticesCache = null;
 let teacherNoticesFetching = false;
 
 function getReadNoticeIds() {
-  try { return new Set(JSON.parse(localStorage.getItem(READ_NOTICES_KEY) || "[]")); }
+  try { return new Set(JSON.parse(localStorage.getItem(noticeKey()) || "[]")); }
   catch (e) { return new Set(); }
 }
 
 function markNoticeAsRead(noticeId) {
   const set = getReadNoticeIds();
   set.add(noticeId);
-  localStorage.setItem(READ_NOTICES_KEY, JSON.stringify(Array.from(set)));
+  localStorage.setItem(noticeKey(), JSON.stringify(Array.from(set)));
   renderTeacherNoticeBanner();
 }
 
@@ -507,7 +324,7 @@ function renderTeacherNoticeBanner() {
         </div>
         <p class="text-xs md:text-sm font-semibold text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeNoticeHtml(n.body)}</p>
       </div>
-      <button type="button" onclick="markNoticeAsRead('${n.id}')"
+      <button type="button" onclick="markNoticeAsRead(this.dataset.notice)" data-notice="${escapeNoticeHtml(n.id)}"
         class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold active:scale-95 transition">
         ✓ વાંચ્યું
       </button>
