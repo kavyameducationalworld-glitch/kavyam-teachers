@@ -31,8 +31,8 @@ function toTitleCaseName(str) {
 }
 
 function normalizeStudentRecord(s) {
-  const gRaw = String(s.gender || "").trim();
-  const gender = (gRaw === "Male" || gRaw === "M" || gRaw === "કુમાર" || gRaw === "Boy") ? "કુમાર" : "કન્યા";
+const gRaw = String(s.gender || "").trim().toLowerCase();
+const gender = ["male", "m", "boy", "boys", "b", "કુમાર", "છોકરો"].includes(gRaw) ? "કુમાર" : "કન્યા";
   const relMap = {
     Hindu: "હિન્દુ", Muslim: "મુસ્લિમ", Christian: "ખ્રિસ્તી", Parsi: "પારસી",
     Jain: "જૈન", Sikh: "શીખ", Buddhist: "બૌદ્ધ", Other: "અન્ય"
