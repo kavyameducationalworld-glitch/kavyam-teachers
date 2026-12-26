@@ -9,8 +9,8 @@ let resLoaded = false;
 // =========================================================
 // 1. ROLE-BASED TAB VISIBILITY (Class Teacher vs Subject Teacher)
 // =========================================================
-function applyRoleVisibility() {
-  const isSubject = (appData?.teacher?.role || "Class Teacher").trim() === "Subject Teacher";
+function applyRoleVisibility(preview) {
+  const isSubject = (preview || appData?.teacher?.role || "Class Teacher").trim() === "Subject Teacher";
 
   document.querySelectorAll(".class-only-nav").forEach(el => {
     el.classList.toggle("hidden", isSubject);

@@ -3,7 +3,7 @@
 const MK_GRADES = ["A1", "A2", "B1", "B2", "C1", "C2", "D", "E1", "E2", "AB"];
 const MK_SUBJECT_LIST = [
   "Maths", "Science", "Social Science", "Gujarati", "English", "Hindi", "Sanskrit",
-  "Computer", "P.T.", "Drawing", "Music", "Trade"
+  "Computer", "P.T.", "Drawing", "Music", "Trade", ...VOCATIONAL_TRADES
 ];
 const SB_UNIT_TESTS = ["Unit 1", "Unit 2", "Unit 3", "Unit 4", "Unit 5"];
 
@@ -34,14 +34,14 @@ function mkCalcGrade(val, max) {
   if (p > 60) return "B2";
   if (p > 50) return "C1";
   if (p > 40) return "C2";
-  if (p >= 33) return "D";
+  if (p >= 33 || (max===80 && Number(val)>=26)) return "D";
   if (p > 20) return "E1";
   return "E2";
 }
 
 function mkIsFail(val, max) {
   if (val === "" || val == null || val === "AB") return false;
-  return Number(val) * 100 < 33 * max;
+  return max===80 ? Number(val)<26 : Number(val) * 100 < 33 * max;
 }
 
 function mkPad(v) {
@@ -72,6 +72,7 @@ function getClassSubjects() {
   ];
 
   if (isVoc) {
+    if (!isTen) subs.splice(7);
     const trades = [...new Set(students.map(s => s.vocationalTrade).filter(Boolean))];
     trades.forEach(tr => {
       const tid = "TRADE_" + tr.toUpperCase().replace(/[^A-Z0-9]+/g, "_");
@@ -85,6 +86,7 @@ function getClassSubjects() {
       teacher: cs[sub.name] || "",
       students: students.filter(sub.match),
       maxFor: exam => {
+        if (!isTen && sub.kind !== "core" && ["First","Second"].includes(exam)) return 0;
         if (exam === "Internal" || exam === "Revised") return 20;
         if (exam === "Annual") return 80;
         if (exam === "Board") return sub.kind === "opt" ? 0 : 80;
@@ -164,7 +166,7 @@ function renderClassMarksUI() {
   if (isTen && mkExam === "Annual") mkExam = "First";
 
   const visibleSubs = allSubs.filter(s => {
-    if (mkClassTab === "regular" && !isTen && s.kind === "opt" && (mkExam === "First" || mkExam === "Second")) return false;
+    if (mkClassTab === "regular" && !isTen && s.kind !== "core" && (mkExam === "First" || mkExam === "Second")) return false;
     return s.students.length > 0;
   });
 
@@ -239,15 +241,17 @@ function isSbStd10OptSplit(book, title) {
 function renderClassRegularEntry(sub) {
   const ws = document.getElementById("mkClassWorkspace");
   if (!sub) return;
-  const split50 = isClassSplit50(sub, mkExam);
-  const max = split50 ? 100 : sub.maxFor(mkExam);
+  const trade = sub.kind === "trade";
+  const split50 = trade || isClassSplit50(sub, mkExam);
+  const [thMax,prMax] = trade ? (String(appData.teacher.std)==="9" ? [40,40] : [50,30]) : [50,50];
+  const max = sub.maxFor(mkExam);
   const fieldKey = `${mkExam} / ${sub.id}`;
   const thKey = `${mkExam} Theory / ${sub.id}`;
   const prKey = `${mkExam} Practical / ${sub.id}`;
 
   ws.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 bg-indigo-950 text-white rounded-2xl px-4 py-2.5 text-xs font-bold sticky top-[62px] z-20 shadow-md">
-      <span>${sub.name} • ${split50 ? "50 Theory + 50 Practical = 100" : `કુલ ગુણ: ${max}`} ${sub.teacher ? "• " + sub.teacher : ""}</span>
+      <span>${sub.name} • ${split50 ? `${thMax} Theory + ${prMax} Practical = ${max}` : `કુલ ગુણ: ${max}`} ${sub.teacher ? "• " + sub.teacher : ""}</span>
       <span id="mkLiveCounter">ગણતરી...</span>
     </div>
 
@@ -256,10 +260,10 @@ function renderClassRegularEntry(sub) {
       <div class="mt-2.5 space-y-2">
         <p class="text-[11px] text-slate-500">
           ${split50
-            ? "Theory (0–50) અને Practical (0–50) ની ૨ કોલમ રોલ નંબરના ક્રમમાં પેસ્ટ કરો (અથવા AB). ખાલી લાઇન યથાવત્ રહેશે."
+            ? ("Theory (0–"+thMax+") અને Practical (0–"+prMax+") ની ૨ કોલમ રોલ નંબરના ક્રમમાં પેસ્ટ કરો (અથવા AB). ખાલી લાઇન યથાવત્ રહેશે.")
             : `માત્ર ગુણની ૧ કોલમ રોલ નંબરના ક્રમમાં પેસ્ટ કરો (0 થી ${max} અથવા AB). ખાલી લાઇન યથાવત્ રહેશે.`}
         </p>
-        <textarea id="mkExcelText" rows="4" placeholder="${split50 ? "42\t46\n38\t44\nAB" : "45\n38\nAB\n29"}" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs font-mono"></textarea>
+        <textarea id="mkExcelText" rows="4" placeholder="${split50 ? "32\t26\n38\t24\nAB" : "45\n38\nAB\n29"}" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs font-mono"></textarea>
         <button type="button" onclick="applyClassExcelPaste('${sub.id}', ${max}, ${split50})" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
           ✅ ગુણ ભરો
         </button>
@@ -276,8 +280,8 @@ function renderClassRegularEntry(sub) {
             totVal = (thVal === "AB" || prVal === "AB") ? "AB" : String(Number(thVal) + Number(prVal));
           }
           const isAB = totVal === "AB" || thVal === "AB" || prVal === "AB";
-          const grade = mkCalcGrade(totVal, 100);
-          const fail = mkIsFail(totVal, 100);
+          const grade = mkCalcGrade(totVal, max);
+          const fail = mkIsFail(totVal, max);
           return `
             <div class="mk-split-card bg-white rounded-2xl p-3 border ${fail ? "border-rose-300 bg-rose-50/40" : "border-slate-200"} flex flex-wrap items-center justify-between gap-2" data-sid="${s.id}" data-tot="${totVal}">
               <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -290,12 +294,12 @@ function renderClassRegularEntry(sub) {
               <div class="flex items-center gap-1.5 shrink-0">
                 <input type="text" inputmode="numeric" maxlength="2" value="${thVal}"
                   data-sid="${s.id}" data-part="th" data-idx="${idx * 2}" data-thkey="${thKey}" data-prkey="${prKey}" data-totkey="${fieldKey}"
-                  oninput="onClassSplitChange(this)" placeholder="Th/50"
+                  oninput="onClassSplitChange(this)" data-limit="${thMax}" data-max="${max}" placeholder="Th/${thMax}"
                   class="mk-split-inp w-12 h-10 text-center rounded-xl border-2 border-slate-200 focus:border-indigo-500 font-extrabold text-xs outline-none">
                 <span class="text-slate-400 font-bold">+</span>
                 <input type="text" inputmode="numeric" maxlength="2" value="${prVal}"
                   data-sid="${s.id}" data-part="pr" data-idx="${idx * 2 + 1}" data-thkey="${thKey}" data-prkey="${prKey}" data-totkey="${fieldKey}"
-                  oninput="onClassSplitChange(this)" placeholder="Pr/50"
+                  oninput="onClassSplitChange(this)" data-limit="${prMax}" data-max="${max}" placeholder="Pr/${prMax}"
                   class="mk-split-inp w-12 h-10 text-center rounded-xl border-2 border-slate-200 focus:border-indigo-500 font-extrabold text-xs outline-none">
                 <span id="mkTot-${s.id}" class="w-9 h-10 rounded-xl bg-indigo-50 text-indigo-900 flex items-center justify-center text-xs font-extrabold">${totVal || "–"}</span>
                 <button type="button" id="mkAbBtn-${s.id}" onclick="toggleClassSplitAB(this)" data-sid="${s.id}" data-thkey="${thKey}" data-prkey="${prKey}" data-totkey="${fieldKey}"
@@ -351,7 +355,8 @@ function renderClassRegularEntry(sub) {
 function onClassSplitChange(inp) {
   let v = inp.value.trim().toUpperCase();
   if (v !== "" && v !== "AB") {
-    if (!/^\d+$/.test(v) || Number(v) > 50) {
+    if (!/^\d+$/.test(v) || Number(v) > Number(inp.dataset.limit)) {
+      inp.value = getStudentMarkVal(inp.dataset.sid, inp.dataset.part === "th" ? inp.dataset.thkey : inp.dataset.prkey);
       inp.classList.add("border-rose-500", "bg-rose-50");
       return;
     }
@@ -383,8 +388,8 @@ function onClassSplitChange(inp) {
   }
 
   const gEl = document.getElementById("mkG-" + sid);
-  const grade = mkCalcGrade(tot, 100);
-  const fail = mkIsFail(tot, 100);
+  const grade = mkCalcGrade(tot, Number(inp.dataset.max));
+  const fail = mkIsFail(tot, Number(inp.dataset.max));
   if (gEl) {
     gEl.textContent = grade || "–";
     gEl.className = `w-9 h-10 rounded-xl flex items-center justify-center text-xs font-extrabold ${!grade ? "bg-slate-100 text-slate-400" : fail ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-800"}`;
@@ -505,8 +510,8 @@ function applyClassExcelPaste(subId, max, isSplit = false) {
       }
       const parts = trimmed.split(/[\t,\s]+/);
       const v0 = parts[0] || "", v1 = parts[1] || "";
-      const ok0 = v0 === "AB" || (/^\d{1,2}$/.test(v0) && Number(v0) <= 50);
-      const ok1 = v1 === "" || v1 === "AB" || (/^\d{1,2}$/.test(v1) && Number(v1) <= 50);
+      const ok0 = v0 === "AB" || (/^\d{1,2}$/.test(v0) && Number(v0) <= Number(thInp.dataset.limit));
+      const ok1 = parts.length === 2 && (v1 === "AB" || (/^\d{1,2}$/.test(v1) && Number(v1) <= Number(prInp.dataset.limit)));
       if (ok0 && ok1) {
         thInp.value = mkPad(v0);
         if (v1 !== "") prInp.value = mkPad(v1);
@@ -661,10 +666,20 @@ async function saveInternalTotalsAndSync(subId) {
 }
 
 // --- 1C. Std 10 Board Exam Entry ---
+function setTradeBoard(el,sid,id,part,limit) {
+  const v=el.value.trim().toUpperCase();
+  if (v!=="" && v!=="AB" && (!/^\d+$/.test(v)||Number(v)>limit)) {
+    showToast("મહત્તમ ગુણ "+limit,"⚠️"); renderClassMarksUI(); return;
+  }
+  setStudentMarkVal(sid,"Board "+part+" / "+id,v);
+  const [a,b]=["Theory","Practical"].map(p=>getStudentMarkVal(sid,"Board "+p+" / "+id));
+  setStudentMarkVal(sid,"Board / "+id,[a,b].includes("")?"":[a,b].includes("AB")?"AB":Number(a)+Number(b));
+  renderClassMarksUI();
+}
 function renderClassBoardEntry(student, allSubs) {
   const ws = document.getElementById("mkClassWorkspace");
   if (!student) return;
-  const studentSubs = allSubs.filter(s => s.match(student));
+  const studentSubs = allSubs.filter(s => s.match(student)).sort((a,b)=>subjectSlot(student,a)-subjectSlot(student,b)).map(sub=>({...sub,name:studentSubjectLabel(student,sub)}));
   const seatPrefix = appData.classSettings?.seatPrefix || "";
   const seatNo = appData.classSettings?.seatNos?.[student.id] || "";
 
@@ -699,7 +714,7 @@ function renderClassBoardEntry(student, allSubs) {
     else if (bd !== "" && effInt !== "") {
       const sum = Number(bd) + Number(effInt);
       tot = String(sum);
-      grade = Number(bd) < 26 && sum > 20 ? "E1" : mkCalcGrade(sum, 100);
+      grade = sub.kind !== "trade" && Number(bd) < 26 && sum > 20 ? "E1" : mkCalcGrade(sum, 100);
       grandTotal += sum;
       grandMax += 100;
     }
@@ -708,14 +723,17 @@ function renderClassBoardEntry(student, allSubs) {
       <tr>
         <td class="py-2 px-3 text-left font-bold text-slate-800">${sub.name}</td>
         <td class="py-2 px-1.5">
-          <input type="text" maxlength="2" value="${bd}" placeholder="/80"
+          ${sub.kind === "trade" ? ["Theory","Practical"].map((part,i)=>{
+            const limit=i?30:50;
+            return `<label>${part}/${limit}<input class="w-14 border rounded-lg p-1" maxlength="2" value="${getStudentMarkVal(student.id,"Board "+part+" / "+sub.id)}" onchange="setTradeBoard(this,'${student.id}','${sub.id}','${part}',${limit})"></label>`;
+          }).join(" ") + " = "+(bd || "–") : `<input type="text" maxlength="2" value="${bd}" placeholder="/80"
             onchange="setStudentMarkVal('${student.id}','Board / ${sub.id}',this.value.trim().toUpperCase());renderClassMarksUI()"
-            class="w-14 text-center rounded-lg border border-slate-300 py-1 font-extrabold text-xs">
+            class="w-14 text-center rounded-lg border border-slate-300 py-1 font-extrabold text-xs">`}
         </td>
         <td class="py-2 px-1.5 font-bold text-slate-600">${intr || "–"}</td>
         <td class="py-2 px-1.5">
           <input type="number" min="0" max="20" value="${rev}" placeholder="Rev"
-            onchange="setStudentMarkVal('${student.id}','Revised / ${sub.id}',this.value.trim());renderClassMarksUI()"
+            onchange="if(this.validity.valid)setStudentMarkVal('${student.id}','Revised / ${sub.id}',this.value.trim());renderClassMarksUI()"
             class="w-14 text-center rounded-lg border border-amber-300 bg-amber-50/40 py-1 font-bold text-xs">
         </td>
         <td class="py-2 px-2 font-extrabold text-indigo-800">${tot}</td>
@@ -758,7 +776,9 @@ async function saveMarksToDrive() {
 // =========================================================
 // PART 2: SUBJECT TEACHER MARKSHEET + INTERNAL 20 + EDIT/DELETE + A4 PDF
 // =========================================================
+function tradeBook(b) {return b.subject==="Trade" || VOCATIONAL_TRADES.includes(b.subject);}
 function getSbExamList(book) {
+  if (tradeBook(book)) return String(book.std)==="9" ? ["Annual","Internal"] : ["First","Second","Annual","Internal"];
   return String(book.std) === "9"
     ? ["First", "Second", "Annual", "Internal", ...SB_UNIT_TESTS]
     : ["First", "Second", "Internal", ...SB_UNIT_TESTS];
@@ -1010,10 +1030,11 @@ async function deleteSubjectBook(bookId) {
 
 function getOrCreateTest(book, title) {
   let t = book.tests.find(x => x.title === title);
+  const tradeSplit = tradeBook(book) && ["First","Second","Annual"].includes(title) ? (String(book.std)==="9"?"40+40":"50+30") : "";
   const autoSplit50 = isSbStd10OptSplit(book, title);
   if (!t) {
-    const defMax = autoSplit50 ? 100 : (title.startsWith("Unit") ? 25 : (title === "Annual" || book.std === "10" ? 80 : 50));
-    const defSplit = autoSplit50 ? "50+50" : "";
+    const defMax = tradeSplit ? 80 : autoSplit50 ? 100 : (title.startsWith("Unit") ? 25 : (title === "Annual" || book.std === "10" ? 80 : 50));
+    const defSplit = tradeSplit || (autoSplit50 ? "50+50" : "");
     t = {
       title,
       max: defMax,
@@ -1026,6 +1047,9 @@ function getOrCreateTest(book, title) {
     t.split = "50+50";
     t.max = 100;
     t.rows = Array.from({ length: book.n }, () => ["", ""]);
+  }
+  if (tradeSplit && tradeSplit!==t.split && t.rows.every(r=>r.every(x=>x===""))) {
+    t.split=tradeSplit; t.max=80; t.rows=Array.from({length:book.n},()=>["",""]);
   }
   while (t.rows.length < book.n) t.rows.push(t.split ? ["", ""] : [""]);
   return t;
@@ -1041,7 +1065,7 @@ function sbRowTotal(t, row) {
 function renderSubjectBookEntry(book) {
   const ws = document.getElementById("sbWorkspace");
   const exams = getSbExamList(book);
-  if (!exams.includes(sbExam)) sbExam = "First";
+  if (!exams.includes(sbExam)) sbExam = exams[0];
   if (sbExam === "Internal") return renderSubjectBookInternal(book);
 
   const t = getOrCreateTest(book, sbExam);
@@ -1057,9 +1081,10 @@ function renderSubjectBookEntry(book) {
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-500 mb-1">પેટર્ન (Theory + Practical)</label>
-        <select onchange="changeSubjectBookSplit('${book.id}','${t.title}',this.value)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold min-h-[42px]">
+        <select ${tradeBook(book) && t.split ? "disabled":""} onchange="changeSubjectBookSplit('${book.id}','${t.title}',this.value)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold min-h-[42px]">
           <option value="" ${!t.split ? "selected" : ""}>એક જ કુલ ગુણ</option>
           <option value="50+50" ${t.split === "50+50" ? "selected" : ""}>50 + 50 (100)</option>
+          <option value="50+30" ${t.split === "50+30" ? "selected" : ""}>50 + 30 (80)</option>
           <option value="30+50" ${t.split === "30+50" ? "selected" : ""}>30 + 50 (80)</option>
           <option value="40+40" ${t.split === "40+40" ? "selected" : ""}>40 + 40 (80)</option>
         </select>

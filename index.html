@@ -55,6 +55,7 @@
       .mob-nav-lbl { font-size: 10px !important; line-height: 1.15 !important; }
     }
   </style>
+<style>.class-only-nav.hidden,[hidden]{display:none!important} #roleWelcome::backdrop{background:#071531bb} #classTeacherOnlyFields select:disabled,#tRole:disabled,#tDiv:disabled{background:#eef2f7;color:#334155}</style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100">
 
@@ -254,7 +255,9 @@
                 </select>
               </div>
 
-              <button onclick="saveTeacherProfile()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-indigo-900 text-white text-xs font-extrabold active:scale-95 min-h-[46px]">
+              <button id="editSection" hidden onclick="editSection()" class="text-indigo-900 text-xs font-bold p-2">🔒 Role / વિભાગ બદલો (Edit)</button>
+              <button id="cancelSection" hidden onclick="hydrateProfileUI()" class="text-xs p-2">ફેરફાર રદ કરો</button>
+              <button id="saveProfile" onclick="saveTeacherProfile()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-indigo-900 text-white text-xs font-extrabold active:scale-95 min-h-[46px]">
                 💾 પ્રોફાઇલ Drive & Master Sheet માં સાચવો
               </button>
             </div>
@@ -723,7 +726,7 @@
     let summaryMode = "enrolled";
     let activeMainTab = "profile";
 
-    let appData = {
+    const initialData = {
       teacher: {
         email: "", name: "", school: "", udise: "", mobile: "",
         role: "Class Teacher", year: "2026-27", std: "10", div: "A", stream: "General", medium: "Gujarati"
@@ -736,6 +739,8 @@
       updatedAt: ""
     };
 
+    let appData = structuredClone(initialData);
+    let profileEditing = false, savingProfile = false, profileReady = false;
     function getLocalBackupKey() {
       const em = (googleUser?.email || appData.teacher.email || "guest").toLowerCase();
       return "kavyam_data_backup_" + em;
@@ -815,17 +820,25 @@
     }
 
     async function enterApp() {
+      document.getElementById('appShell').inert = true;
+      document.querySelectorAll('.tab-view').forEach(v=>v.classList.add('hidden'));
+      appData = structuredClone(initialData);
+      profileEditing = profileReady = false;
+      document.getElementById('roleWelcome')?.close();
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
       document.getElementById("attendanceDate").value = currentDate;
       document.getElementById("displayDateText").textContent = formatDDMMYYYY(currentDate);
       await loadFromDriveAppData(false);
+      document.getElementById('appShell').inert = false;
       if (typeof initAdminPortal === "function") initAdminPortal();
       if (typeof applyRoleVisibility === "function") applyRoleVisibility();
 
       const isSubject = appData.teacher.role === "Subject Teacher";
       const defaultTab = !appData.teacher.school ? "profile" : (isSubject ? "anyaMarksheet" : "register");
       switchMainTab(defaultTab);
+      if (!isAdminUser() && !appData.teacher.roleConfirmed && profileReady)
+        document.getElementById('roleWelcome').showModal();
     }
 
     function setDrivePill(state, text) {
@@ -860,6 +873,9 @@
        appData.attendance[k].saved = true;
      }
    });
+      appData.previousClass = saved.previousClass;
+      appData.sections = saved.sections || {};
+      appData.results = saved.results || {};
       appData.marks = saved.marks || {};
       appData.govtDuties = Array.isArray(saved.govtDuties) ? saved.govtDuties : [];
       appData.updatedAt = saved.updatedAt || "";
@@ -875,9 +891,11 @@
           const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
             headers: { Authorization: "Bearer " + accessToken }
           });
-          if (res.ok) driveSaved = await res.json();
+          if (!res.ok) throw Error("Drive વાંચી શકાઈ નથી");
+          driveSaved = await res.json();
         }
 
+        profileReady = true;
         if (driveSaved && localSaved) {
           const dTime = new Date(driveSaved.updatedAt || 0).getTime();
           const lTime = new Date(localSaved.updatedAt || 0).getTime();
@@ -896,6 +914,7 @@
         setDrivePill("ok", "Drive સેવ");
         if (notify) showToast("Drive માંથી તાજો ડેટા સિંક થયો!", "☁️");
       } catch (err) {
+        profileReady = false;
         const localSaved = loadLocalBackup();
         if (localSaved) applySavedPayload(localSaved);
         if (!appData.teacher.email && googleUser) appData.teacher.email = googleUser.email;
@@ -908,6 +927,7 @@
     }
 
     async function syncWithDrive(notify = true) {
+      if (!profileReady) { showToast("Drive સાથે ફરી સિંક કરો", "⚠️"); return false; }
       appData.updatedAt = new Date().toISOString();
       saveLocalBackup();
       try {
@@ -944,6 +964,7 @@
     function toggleProfileClassFields() {
       const role = document.getElementById("tRole")?.value || "Class Teacher";
       const box = document.getElementById("classTeacherOnlyFields");
+      applyRoleVisibility(role);
       if (box) box.classList.toggle("hidden", role === "Subject Teacher");
     }
 
@@ -965,23 +986,57 @@
       document.getElementById("tMobile").value = t.mobile || "";
       document.getElementById("tRole").value = t.role || "Class Teacher";
       document.getElementById("tYear").value = t.year || "2026-27";
-      document.getElementById("tStd").value = t.std || "10";
-      document.getElementById("tStream").value = t.stream || "General";
-      document.getElementById("tMedium").value = t.medium || "Gujarati";
-      document.getElementById("tDiv").value = t.div || "A";
+      const lastClass = isSubject && appData.previousClass || t;
+      document.getElementById("tStd").value = lastClass.std || "10";
+      document.getElementById("tStream").value = lastClass.stream || "General";
+      document.getElementById("tMedium").value = lastClass.medium || "Gujarati";
+      document.getElementById("tDiv").value = lastClass.div || "A";
       if (document.getElementById("ageCalcDateInput")) {
         document.getElementById("ageCalcDateInput").value = appData.classSettings.ageDate || "";
       }
+      profileEditing = false; lockSection();
       toggleProfileClassFields();
       if (typeof applyRoleVisibility === "function") applyRoleVisibility();
     }
 
-    function onStdStreamChange() {
-      appData.teacher.std = document.getElementById("tStd").value;
-      appData.teacher.stream = document.getElementById("tStream").value;
+    function chooseRole(role) {
+      document.getElementById('roleWelcome').close();
+      switchMainTab('profile');
+      document.getElementById('tRole').value = role;
+      toggleProfileClassFields();
     }
-
+    function lockSection() {
+      const locked = !!appData.teacher.roleConfirmed && !profileEditing;
+      for (const id of ['tRole','tStd','tStream','tDiv','tYear','tMedium']) document.getElementById(id).disabled = locked;
+      document.getElementById('editSection').hidden = !locked;
+      document.getElementById('cancelSection').hidden = !profileEditing;
+    }
+    function editSection() {
+      if (!confirm('Role અથવા વિભાગ બદલ્યા પછી ફરી લૉગિન કરવું પડશે. જૂના વર્ગનો ડેટા અલગ સચવાશે. આગળ વધવું છે?')) return;
+      profileEditing = true;
+      lockSection();
+    }
+    function onStdStreamChange() { toggleProfileClassFields(); }
+    function classKey(t) {
+      return JSON.stringify([t.year, String(t.std), t.div, t.stream, t.medium || 'Gujarati']);
+    }
+    function changeClass(old,t) {
+      if (old.role === 'Subject Teacher') old = appData.previousClass || old;
+      if (t.role === 'Subject Teacher') { appData.previousClass = old; return; }
+      if (!old.std || classKey(old) === classKey(t)) return;
+      const sections = appData.sections ||= {};
+      const next = sections[classKey(t)] || {};
+      sections[classKey(old)] = {students:appData.students,attendance:appData.attendance,
+        classSettings:appData.classSettings,results:appData.results,classMarks:appData.marks.classMarks};
+      delete sections[classKey(t)];
+      for (const k of ['students','attendance','classSettings','results'])
+        appData[k] = next[k] || structuredClone(initialData[k] || {});
+      appData.marks.classMarks = next.classMarks || {};
+    }
     async function saveTeacherProfile() {
+      if (savingProfile || !profileReady) return showToast("Drive સિંક તપાસો", "⚠️");
+      const before = structuredClone(appData);
+      const old = before.teacher;
       const role = document.getElementById("tRole").value;
       const isSubject = role === "Subject Teacher";
       const t = {
@@ -997,11 +1052,24 @@
         medium: isSubject ? "" : document.getElementById("tMedium").value,
         div: isSubject ? "" : (document.getElementById("tDiv").value.trim().toUpperCase() || "A")
       };
-      appData.teacher = t;
+      const changed = old.role !== role || (!isSubject && classKey(old) !== classKey(t));
+      if (changed && old.roleConfirmed && !profileEditing) return hydrateProfileUI();
+      const signOut = changed && !!(old.roleConfirmed || old.school || before.students.length);
+      if (signOut && !confirm("ફેરફાર સેવ કરીને લૉગઆઉટ કરવું છે?")) return;
+      savingProfile = true;
+      document.getElementById('appShell').inert = true;
+      if (changed) changeClass(old,t);
+      appData.teacher = {...old,...t,roleConfirmed:true};
+      const driveOk = await syncWithDrive(false);
+      document.getElementById('appShell').inert = false;
+      savingProfile = false;
+      if (!driveOk) {
+        appData = before; saveLocalBackup(); hydrateProfileUI(); return;
+      }
       hydrateProfileUI();
       renderAllViews();
-      const driveOk = await syncWithDrive(false);
-
+      if (signOut) logoutUser();
+      else switchMainTab(isSubject ? 'anyaMarksheet' : 'register');
       if (MASTER_API_URL) {
         try {
           await fetch(MASTER_API_URL, {
@@ -1013,7 +1081,7 @@
         } catch (e) {}
       }
       if (driveOk) {
-        showToast("પ્રોફાઇલ Drive અને Master Sheet માં સેવ થઈ ગઈ!", "✅");
+        showToast("પ્રોફાઇલ સેવ થઈ ગઈ!", "✅");
       }
     }
 
@@ -1300,6 +1368,8 @@ const isLocked = isCurrentDateLocked();
       if (isSubject && classOnlyTabs.includes(tab)) {
         tab = "anyaMarksheet";
       }
+      if (!appData.teacher.roleConfirmed && !isAdminUser()) tab = 'profile';
+      if (activeMainTab === 'profile' && tab !== 'profile' && profileEditing) hydrateProfileUI();
       activeMainTab = tab;
 
       document.querySelectorAll(".tab-view").forEach(v => v.classList.add("hidden"));
@@ -1410,13 +1480,20 @@ const isLocked = isCurrentDateLocked();
     });
   </script>
 
+  <dialog id="roleWelcome" oncancel="event.preventDefault()" style="margin:auto;max-width:min(92vw,430px);padding:26px;border-radius:22px;color:white;background:linear-gradient(135deg,#101d41,#392059)">
+    <h2 style="font:bold 23px Georgia;color:#ffda88">Kavyam Teacher Portal</h2>
+    <p style="margin:16px 0">તમારી ભૂમિકા પસંદ કરો. પ્રોફાઇલ તપાસીને સેવ કરો.</p>
+    <button onclick="chooseRole('Subject Teacher')" class="bg-white text-indigo-950 p-3 rounded-xl w-full mb-3">વિષય શિક્ષક</button>
+    <button onclick="chooseRole('Class Teacher')" class="bg-white text-indigo-950 p-3 rounded-xl w-full">વર્ગશિક્ષક · વિષય શિક્ષકની તમામ સુવિધાઓ સાથે</button>
+    <button class="mt-4" onclick="this.closest('dialog').close();logoutUser()">લૉગઆઉટ</button>
+  </dialog>
   <!-- MODULES -->
-  <script src="./students.js"></script>
+  <script src="./students.js?v=roles-v1"></script>
   <script src="./attendance.js"></script>
-  <script src="./marks.js"></script>
+  <script src="./marks.js?v=roles-v1"></script>
   <script src="./admin.js"></script>
-  <script src="./results.js"></script>
+  <script src="./results.js?v=roles-v1"></script>
   <script src="./govt-duty.js"></script>
-  <script src="./resources.js"></script>
+  <script src="./resources.js?v=roles-v1"></script>
 </body>
 </html>

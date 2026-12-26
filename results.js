@@ -70,6 +70,16 @@ function getStudentAttendanceSummary(student) {
   return { working, present };
 }
 
+function subjectSlot(s,sub) {
+  const eng = s.firstLang==="English";
+  return ({GUJARATI:eng?2:1,ENGLISH:eng?1:2,HINDI:3,SANSKRIT:3,MATHS:4,SCIENCE:5,SOCIAL_SCIENCE:6})[sub.id] || (sub.kind==="trade"?8:7);
+}
+function studentSubjectLabel(s,sub) {
+  const eng = s.firstLang==="English";
+  return ({GUJARATI:eng?"ગુજરાતી SL (13)":"ગુજરાતી (01)", ENGLISH:eng?"English (04)":"English SL (16)",
+    SANSKRIT:"સંસ્કૃત (17)",MATHS:s.mathsType==="Standard"?"ગણિત Standard (12)":"ગણિત Basic (18)",
+    SCIENCE:"વિજ્ઞાન (11)", SOCIAL_SCIENCE:"સામાજિક વિજ્ઞાન (10)", P_T:"PT (40)",COMPUTER:"Computer (24)",MUSIC:"Music (38)",DRAWING:"Drawing (37)"})[sub.id] || sub.name;
+}
 function computeStudentResult(student, allSubs, exam) {
   const std = String(appData.teacher.std || "10");
   const nine = std === "9";
@@ -86,6 +96,7 @@ function computeStudentResult(student, allSubs, exam) {
   const sum = arr => arr.reduce((a, b) => a + b, 0);
 
   const studentSubs = allSubs.filter(s => s.match(student));
+  if (!nine) studentSubs.sort((a,b)=>subjectSlot(student,a)-subjectSlot(student,b));
   const result = {
     student,
     subjects: [],
@@ -103,7 +114,7 @@ function computeStudentResult(student, allSubs, exam) {
     grace: 0
   };
 
-  let incomplete = false, absCount = 0, entries = 0;
+  let incomplete = appData.teacher.stream==="Vocational" && (!nine || annual) && !studentSubs.some(x=>x.kind==="trade"), absCount = 0, entries = 0;
 
   for (const sub of studentSubs) {
     const getVal = ex => {
@@ -112,7 +123,12 @@ function computeStudentResult(student, allSubs, exam) {
       return getStudentMarkVal(student.id, k);
     };
 
-    const o = { id: sub.id, name: sub.name, kind: sub.kind };
+    const o = { id: sub.id, name: nine ? sub.name : studentSubjectLabel(student,sub), kind: sub.kind };
+    if (sub.kind==="trade" && (!nine || annual)) {
+      const th = getStudentMarkVal(student.id,exam+" Theory / "+sub.id);
+      const pr = getStudentMarkVal(student.id,exam+" Practical / "+sub.id);
+      if (th!=="" || pr!=="") o.name += " · Th "+(th||"–")+"/"+(nine?40:50)+" + Pr "+(pr||"–")+"/"+(nine?40:30);
+    }
 
     if (!isFinal) {
       if (nine && sub.kind !== "core") continue;
@@ -131,7 +147,6 @@ function computeStudentResult(student, allSubs, exam) {
       if (o.mark === "AB") absCount++;
       entries++;
       o.grade = typeof o.mark === "number" ? resGrade(Math.round((100 * o.mark) / o.max)) : (o.mark === "AB" ? "AB" : "");
-    }
     } else if (annual) {
       const tests = sub.kind === "core" ? ["First", "Second", "Annual", "Internal"] : ["Annual", "Internal"];
       const vals = tests.map(getVal);
@@ -165,7 +180,7 @@ function computeStudentResult(student, allSubs, exam) {
         incomplete = true;
       } else {
         o.mark = num(o.board) + num(o.finalInt);
-        o.fail = !o.grace && (num(o.board) < 26 || o.mark < 33);
+        o.fail = !o.grace && ((sub.kind !== "trade" && num(o.board) < 26) || o.mark < 33);
         o.grade = o.board === "AB" ? "AB" : o.grace ? "D" : o.fail ? (o.mark > 20 ? "E1" : "E2") : resGrade(o.mark);
       }
     }
@@ -173,7 +188,7 @@ function computeStudentResult(student, allSubs, exam) {
   }
 
   const ss = result.subjects;
-  const core = ss.filter(s => s.kind === "core");
+  const core = ss.filter(s => s.kind !== "opt");
   if (!ss.length) return result;
   if (nine && !annual && absCount > 0) return { ...result, status: "Absent" };
   if (incomplete) return result;
@@ -244,6 +259,8 @@ function renderResultModuleUI() {
   if (!exams.includes(resExam)) resExam = exams[0];
 
   const allSubs = getClassSubjects();
+  while (INT_MASTER_COLS.at(-1)?.trade) INT_MASTER_COLS.pop();
+  for (const sub of allSubs.filter(x=>x.kind==="trade")) INT_MASTER_COLS.push({key:sub.id,label:sub.name,full:sub.name,aliases:[],trade:true});
   const computed = resExam === "Internal" ? [] : assignRanks(students.map(s => computeStudentResult(s, allSubs, resExam)));
 
   const statusCounts = {};
@@ -325,7 +342,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
   let f1 = 0, f2 = 0, f3 = 0, fMore = 0, fTotal = 0;
   computed.forEach(r => {
     if (r.status === "Absent" || r.status === "PENDING") return;
-    const fc = r.subjects.filter(s => s.kind === "core" && s.fail).length;
+    const fc = r.subjects.filter(s => s.kind !== "opt" && s.fail).length;
     if (fc === 1) f1++;
     else if (fc === 2) f2++;
     else if (fc === 3) f3++;
@@ -355,7 +372,8 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
     .sort((a, b) => a.rank - b.rank)
     .slice(0, 5);
 
-  const maxOutOf = computed.find(r => r.max)?.max || (String(t.std) === "9" ? 300 : 480);
+  const finalExam = ["Annual","Board"].includes(resExam);
+  const maxOutOf = computed.find(r => r.max)?.max || (6 + (t.stream==="Vocational" && (String(t.std)==="10" || finalExam) ? 1:0)) * (finalExam?100:String(t.std)==="9"?50:80);
 
   return `
     <div class="res-summary-page bg-white rounded-2xl border-2 border-slate-800 p-3 space-y-2.5 text-[11px]">
@@ -600,7 +618,7 @@ function renderSingleStudentResult(student, r, allSubs) {
     <div id="resultPrintArea" class="res-card-box bg-white rounded-2xl p-4 border-2 border-slate-300 shadow-xs space-y-3">
       <div class="res-card-header text-center border-b-2 border-indigo-900 pb-2">
         <h3 class="text-base font-extrabold text-indigo-950">${t.school || "કાવ્યમ એજ્યુકેશનલ વર્લ્ડ"}</h3>
-        <p class="text-xs font-bold text-slate-600">પ્રગતિ પત્રક (${resExam}) • શૈક્ષણિક વર્ષ: ${t.year} • ધોરણ ${t.std}-${t.div}</p>
+        <p class="text-xs font-bold text-slate-600">પ્રગતિ પત્રક (${isBoard ? "વાર્ષિક / Board" : resExam}) • શૈક્ષણિક વર્ષ: ${t.year} • ધોરણ ${t.std}-${t.div}</p>
       </div>
 
       <div class="res-card-meta grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
@@ -812,6 +830,7 @@ const INT_OPT_THPR = [
 ];
 
 function matchSubDef(sub, def) {
+  if (sub.kind==="trade" || def.trade) return sub.id===def.key;
   const sId = String(sub.id || "").toLowerCase().trim();
   const sName = String(sub.name || "").toLowerCase().trim();
   return def.aliases.some(a => sId === a || sName === a || sId.includes(a) || sName.includes(a));
@@ -849,8 +868,8 @@ function calcSubjectInternalRow(student, sub) {
   const maxF = typeof sub.maxFor === "function" ? sub.maxFor("First") : (std === "9" ? 50 : 80);
   const maxS = typeof sub.maxFor === "function" ? sub.maxFor("Second") : (std === "9" ? 50 : 80);
 
-  const rawF = getStudentMarkVal(student.id, `First / ${sub.id}`);
-  const rawS = getStudentMarkVal(student.id, `Second / ${sub.id}`);
+  const rawF = !maxF ? "" : getStudentMarkVal(student.id, `First / ${sub.id}`);
+  const rawS = !maxS ? "" : getStudentMarkVal(student.id, `Second / ${sub.id}`);
   const i1 = getStudentMarkVal(student.id, `Internal 1 / ${sub.id}`);
   const i2 = getStudentMarkVal(student.id, `Internal 2 / ${sub.id}`);
   const i3 = getStudentMarkVal(student.id, `Internal 3 / ${sub.id}`);
