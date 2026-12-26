@@ -139,6 +139,12 @@ function computeStudentResult(student, allSubs, exam) {
         if (th === "AB" || pr === "AB") v = "AB";
         else if (!blank(th) && !blank(pr)) v = String(Number(th) + Number(pr));
       }
+      // Attendance is independent of whether the whole result is ready.
+      if (exam === "First") {
+        const recorded = x => !blank(x) && String(x).trim() !== "" && Number.isFinite(Number(x));
+        o.attended = recorded(v) || (sub.kind !== "core" && ["Theory", "Practical"].some(part =>
+          recorded(getStudentMarkVal(student.id, exam+" "+part+" / "+sub.id))));
+      }
       if (blank(v)) incomplete = true;
       o.max = sub.maxFor(exam);
       o.mark = blank(v) ? null : (v === "AB" ? "AB" : Number(v));
@@ -190,9 +196,10 @@ function computeStudentResult(student, allSubs, exam) {
   const ss = result.subjects;
   const core = ss.filter(s => s.kind !== "opt");
   if (!ss.length) return result;
-  if (nine && !annual && absCount > 0) return { ...result, status: "Absent" };
+  if (exam === "First") result.appeared = ss.some(s => s.attended);
+  if (nine && exam === "Second" && absCount > 0) return { ...result, status: "Absent" };
   if (incomplete) return result;
-  if (entries && absCount === entries) return { ...result, total: isFinal ? null : 0, status: "Absent" };
+  if (entries && absCount === entries && !result.appeared) return { ...result, total: isFinal ? null : 0, status: "Absent" };
 
   const scored = core;
   result.total = sum(scored.map(s => num(s.mark)));
@@ -241,6 +248,23 @@ function assignRanks(results) {
     }
   }
   return results;
+}
+
+function firstExamDetails(rows) {
+  const rolls = list => list.map(r => Number(r.student.roll)).join(", ") || "—";
+  const present = rows.filter(r => r.appeared);
+  const pending = present.filter(r => r.status === "PENDING");
+  const partial = present.filter(r => r.subjects.some(s => s.mark === "AB"));
+  const absent = rows.filter(r => r.status === "Absent");
+  const unknown = rows.filter(r => !r.appeared && r.status === "PENDING");
+  return `<details class="text-xs leading-6 bg-slate-50 rounded-xl p-3">
+    <summary class="cursor-pointer font-bold">APPEAR IN EXAM · ${present.length} / ${rows.length} · રોલ નંબર તપાસો</summary>
+    <p>ઓછામાં ઓછા એક વિષયમાં ગુણ નોંધાયા છે (૦ સહિત) · ${rolls(present)}</p>
+    <p>હાજરમાં ગણ્યા છે, અમુક વિષયમાં AB · ${rolls(partial)}</p>
+    <p>હાજરમાં ગણ્યા છે, પરિણામ બાકી · ${rolls(pending)}</p>
+    <p>બધા વિષયમાં AB · ${rolls(absent)}</p>
+    <p>હાજરી નક્કી કરવા ગુણ બાકી · ${rolls(unknown)}</p>
+  </details>`;
 }
 
 function renderResultModuleUI() {
@@ -299,6 +323,7 @@ function renderResultModuleUI() {
             return `<span class="px-2.5 py-1 rounded-full ${cls}">${st}: ${cnt}</span>`;
           }).join("")}
         </div>` : ""}
+      ${resExam === "First" ? firstExamDetails(computed) : ""}
     </div>
 
     <div id="resWorkspace" class="space-y-3"></div>
@@ -328,7 +353,7 @@ function resShortSubLabel(sub) {
 function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
   const t = appData.teacher || {};
   const totalInClass = (appData.students || []).length;
-  const appeared = computed.filter(r => r.status !== "Absent" && r.status !== "PENDING").length;
+  const appeared = computed.filter(r => resExam === "First" ? r.appeared : r.status !== "Absent" && r.status !== "PENDING").length;
   const absent = computed.filter(r => r.status === "Absent").length;
   const passed = computed.filter(r => ["PASS", "ACHIV", "GRACE"].includes(r.status)).length;
   const failed = computed.filter(r => r.status === "FAIL").length;
