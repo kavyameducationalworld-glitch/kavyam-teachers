@@ -131,6 +131,7 @@ function openScanPreview(recordId, docKey) {
     win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${safeName}</title></head><body style="margin:0"><iframe src="${doc.dataUrl}" style="width:100vw;height:100vh;border:0"></iframe></body></html>`);
   }
   win.document.close();
+}
 
 function switchDutySubTab(sub) {
   activeDutySubTab = sub;
