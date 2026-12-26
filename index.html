@@ -856,10 +856,10 @@
         : [];
       appData.attendance = saved.attendance || {};
       Object.keys(appData.attendance).forEach(k => {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(k) && appData.attendance[k] && appData.attendance[k].saved === undefined) {
-          appData.attendance[k].saved = true;
-        }
-      });
+     if (/^\d{4}-\d{2}-\d{2}$/.test(k) && appData.attendance[k] && appData.attendance[k].saved === undefined) {
+       appData.attendance[k].saved = true;
+     }
+   });
       appData.marks = saved.marks || {};
       appData.govtDuties = Array.isArray(saved.govtDuties) ? saved.govtDuties : [];
       appData.updatedAt = saved.updatedAt || "";
@@ -1156,9 +1156,9 @@
         syncQuickAbsentInput();
         renderAttendanceUI();
       } else {
-        appData.attendance[currentDate].saved = false;
-      }
-    }
+     appData.attendance[currentDate].saved = false;
+   }
+ }
     function getCategoryPillClass(cat) {
       switch (cat) {
         case "SC": return "bg-purple-50 text-purple-700 border border-purple-200/60";
