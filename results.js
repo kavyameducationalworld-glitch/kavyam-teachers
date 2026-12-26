@@ -116,14 +116,22 @@ function computeStudentResult(student, allSubs, exam) {
 
     if (!isFinal) {
       if (nine && sub.kind !== "core") continue;
-      const v = getVal(exam);
+      let v = getVal(exam);
+      if (blank(v) && !nine && sub.kind === "opt") {
+        const th = getStudentMarkVal(student.id, `${exam} Theory / ${sub.id}`);
+        const pr = getStudentMarkVal(student.id, `${exam} Practical / ${sub.id}`);
+        if (th === "AB" || pr === "AB") v = "AB";
+        else if (!blank(th) && !blank(pr)) v = String(Number(th) + Number(pr));
+      }
       if (blank(v)) incomplete = true;
       o.max = sub.maxFor(exam);
       o.mark = blank(v) ? null : (v === "AB" ? "AB" : Number(v));
-      o.fail = o.mark === "AB" || (o.mark !== null && o.mark < (nine ? 17 : 26));
+      const passMin = sub.kind === "opt" ? 33 : (nine ? 17 : 26);
+      o.fail = o.mark === "AB" || (o.mark !== null && o.mark < passMin);
       if (o.mark === "AB") absCount++;
       entries++;
       o.grade = typeof o.mark === "number" ? resGrade(Math.round((100 * o.mark) / o.max)) : (o.mark === "AB" ? "AB" : "");
+    }
     } else if (annual) {
       const tests = sub.kind === "core" ? ["First", "Second", "Annual", "Internal"] : ["Annual", "Internal"];
       const vals = tests.map(getVal);
@@ -528,6 +536,10 @@ function renderClassResultTable(computed, allSubs = []) {
                   const txt = (sObj.th || sObj.pr) ? `${sObj.th || "-"}/${sObj.pr || "-"}` : "–";
                   return `<td class="py-1.5 px-1 border border-slate-200 ${sObj.fail ? "text-rose-600 bg-rose-50 font-extrabold" : "font-semibold"}">${txt}</td>`;
                 }
+                if (sObj.kind === "opt") {
+                  const gr = sObj.grade || (sObj.mark === "AB" ? "AB" : "–");
+                  return `<td class="py-1.5 px-1 border border-slate-200 ${sObj.fail ? "text-rose-600 bg-rose-50 font-extrabold" : "font-extrabold text-indigo-800"}">${gr}</td>`;
+                }
                 const val = sObj.mark != null ? sObj.mark : "–";
                 const extra = resExam === "Annual" && (sObj.ach || sObj.grace)
                   ? `<span class="text-[9px] text-amber-700 font-bold">+${(sObj.ach || 0) + (sObj.grace || 0)}</span>`
@@ -667,6 +679,15 @@ function renderSingleStudentResult(student, r, allSubs) {
                         <option value="Y" ${s.grace ? "selected" : ""}>Y</option>
                       </select>
                     </td>
+                  </tr>`;
+              }
+              if (s.kind === "opt") {
+                return `
+                  <tr>
+                    <td class="py-1.5 px-2 text-left font-bold border">${s.name}</td>
+                    <td class="py-1.5 px-2 border text-slate-400">–</td>
+                    <td class="py-1.5 px-2 border text-slate-400">–</td>
+                    <td class="py-1.5 px-2 font-extrabold border ${s.fail ? "text-rose-600" : "text-indigo-800"}">${s.grade || (s.mark === "AB" ? "AB" : "–")}</td>
                   </tr>`;
               }
               return `
