@@ -9,7 +9,7 @@ const Master=(()=>{
  const nav={home:'ડૅશબોર્ડ',schools:'શાળાઓ',teachers:'શિક્ષકો',today:'આજના લૉગિન',notices:'નોટિસ',quiz:'ઓનલાઇન ક્વિઝ',manage:'વેબસાઇટ અને સામગ્રી'};
  const paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M2 9l10-6 10 6H2z M5 12v6m5-6v6m5-6v6m4-6v6M2 21h20','M4 21v-2a5 5 0 015-5h2a5 5 0 015 5v2M6 7a4 4 0 108 0 4 4 0 10-8 0M17 5q5 4 0 7m1 3q4 1 3 6','M12 3a9 9 0 100 18 9 9 0 100-18M12 7v5l4 2','M3 9h5l12-5v16L8 15H3z M7 15l2 6h3l-2-5','M5 3h14v18H5zM8 8l1 1 2-3m2 2h3m-8 7 1 1 2-3m2 2h3','M3 5h18v15H3zM3 10h18M9 10v10'];
  const icon=k=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[Object.keys(nav).indexOf(k)]}"/></svg>`;
- const books=['1DlOAwHwvAINunjyh3Fa3WHDeu8d4L3w7JFoKY5U9EQE','1nJWU1LbWoh7D6Pa8gDtan9jkgyTKa59-Es7X6sJ-8Ho','1R5e2-WbYx9SrkzOPRzWVbgYmDXWeI2tCncHGEdDQd2k','1t8aMsMD2mhmZgZFHlGpLzQ-K7mZ0zuo7X1pBv5b4y3M'];
+ const books=['1DlOAwHwvAINunjyh3Fa3WHDeu8d4L3w7JFoKY5U9EQE','1nJWU1LbWoh7D6Pa8gDtan9jkgyTKa59-Es7X6sJ-8Ho','1nJWU1LbWoh7D6Pa8gDtan9jkgyTKa59-Es7X6sJ-8Ho','1t8aMsMD2mhmZgZFHlGpLzQ-K7mZ0zuo7X1pBv5b4y3M'];
  const sheet=(b,g,label,range='')=>`<a class="link" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/${books[b]}/edit#gid=${g}${range?'&amp;range='+range:''}">${html(label)} <span>↗</span></a>`;
  const subjects={'9 Maths':0,'9 Sci':718216169,'10 Maths':252244078,'10 Sci':1541768771,'11 Chemistry':529651484,'12 Chemistry':998809827,GUJCET:397202796};
  const liveBase='https://script.google.com/macros/s/AKfycbzN76ZImB2Qa62VAeqoqHAS7mpehjP0-BWGAPvUJRo6F214fvVWcjD3rxil8Xl1QkfH/exec';

@@ -1,6 +1,6 @@
 // resources.js — Role Access, Class Register Table, 50+ Student Search, Split Marksheet/Result & Textbooks/Board Papers
 
-const RESOURCE_SHEET_ID = "1R5e2-WbYx9SrkzOPRzWVbgYmDXWeI2tCncHGEdDQd2k";
+const RESOURCE_SHEET_ID = "1nJWU1LbWoh7D6Pa8gDtan9jkgyTKa59-Es7X6sJ-8Ho";
 
 let resTextbooks = [];
 let resBoardPapers = [];
@@ -295,10 +295,11 @@ function parseGvizCSV(text) {
 }
 
 async function fetchSheetTab(tabName) {
-  const url = `https://docs.google.com/spreadsheets/d/${RESOURCE_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
-  const res = await fetch(url);
+  const url = `https://docs.google.com/spreadsheets/d/${RESOURCE_SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tabName)}`;
+  const res = await fetch(url,{credentials:"omit"});
   if (!res.ok) throw new Error(`${tabName} લોડ થઈ શક્યું નહીં`);
   const csv = await res.text();
+  if(!csv.startsWith('"Std",') || !csv.split("\n")[0].includes('"DriveLink"')) throw Error("અયોગ્ય યાદી");
   return parseGvizCSV(csv);
 }
 
@@ -308,13 +309,14 @@ async function loadHomeResources(force = false) {
     return;
   }
   try {
-    const [tb, bp] = await Promise.all([
-      fetchSheetTab("Textbooks").catch(() => []),
-      fetchSheetTab("BoardPapers").catch(() => [])
+    const [tb, bp] = await Promise.allSettled([
+      fetchSheetTab("Textbooks"),
+      fetchSheetTab("BoardPapers")
     ]);
-    resTextbooks = tb;
-    resBoardPapers = bp;
-    resLoaded = true;
+    if(tb.status==="fulfilled") resTextbooks=tb.value;
+    if(bp.status==="fulfilled") resBoardPapers=bp.value;
+    resLoaded=tb.status==="fulfilled" && bp.status==="fulfilled";
+    if(!resLoaded) showToast("સંપૂર્ણ યાદી મળી નથી. ફરી પ્રયાસ કરો.", "⚠️");
     renderResourceFiltersAndLists();
   } catch (e) {
     showToast("પાઠ્યપુસ્તક / બોર્ડ પેપર લોડ કરવામાં એરર આવી.", "⚠️");
@@ -326,8 +328,7 @@ function populateSelectOptions(selId, values, allLabel) {
   if (!sel) return;
   const prev = sel.value;
   const unique = [...new Set(values.filter(Boolean))];
-  sel.innerHTML = `<option value="">${allLabel}</option>` +
-    unique.map(v => `<option value="${v}">${v}</option>`).join("");
+  sel.replaceChildren(new Option(allLabel,""), ...unique.map(v=>new Option(v,v)));
   if (unique.includes(prev)) sel.value = prev;
 }
 
@@ -355,17 +356,7 @@ function renderTextbooksList() {
     return;
   }
 
-  box.innerHTML = filtered.map(item => `
-    <div class="flex items-center justify-between gap-2 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/60 transition">
-      <div class="min-w-0">
-        <p class="text-xs font-extrabold text-slate-900 truncate">${item.Title || `${item.Subject} પાઠ્યપુસ્તક`}</p>
-        <p class="text-[11px] font-bold text-slate-500 mt-0.5">ધોરણ ${item.Std || "-"} • ${item.Subject || "-"}</p>
-      </div>
-      <button type="button" onclick="openInPdfViewer('${(item.DriveLink || "").replace(/'/g, "\\'")}', '${(item.Title || item.Subject || "Textbook").replace(/'/g, "\\'")}')"
-        class="shrink-0 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-indigo-800 text-white text-xs font-extrabold">
-        📖 PDF ખોલો
-      </button>
-    </div>`).join("");
+  renderPdfItems(box,filtered,false);
 }
 
 function renderBoardPapersList() {
@@ -383,15 +374,27 @@ function renderBoardPapersList() {
     return;
   }
 
-  box.innerHTML = filtered.map(item => `
-    <div class="flex items-center justify-between gap-2 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50/60 transition">
-      <div class="min-w-0">
-        <p class="text-xs font-extrabold text-slate-900 truncate">${item.Title || `${item.Subject} બોર્ડ પેપર`}</p>
-        <p class="text-[11px] font-bold text-slate-500 mt-0.5">ધોરણ ${item.Std || "-"} • ${item.Subject || "-"} ${item.Year ? `• ${item.Year}` : ""}</p>
-      </div>
-      <button type="button" onclick="openInPdfViewer('${(item.DriveLink || "").replace(/'/g, "\\'")}', '${(item.Title || item.Subject || "Board Paper").replace(/'/g, "\\'")}')"
-        class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
-        📄 PDF ખોલો
-      </button>
-    </div>`).join("");
+  renderPdfItems(box,filtered,true);
+}
+
+function renderPdfItems(box,items,board) {
+  box.replaceChildren();
+  for(const item of items){
+    const card=document.createElement("div");
+    card.className="flex items-center justify-between gap-2 p-3.5 rounded-xl border border-slate-200 bg-slate-50";
+    const info=document.createElement("div"), title=document.createElement("p"), detail=document.createElement("p");
+    info.className="min-w-0";
+    title.className="text-xs font-extrabold text-slate-900";
+    title.textContent=item.Title || (board?"બોર્ડ પેપર":"પાઠ્યપુસ્તક");
+    detail.className="text-xs font-semibold text-slate-600 mt-1";
+    detail.textContent=["ધોરણ "+(item.Std||"-"),item.Subject,board?item.Year:""].filter(Boolean).join(" • ");
+    const button=document.createElement("button");
+    button.type="button";
+    const id=extractDriveFileId(item.DriveLink);
+    button.disabled=!id||id==="YOUR_FILE_ID";
+    button.className="shrink-0 px-3 py-2 rounded-xl text-xs font-bold "+(button.disabled?"bg-slate-200 text-slate-700":board?"bg-emerald-700 text-white":"bg-slate-900 text-white");
+    button.textContent=button.disabled?"લિંક બાકી":"PDF ખોલો";
+    button.onclick=()=>openInPdfViewer(item.DriveLink,title.textContent);
+    info.append(title,detail);card.append(info,button);box.append(card);
+  }
 }
