@@ -141,10 +141,11 @@ function renderMonthlyMatrix() {
 
   // Gender Breakdown
   const groups = [
-    ["કુમાર", students.filter(s => s.gender === "કુમાર" || s.gender === "Male")],
-    ["કન્યા", students.filter(s => s.gender !== "કુમાર" && s.gender !== "Male")],
+    ["કુમાર", students.filter(s => studentGender(s.gender) === "કુમાર")],
+    ["કન્યા", students.filter(s => studentGender(s.gender) === "કન્યા")],
+    ["લિંગ બાકી", students.filter(s => !studentGender(s.gender))],
     ["કુલ", students]
-  ].map(([lbl, arr]) => {
+  ].filter(([lbl, arr]) => lbl !== "લિંગ બાકી" || arr.length).map(([lbl, arr]) => {
     let p = 0, a = 0;
     arr.forEach(s => { const st = calcStudentStats(s, ds); p += st.p; a += st.a; });
     const pct = (p + a) ? ((100 * p) / (p + a)).toFixed(1).replace(/\.0$/, "") + "%" : "–";

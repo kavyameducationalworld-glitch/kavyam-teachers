@@ -30,9 +30,14 @@ function toTitleCaseName(str) {
     .join(" ");
 }
 
+function studentGender(value) {
+  const g = String(value ?? "").trim().toLowerCase();
+  if (["male","m","boy","boys","b","કુમાર","છોકરો","છોકરા","પુરુષ"].includes(g)) return "કુમાર";
+  if (["female","f","girl","girls","g","કન્યા","છોકરી","છોકરીઓ","સ્ત્રી"].includes(g)) return "કન્યા";
+  return "";
+}
+
 function normalizeStudentRecord(s) {
-const gRaw = String(s.gender || "").trim().toLowerCase();
-const gender = ["male", "m", "boy", "boys", "b", "કુમાર", "છોકરો"].includes(gRaw) ? "કુમાર" : "કન્યા";
   const relMap = {
     Hindu: "હિન્દુ", Muslim: "મુસ્લિમ", Christian: "ખ્રિસ્તી", Parsi: "પારસી",
     Jain: "જૈન", Sikh: "શીખ", Buddhist: "બૌદ્ધ", Other: "અન્ય"
@@ -54,6 +59,7 @@ const gender = ["male", "m", "boy", "boys", "b", "કુમાર", "છોક�
     surname,
     motherName,
     name: fullName,
+    gender: studentGender(s.gender || s.Gender || s.sex),
     birthDate: s.birthDate || "",
     religion,
     subCaste: s.subCaste || "",
@@ -137,7 +143,7 @@ function renderStudentMasterList() {
           </div>
           <div class="flex flex-wrap items-center gap-1 mt-1 text-[10px] font-bold text-slate-500">
             <span class="px-1.5 py-0.5 rounded bg-slate-100">GR: ${s.grNo || "-"}</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-100">${s.gender} • ${s.category}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-100">${s.gender || "લિંગ બાકી"} • ${s.category}</span>
             <span class="px-1.5 py-0.5 rounded bg-slate-100">${s.thirdLang || ""}${String(appData.teacher.std) === "10" ? " • " + (s.mathsType || "Basic") : ""}</span>
             ${ageTxt ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">🎂 ${ageTxt}</span>` : ""}
             ${inactive ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">${s.status}</span>` : ""}
@@ -196,7 +202,7 @@ function openStudentFormModal(id = null) {
         ${inp("fMotherName", "માતાનું નામ", s?.motherName)}
       </div>
       <div class="grid grid-cols-3 gap-2">
-        ${sel("fGender", "લિંગ *", ["કુમાર", "કન્યા"], s?.gender || "કુમાર")}
+        ${sel("fGender", "લિંગ *", ["પસંદ કરો", "કુમાર", "કન્યા"], studentGender(s?.gender) || "પસંદ કરો")}
         ${sel("fCategory", "કેટેગરી *", CATEGORIES, s?.category || "GEN")}
         ${sel("fReligion", "ધર્મ *", RELIGIONS, s?.religion || "હિન્દુ")}
       </div>
@@ -306,6 +312,7 @@ async function handleSaveStudentMaster(e) {
   e.preventDefault();
   const v = id => (document.getElementById(id)?.value || "").trim();
   if (appData.teacher.stream === "Vocational" && !v("fVocTrade")) return showToast("Vocational વિષય પસંદ કરો", "⚠️");
+  if (!studentGender(v("fGender"))) return showToast("લિંગ પસંદ કરો", "⚠️");
   const roll = parseInt(v("fRoll"), 10);
   const dup = appData.students.find(x => Number(x.roll) === roll && x.id !== editingStudentId);
   if (dup) { showToast(`રોલ નંબર ${roll} પહેલેથી નોંધાયેલ છે!`, "⚠️"); return; }
@@ -369,10 +376,11 @@ function getSummaryList() {
 }
 
 function renderSummaryRows(tbodyId, rows, totalLabel, totalBg = "bg-indigo-50/80 text-indigo-950 border-indigo-200") {
-  let bSum = 0, gSum = 0;
+  let bSum = 0, gSum = 0, total = 0;
   let html = rows.map(([label, arr]) => {
-    const b = arr.filter(s => s.gender === "કુમાર" || s.gender === "Male").length;
-    const g = arr.length - b;
+    const b = arr.filter(s => studentGender(s.gender) === "કુમાર").length;
+    const g = arr.filter(s => studentGender(s.gender) === "કન્યા").length;
+    total += arr.length;
     bSum += b; gSum += g;
     return `<tr>
       <td class="py-2 px-3 text-left font-bold text-slate-700">${label}</td>
@@ -384,7 +392,7 @@ function renderSummaryRows(tbodyId, rows, totalLabel, totalBg = "bg-indigo-50/80
   if (totalLabel) {
     html += `<tr class="${totalBg} font-extrabold border-t-2">
       <td class="py-2 px-3 text-left">${totalLabel}</td>
-      <td class="py-2 px-2">${bSum}</td><td class="py-2 px-2">${gSum}</td><td class="py-2 px-3">${bSum + gSum}</td>
+      <td class="py-2 px-2">${bSum}</td><td class="py-2 px-2">${gSum}</td><td class="py-2 px-3">${total}</td>
     </tr>`;
   }
   const el = document.getElementById(tbodyId);
@@ -392,6 +400,9 @@ function renderSummaryRows(tbodyId, rows, totalLabel, totalBg = "bg-indigo-50/80
 }
 
 function renderStrengthSummary() {
+  const pending = getActiveStudents().filter(s => !studentGender(s.gender));
+  document.getElementById("missingGender").hidden = !pending.length;
+  document.getElementById("missingGenderCount").textContent = `${pending.length} વિદ્યાર્થીનું લિંગ બાકી છે. રોલ નંબર ${pending.map(s=>s.roll).join(", ")}. આ વિદ્યાર્થીઓ માત્ર કુલમાં ગણાય છે.`;
   const list = getSummaryList();
   const isMinor = s => s.religion && s.religion !== "હિન્દુ" && s.religion !== "Hindu";
 
@@ -431,11 +442,15 @@ function shareStrengthSummary(toWhatsApp) {
   let txt = `🏫 *${appData.teacher.school || "શાળા"}*\n📚 *${getCurrentClassLabel()}* - ${title}\n\n*📌 કેટેગરી મુજબ:*\n`;
   CATEGORIES.forEach(c => {
     const arr = list.filter(s => s.category === c);
-    const b = arr.filter(s => s.gender === "કુમાર").length;
-    txt += `• ${c}: કુમાર ${b}, કન્યા ${arr.length - b} (કુલ ${arr.length})\n`;
+    txt += `• ${c}: ${counts(arr)}\n`;
   });
-  const totB = list.filter(s => s.gender === "કુમાર").length;
-  txt += `*કુલ:* કુમાર ${totB}, કન્યા ${list.length - totB} (કુલ ${list.length})\n\n*🕌 લઘુમતી:* કુલ ${list.filter(isMinor).length}`;
+  function counts(arr) {
+    const b = arr.filter(s=>studentGender(s.gender)==="કુમાર").length;
+    const g = arr.filter(s=>studentGender(s.gender)==="કન્યા").length;
+    const missing = arr.length-b-g;
+    return `કુમાર ${b}, કન્યા ${g}` + (missing ? `, લિંગ બાકી ${missing}` : "") + ` (કુલ ${arr.length})`;
+  }
+  txt += `*કુલ:* ${counts(list)}\n\n*🕌 લઘુમતી:* કુલ ${list.filter(isMinor).length}`;
   if (toWhatsApp) window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank");
   else { copyTextFallback(txt); showToast("સંખ્યા પત્રક કોપી થઈ ગયું!", "📋"); }
 }
@@ -447,7 +462,7 @@ const EXCEL_COLS = [
   { key: "fatherName", header: "Father Name", req: true, aliases: ["father name", "father's name", "પિતાનું નામ"] },
   { key: "surname", header: "Surname", req: true, aliases: ["surname", "અટક"] },
   { key: "motherName", header: "Mother Name", req: false, aliases: ["mother name", "mother's name"] },
-  { key: "gender", header: "Gender", req: true, opts: ["કુમાર", "કન્યા"], aliases: ["gender", "male / female"] },
+  { key: "gender", header: "Gender", req: true, opts: ["કુમાર", "કન્યા"], aliases: ["gender", "male / female", "sex", "લિંગ", "male/female"] },
   { key: "birthDate", header: "Birth Date", req: false, note: "YYYY-MM-DD", aliases: ["birth date", "birthdate", "birth date (yyyy-mm-dd)"] },
   { key: "religion", header: "Religion", req: true, opts: RELIGIONS, aliases: ["religion", "cast"] },
   { key: "subCaste", header: "Sub Caste", req: false, aliases: ["sub caste", "sub-cast"] },
@@ -555,9 +570,9 @@ async function downloadStudentExcel(mode) {
   }
 }
 
-async function importStudentExcel() {
+async function importStudentExcel(repair = false) {
   try {
-    const fileInput = document.getElementById("studentExcelFile");
+    const fileInput = document.getElementById(repair ? "genderExcel" : "studentExcelFile");
     const file = fileInput?.files?.[0];
     if (!file) { showToast("પહેલા .xlsx ફાઇલ પસંદ કરો", "⚠️"); return; }
     showToast("Excel ફાઇલ તપાસી રહ્યા છીએ...", "⏳");
@@ -575,6 +590,33 @@ async function importStudentExcel() {
       if (match && !colMap[match.key]) colMap[match.key] = c;
     }
 
+    if (repair) {
+      if (!colMap.roll || !colMap.gender || (!colMap.grNo && !colMap.firstName)) throw Error("Roll No., Gender અને GR No. અથવા Student Name જરૂરી છે.");
+      const repairs = [], seen = new Set();
+      const clean = x => String(x ?? "").trim().toLowerCase().replace(/\s+/g," ");
+      sh.eachRow((row,n)=>{
+        if(n===1) return;
+        const get = key => colMap[key] ? clean(row.getCell(colMap[key]).text) : "";
+        const roll = Number(get("roll")), gender = studentGender(get("gender"));
+        if (!roll) return;
+        if (seen.has(roll)) throw Error("Excelમાં રોલ નંબર ફરી આવ્યો છે " + roll);
+        seen.add(roll);
+        const matches = getActiveStudents().filter(s=>Number(s.roll)===roll);
+        if (!gender || matches.length!==1) return;
+        const st = matches[0];
+        if (studentGender(st.gender)) return;
+        const gr = get("grNo"), full = [get("firstName"),get("fatherName"),get("surname")].filter(Boolean).join(" ");
+        if (gr && st.grNo ? gr!==clean(st.grNo) : !full || full!==clean(st.name)) return;
+        repairs.push([st,gender]);
+      });
+      if (!repairs.length) throw Error("ખાલી લિંગ માટે રોલ અને GR અથવા પૂરું નામ મેળ ખાતી નોંધ મળી નથી.");
+      if(!confirm(`આ જ વર્ગની Excel છે તે તપાસો. ${repairs.length} વિદ્યાર્થીનું ફક્ત ખાલી લિંગ ભરવું છે?\n`+repairs.map(([s,g])=>s.roll+" · "+s.name+" → "+g).join("\n"))) return;
+      for(const [st,gender] of repairs) st.gender=gender;
+      fileInput.value="";
+      renderAllViews();
+      await syncWithDrive(true);
+      return;
+    }
     if (!colMap.roll || (!colMap.firstName && !colMap.surname)) {
       throw new Error("આ ફાઇલમાં 'Roll No.' અને 'Student Name' કોલમ મળ્યા નથી. કૃપા કરીને Blank Template વાપરો.");
     }

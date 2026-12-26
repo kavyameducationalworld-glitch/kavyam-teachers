@@ -307,11 +307,12 @@
         <!-- ===================================================== -->
         <section id="view-register" class="tab-view hidden space-y-4">
 
-          <!-- 3 Main Sub-Tabs inside વર્ગ રજીસ્ટર -->
-          <div class="max-w-xl grid grid-cols-3 bg-slate-800 p-1 rounded-2xl gap-1">
+          <!-- 4 Main Sub-Tabs inside વર્ગ રજીસ્ટર -->
+          <div class="max-w-3xl grid grid-cols-2 sm:grid-cols-4 bg-slate-800 p-1 rounded-2xl gap-1">
             <button onclick="switchRegisterSub('regTable')" id="subBtn-regTable" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-xs transition min-h-[40px]">📋 વર્ગ રજીસ્ટર</button>
             <button onclick="switchRegisterSub('attendance')" id="subBtn-attendance" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]">✅ હાજરી</button>
             <button onclick="switchRegisterSub('students')" id="subBtn-students" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]">👨‍🎓 વિદ્યાર્થી યાદી</button>
+            <button onclick="switchRegisterSub('summary')" id="subBtn-summary" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]">📊 સંખ્યા પત્રક</button>
           </div>
 
           <!-- SUB-VIEW 3A (DEFAULT): વર્ગ રજીસ્ટર ટેબલ -->
@@ -339,12 +340,11 @@
             </div>
           </div>
 
-          <!-- SUB-VIEW 3B: હાજરી (દૈનિક / માસિક & રજા / સંખ્યા પત્રક) -->
+          <!-- SUB-VIEW 3B: હાજરી (દૈનિક / માસિક & રજા) -->
           <div id="subView-attendance" class="hidden space-y-3.5">
-            <div class="max-w-lg grid grid-cols-3 bg-slate-200/90 p-1 rounded-xl gap-1">
+            <div class="max-w-lg grid grid-cols-2 bg-slate-200/90 p-1 rounded-xl gap-1">
               <button onclick="switchAttendanceInner('daily')" id="attInnerBtn-daily" class="py-1.5 px-2 rounded-lg text-xs font-extrabold bg-slate-900 text-white">📋 દૈનિક હાજરી</button>
               <button onclick="switchAttendanceInner('attPro')" id="attInnerBtn-attPro" class="py-1.5 px-2 rounded-lg text-xs font-bold text-slate-700">📅 માસિક & રજા</button>
-              <button onclick="switchAttendanceInner('summary')" id="attInnerBtn-summary" class="py-1.5 px-2 rounded-lg text-xs font-bold text-slate-700">📊 સંખ્યા પત્રક</button>
             </div>
 
             <!-- Daily Attendance -->
@@ -416,6 +416,7 @@
                       <span class="font-extrabold text-pink-950">હા: <span id="sumGirlsP">0</span> | ગે: <span id="sumGirlsA" class="text-rose-600">0</span></span>
                     </div>
                   </div>
+                  <p id="pendingGenderDaily" class="text-xs text-amber-800"></p>
                   <div class="grid grid-cols-2 gap-2 pt-0.5">
                     <button onclick="copyVskSummary()" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold active:scale-95 transition min-h-[44px]">
                       📋 સમરી કોપી
@@ -445,75 +446,83 @@
             <!-- Monthly & Holidays (attendance.js) -->
             <div id="subView-attPro" class="hidden space-y-3.5"></div>
 
-            <!-- Strength Summary (students.js) -->
-            <div id="subView-summary" class="hidden space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-xs grid grid-cols-2 gap-1.5 w-full sm:w-auto sm:min-w-[320px]">
-                  <button onclick="setSummaryMode('enrolled')" id="sumMode-enrolled" class="py-2 px-3 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition min-h-[40px]">
-                    કુલ નોંધાયેલ સંખ્યા
-                  </button>
-                  <button onclick="setSummaryMode('present')" id="sumMode-present" class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition min-h-[40px]">
-                    આજની હાજર સંખ્યા
-                  </button>
-                </div>
-                <div class="grid grid-cols-3 gap-2 w-full sm:w-auto no-print">
-                  <button onclick="shareStrengthSummary(false)" class="py-2.5 px-3.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold active:scale-95 min-h-[42px]">📋 કોપી</button>
-                  <button onclick="shareStrengthSummary(true)" class="py-2.5 px-3.5 rounded-xl bg-[#16a34a] text-white text-xs font-extrabold active:scale-95 min-h-[42px]">💬 WhatsApp</button>
-                  <button onclick="printClassDetails()" class="py-2.5 px-3.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold active:scale-95 min-h-[42px]">🖨️ Print PDF</button>
-                </div>
-              </div>
+          </div>
 
-              <div id="classDetailsPrintArea" class="space-y-3">
-                <div class="hidden print:block text-center border-b-2 border-slate-800 pb-2 mb-2">
-                  <h2 id="printClassSchool" class="text-base font-extrabold"></h2>
-                  <p id="printClassMeta" class="text-xs font-bold"></p>
+          <!-- Strength Summary (students.js) -->
+          <div id="subView-summary" class="hidden space-y-4">
+            <div id="missingGender" hidden class="bg-amber-50 text-amber-950 rounded-xl p-3 text-sm">
+              <span id="missingGenderCount"></span> વિદ્યાર્થી યાદીમાં લિંગ સુધારો અથવા મૂળ Excel પસંદ કરીને ફક્ત ખાલી લિંગ ભરો.
+              <div class="flex flex-wrap gap-2 mt-2">
+                <input type="file" id="genderExcel" accept=".xlsx" class="max-w-full">
+                <button type="button" class="bg-slate-900 text-white rounded-xl px-3 py-2" onclick="importStudentExcel(true)">Excelમાંથી ખાલી લિંગ ભરો</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-xs grid grid-cols-2 gap-1.5 w-full sm:w-auto sm:min-w-[320px]">
+                <button onclick="setSummaryMode('enrolled')" id="sumMode-enrolled" class="py-2 px-3 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition min-h-[40px]">
+                  કુલ નોંધાયેલ સંખ્યા
+                </button>
+                <button onclick="setSummaryMode('present')" id="sumMode-present" class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition min-h-[40px]">
+                  આજની હાજર સંખ્યા
+                </button>
+              </div>
+              <div class="grid grid-cols-3 gap-2 w-full sm:w-auto no-print">
+                <button onclick="shareStrengthSummary(false)" class="py-2.5 px-3.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold active:scale-95 min-h-[42px]">📋 કોપી</button>
+                <button onclick="shareStrengthSummary(true)" class="py-2.5 px-3.5 rounded-xl bg-[#16a34a] text-white text-xs font-extrabold active:scale-95 min-h-[42px]">💬 WhatsApp</button>
+                <button onclick="printClassDetails()" class="py-2.5 px-3.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold active:scale-95 min-h-[42px]">🖨️ Print PDF</button>
+              </div>
+            </div>
+
+            <div id="classDetailsPrintArea" class="space-y-3">
+              <div class="hidden print:block text-center border-b-2 border-slate-800 pb-2 mb-2">
+                <h2 id="printClassSchool" class="text-base font-extrabold"></h2>
+                <p id="printClassMeta" class="text-xs font-bold"></p>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div class="bg-indigo-50 px-3.5 py-2.5 border-b border-indigo-100 flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold text-indigo-950">૧ • કેટેગરી મુજબ (With Minority)</h3>
+                    <span id="catModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">કુલ નોંધાયેલ</span>
+                  </div>
+                  <table class="w-full text-xs text-center">
+                    <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                      <tr><th class="py-2 px-3 text-left">કેટેગરી</th><th class="py-2 px-2 text-blue-700">કુમાર</th><th class="py-2 px-2 text-pink-700">કન્યા</th><th class="py-2 px-3 text-slate-800">કુલ</th></tr>
+                    </thead>
+                    <tbody id="categorySummaryBody" class="divide-y divide-slate-100 font-semibold"></tbody>
+                  </table>
                 </div>
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="bg-indigo-50 px-3.5 py-2.5 border-b border-indigo-100 flex items-center justify-between">
-                      <h3 class="text-xs font-extrabold text-indigo-950">૧ • કેટેગરી મુજબ (With Minority)</h3>
-                      <span id="catModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">કુલ નોંધાયેલ</span>
-                    </div>
-                    <table class="w-full text-xs text-center">
-                      <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                        <tr><th class="py-2 px-3 text-left">કેટેગરી</th><th class="py-2 px-2 text-blue-700">કુમાર</th><th class="py-2 px-2 text-pink-700">કન્યા</th><th class="py-2 px-3 text-slate-800">કુલ</th></tr>
-                      </thead>
-                      <tbody id="categorySummaryBody" class="divide-y divide-slate-100 font-semibold"></tbody>
-                    </table>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div class="bg-sky-50 px-3.5 py-2.5 border-b border-sky-100">
+                    <h3 class="text-xs font-extrabold text-sky-950">૨ • કેટેગરી (Minority અલગ)</h3>
                   </div>
-                  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="bg-sky-50 px-3.5 py-2.5 border-b border-sky-100">
-                      <h3 class="text-xs font-extrabold text-sky-950">૨ • કેટેગરી (Minority અલગ)</h3>
-                    </div>
-                    <table class="w-full text-xs text-center">
-                      <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                        <tr><th class="py-2 px-3 text-left">વિગત</th><th class="py-2 px-2 text-blue-700">કુમાર</th><th class="py-2 px-2 text-pink-700">કન્યા</th><th class="py-2 px-3 text-slate-800">કુલ</th></tr>
-                      </thead>
-                      <tbody id="withoutMinorityBody" class="divide-y divide-slate-100 font-semibold"></tbody>
-                    </table>
+                  <table class="w-full text-xs text-center">
+                    <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                      <tr><th class="py-2 px-3 text-left">વિગત</th><th class="py-2 px-2 text-blue-700">કુમાર</th><th class="py-2 px-2 text-pink-700">કન્યા</th><th class="py-2 px-3 text-slate-800">કુલ</th></tr>
+                    </thead>
+                    <tbody id="withoutMinorityBody" class="divide-y divide-slate-100 font-semibold"></tbody>
+                  </table>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div class="bg-amber-50 px-3.5 py-2.5 border-b border-amber-100">
+                    <h3 class="text-xs font-extrabold text-amber-950">૩ • લઘુમતી વિગત (હિન્દુ સિવાય)</h3>
                   </div>
-                  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="bg-amber-50 px-3.5 py-2.5 border-b border-amber-100">
-                      <h3 class="text-xs font-extrabold text-amber-950">૩ • લઘુમતી વિગત (હિન્દુ સિવાય)</h3>
-                    </div>
-                    <table class="w-full text-xs text-center">
-                      <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                        <tr><th class="py-2 px-3 text-left">ધર્મ</th><th class="py-2 px-2 text-blue-700">કુમાર</th><th class="py-2 px-2 text-pink-700">કન્યા</th><th class="py-2 px-3 text-slate-800">કુલ</th></tr>
-                      </thead>
-                      <tbody id="minoritySummaryBody" class="divide-y divide-slate-100 font-semibold"></tbody>
-                    </table>
+                  <table class="w-full text-xs text-center">
+                    <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                      <tr><th class="py-2 px-3 text-left">ધર્મ</th><th class="py-2 px-2 text-blue-700">કુમાર</th><th class="py-2 px-2 text-pink-700">કન્યા</th><th class="py-2 px-3 text-slate-800">કુલ</th></tr>
+                    </thead>
+                    <tbody id="minoritySummaryBody" class="divide-y divide-slate-100 font-semibold"></tbody>
+                  </table>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div class="bg-emerald-50 px-3.5 py-2.5 border-b border-emerald-100">
+                    <h3 class="text-xs font-extrabold text-emerald-950">૪ • વિષય મુજબ સંખ્યા (Subject-wise)</h3>
                   </div>
-                  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="bg-emerald-50 px-3.5 py-2.5 border-b border-emerald-100">
-                      <h3 class="text-xs font-extrabold text-emerald-950">૪ • વિષય મુજબ સંખ્યા (Subject-wise)</h3>
-                    </div>
-                    <table class="w-full text-xs text-center">
-                      <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                        <tr><th class="py-2 px-3 text-left">વિષય</th><th class="py-2 px-2 text-blue-700">કુમાર</th><th class="py-2 px-2 text-pink-700">કન્યા</th><th class="py-2 px-3 text-slate-800">કુલ</th></tr>
-                      </thead>
-                      <tbody id="subjectSummaryBody" class="divide-y divide-slate-100 font-semibold"></tbody>
-                    </table>
-                  </div>
+                  <table class="w-full text-xs text-center">
+                    <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                      <tr><th class="py-2 px-3 text-left">વિષય</th><th class="py-2 px-2 text-blue-700">કુમાર</th><th class="py-2 px-2 text-pink-700">કન્યા</th><th class="py-2 px-3 text-slate-800">કુલ</th></tr>
+                    </thead>
+                    <tbody id="subjectSummaryBody" class="divide-y divide-slate-100 font-semibold"></tbody>
+                  </table>
                 </div>
               </div>
             </div>
@@ -1288,14 +1297,15 @@ const isLocked = isCurrentDateLocked();
         container.innerHTML = "";
         list.forEach(s => {
           const isAbs = absentSet.has(Number(s.roll));
-          const isBoy = s.gender === "કુમાર" || s.gender === "Male";
+          const gender = studentGender(s.gender);
+          const isBoy = gender === "કુમાર";
           if (isAbs) absCount++;
-          if (isBoy) { bT++; if (isAbs) bA++; } else { gT++; if (isAbs) gA++; }
+          if (isBoy) { bT++; if (isAbs) bA++; } else if (gender === "કન્યા") { gT++; if (isAbs) gA++; }
 
           const card = document.createElement("div");
           card.className = `rounded-2xl border transition-all overflow-hidden ${isAbs ? "bg-rose-50/60 border-rose-300 shadow-xs" : "bg-white border-slate-200 shadow-xs"}`;
 
-          const genderPill = isBoy
+          const genderPill = !gender ? `<span class="text-xs text-amber-800">લિંગ બાકી</span>` : isBoy
             ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">કુમાર</span>`
             : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-pink-50 text-pink-700">કન્યા</span>`;
           const catPill = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${getCategoryPillClass(s.category)}">${s.category || "GEN"}</span>`;
@@ -1337,6 +1347,8 @@ const isLocked = isCurrentDateLocked();
       document.getElementById("sumBoysA").textContent = bA;
       document.getElementById("sumGirlsP").textContent = gT - gA;
       document.getElementById("sumGirlsA").textContent = gA;
+      const missing = total - bT - gT, missingAbsent = absCount - bA - gA;
+      document.getElementById("pendingGenderDaily").textContent = missing ? `લિંગ બાકી: હાજર ${missing-missingAbsent}, ગેરહાજર ${missingAbsent}` : "";
     }
 
     function copyTextFallback(text) {
@@ -1356,7 +1368,7 @@ const isLocked = isCurrentDateLocked();
       const bA = document.getElementById("sumBoysA").textContent;
       const gP = document.getElementById("sumGirlsP").textContent;
       const gA = document.getElementById("sumGirlsA").textContent;
-      const txt = `VSK હાજરી (${dt}) - ${getCurrentClassLabel()}\nકુલ: ${tot} | હાજર: ${pre} | ગેરહાજર: ${abs}\nકુમાર: હાજર ${bP}, ગેરહાજર ${bA}\nકન્યા: હાજર ${gP}, ગેરહાજર ${gA}`;
+      const txt = `VSK હાજરી (${dt}) - ${getCurrentClassLabel()}\nકુલ: ${tot} | હાજર: ${pre} | ગેરહાજર: ${abs}\nકુમાર: હાજર ${bP}, ગેરહાજર ${bA}\nકન્યા: હાજર ${gP}, ગેરહાજર ${gA}` + ("\n"+document.getElementById("pendingGenderDaily").textContent).trimEnd();
       copyTextFallback(txt);
       showToast(silent ? "SwiftChat ખુલી રહ્યું છે (સમરી કોપી થઈ)" : "VSK સમરી કોપી થઈ ગઈ!", "📋");
     }
@@ -1446,7 +1458,7 @@ const isLocked = isCurrentDateLocked();
     }
 
     function switchRegisterSub(sub) {
-      ["regTable", "attendance", "students"].forEach(k => {
+      ["regTable", "attendance", "students", "summary"].forEach(k => {
         const active = k === sub;
         const view = document.getElementById(`subView-${k}`);
         const btn = document.getElementById(`subBtn-${k}`);
@@ -1458,12 +1470,13 @@ const isLocked = isCurrentDateLocked();
         }
       });
       if (sub === "regTable" && typeof renderClassRegisterTable === "function") renderClassRegisterTable();
+      if (sub === "summary") setSummaryMode(summaryMode);
       if (sub === "attendance") switchAttendanceInner("daily");
       if (sub === "students" && typeof renderStudentMasterList === "function") renderStudentMasterList();
     }
 
     function switchAttendanceInner(mode) {
-      const map = { daily: "attInner-daily", attPro: "subView-attPro", summary: "subView-summary" };
+      const map = { daily: "attInner-daily", attPro: "subView-attPro" };
       Object.keys(map).forEach(k => {
         const active = k === mode;
         const v = document.getElementById(map[k]);
@@ -1476,7 +1489,6 @@ const isLocked = isCurrentDateLocked();
         }
       });
       if (mode === "attPro" && typeof renderAttendancePro === "function") renderAttendancePro();
-      if (mode === "summary" && typeof renderStrengthSummary === "function") renderStrengthSummary();
     }
 
     function renderAllViews() {
@@ -1523,8 +1535,8 @@ const isLocked = isCurrentDateLocked();
     <button class="mt-4" onclick="this.closest('dialog').close();logoutUser()">લૉગઆઉટ</button>
   </dialog>
   <!-- MODULES -->
-  <script src="./students.js?v=roles-v1"></script>
-  <script src="./attendance.js"></script>
+  <script src="./students.js?v=strength2"></script>
+  <script src="./attendance.js?v=strength2"></script>
   <script src="./marks.js?v=roles-v1"></script>
   <script src="./admin.js?v=master2"></script>
   <script src="./results.js?v=roles-v1"></script>
