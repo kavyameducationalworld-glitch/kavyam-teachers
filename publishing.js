@@ -610,7 +610,8 @@ const Publishing=(()=>{
    })
   }
   const pdf=tab==='generator';
-  let selected=0, loadingImages=0;
+  const questionPair=qa=>[{...block(),qa,qaStart:true,size:42,color:'#a11942'}, {...textBlock(),qa,qaAnswer:true}];
+  let selected=pdf?1:0, loadingImages=0;
   const groupOf=b=>b.qa||0;
   const groups=()=>[...new Set(blocks.map(groupOf))];
   const groupEnd=()=>pdf?blocks.findLastIndex(b=>groupOf(b)===selected)+1:blocks.length;
@@ -623,6 +624,7 @@ const Publishing=(()=>{
   function appendQuestion(){
    if(loadingImages)return msg('ચિત્ર લોડ થાય ત્યાં સુધી રાહ જુઓ.',true);
    const ids=groups(),last=ids.at(-1)||0;
+   if(selected && selected<last)return showGroup(selected+1);
    if(last&&!blocks.find(b=>b.qa===last&&b.qaStart).body.trim()){
     showGroup(last);return msg('પહેલાં પ્રશ્ન લખો.',true)
    }
@@ -631,19 +633,30 @@ const Publishing=(()=>{
    mark();
    if(!last&&blocks.length===1&&!blocks[0].body.trim()&&!blocks[0].files.length&&!blocks[0].caption)blocks=[];
    const qa=last+1;
-   blocks.push({...block(),qa,qaStart:true,size:42,color:'#a11942'}, {...textBlock(),qa,qaAnswer:true});
+   blocks.push(...questionPair(qa));
    msg('');showGroup(qa)
   }
   if(pdf){
-   $('blocks').insertAdjacentHTML('beforebegin','<div class="row">'+btn('startQA','+ પ્રશ્ન–જવાબ','primary')+'<select id="qaList" aria-label="પ્રશ્ન પસંદ કરો" hidden></select></div>');
-   $('addPage').insertAdjacentHTML('afterend',btn('nextQA','આગળનો પ્રશ્ન →','primary')+btn('deleteQA','પ્રશ્ન કાઢો'));
-   $('startQA').onclick=$('nextQA').onclick=appendQuestion;
+   blocks=questionPair(1);
+   $('blocks').insertAdjacentHTML('beforebegin','<div class="row">'+btn('startQA','પ્રશ્ન–જવાબ')+btn('plainText','સાદું લખાણ')+'</div><small id="qaHelp">Next દબાવતાં આ પ્રશ્ન PDFમાં રહેશે અને પછીનો પ્રશ્ન તેની નીચે શરૂ થશે. લાંબું લખાણ આપમેળે આગળના પાને જશે.</small><select id="qaList" aria-label="પ્રશ્ન પસંદ કરો"></select>');
+   $('blocks').insertAdjacentHTML('afterend','<div class="row">'+btn('nextQA','Next · આગળનો પ્રશ્ન →','primary')+btn('deleteQA','પ્રશ્ન કાઢો')+'</div>');
+   $('startQA').onclick=()=>groups().some(Boolean)?showGroup(selected||groups().at(-1)):appendQuestion();
+   $('plainText').onclick=()=>{
+    if(loadingImages)return msg('ચિત્ર લોડ થાય ત્યાં સુધી રાહ જુઓ.',true);
+    if(!groups().includes(0)){
+     mark();
+     if(blocks.length===2&&blocks.every(b=>!b.body&&!b.files.length&&!b.caption&&!b.layout))blocks=[];
+     blocks.unshift(textBlock())
+    }
+    showGroup(0)
+   };
+   $('nextQA').onclick=appendQuestion;
    $('qaList').onchange=()=>showGroup(Number(v('qaList')));
    $('deleteQA').onclick=()=>{
     if(!selected||!confirm('પ્રશ્ન '+selected+' અને તેનો જવાબ કાઢવા છે?'))return;
     mark();blocks=blocks.filter(b=>b.qa!==selected);
     for(const b of blocks)if(b.qa>selected)b.qa--;
-    if(!blocks.length)blocks=[textBlock()];
+    if(!blocks.length)blocks=questionPair(1);
     showGroup(Math.min(selected,groups().at(-1)))
    }
   }
@@ -668,7 +681,9 @@ const Publishing=(()=>{
   });
   function preview(){
     displayPath();math.scan(blocks);
-    drawing=design?designer.compose(model()):paint(model());index=Math.min(index,drawing.count-1);
+    const followEnd=pdf&&selected&&selected===groups().at(-1)&&drawing&&index===drawing.count-1;
+    drawing=design?designer.compose(model()):paint(model());
+    index=followEnd?drawing.count-1:Math.min(index,drawing.count-1);
     refresh();
     $('position').textContent='ભાગ '+(index+1)+' / '+drawing.count;
     $('prev').disabled=!index;$('next').disabled=index===drawing.count-1;$('all').hidden=drawing.count===1||!!model().format;
@@ -690,8 +705,13 @@ const Publishing=(()=>{
      if(!ids.includes(selected))selected=ids.at(-1)||0;
      $('qaList').replaceChildren(...ids.map(n=>new Option(n?'પ્રશ્ન '+n:'લખાણ',n)));
      $('qaList').value=selected;
-     $('qaList').hidden=$('nextQA').hidden=!ids.some(Boolean);
-     $('startQA').hidden=ids.some(Boolean);
+     for(const id of ['startQA','plainText']){
+      const active=id==='startQA'?!!selected:!selected;
+      $(id).classList.toggle('primary',active);
+      $(id).setAttribute('aria-pressed',String(active))
+     }
+     $('qaList').hidden=$('nextQA').hidden=$('qaHelp').hidden=!selected;
+     $('nextQA').textContent='Next · પ્રશ્ન '+(selected+1)+' →';
      $('deleteQA').hidden=!selected
     }
     blocks.forEach((b,i)=>{
@@ -879,7 +899,7 @@ const Publishing=(()=>{
     });preview()
   }
   function init(){
-   selected=0;blocks=design?[textBlock()]:[block(),block(1)];history=[];future=[];index=0;
+   selected=pdf?1:0;blocks=pdf?questionPair(1):design?[textBlock()]:[block(),block(1)];history=[];future=[];index=0;
    for(const id of ['sub','no','ch','marks','title','folder','name','key'])$(id).value='';
    $('columns').value=$('format').value=$('mode').value='0';designer?.reset();targets();if(kind()<3)$('tab').onchange();edit()
   }
