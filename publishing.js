@@ -309,8 +309,14 @@ const Publishing=(()=>{
    const title=b.section?'જવાબ':'પ્રશ્ન',L=b.layout,n=size(b.size);
    const heading=last!==title&&kind<3;
    let inline=heading&&!b.section&&!!b.body.trim()&&L!==8;
+   if(heading&&b.section&&last)y-=size(18);
    last=title;
-   if(heading&&!inline){
+   if(heading&&b.section){
+    pending={h:size(56),fn:t=>{
+     rect(55,t+size(4),7,size(38),accent);
+     text(title,79,t+size(37),size(34),true,accent,900)
+    }}
+   }else if(heading&&!inline){
     pending={h:size(91),fn:t=>{rect(55,t+size(19),8,size(52),accent);text(title,85,t+size(61),size(44),true,accent,900)}}
    }
 
