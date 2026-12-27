@@ -1,10 +1,10 @@
 // Shared image-based handout and slide designer. Local files never leave the browser.
 function createDesigner({$,v,on,msg,root,local,field,btn,select,paint,imageFrom,preview,current,refresh,wide}){
  const title=wide?'PPT Studio':'PDF Generator',unit=wide?'સ્લાઇડ':'પાનું';
- const h=wide?675:1697,top=wide?125:196,bottom=wide?605:1572;
+ const h=wide?675:1697,top=wide?104:196,bottom=wide?605:1572;
  const palette=['#112949','#115653','#483473','#7b2945','#854018','#174e84'];
  const defaults={
-  heading:wide?'Kavyam Classes':'',foot:wide?'Manish Sir  •  9099883075     |     Created with Kavyam Educational World':'By Manish Sir (9099883075) | Kavyam Classes | Created with Kavyam Educational World',
+  heading:'',foot:wide?'Manish Sir  •  9099883075     |     Created with Kavyam Educational World':'By Manish Sir (9099883075) | Kavyam Classes | Created with Kavyam Educational World',
   headColor:palette[0],footColor:palette[0],border:'#d89b30',headText:'#fff1be',footText:'#ffffff',
   headSize:wide?34:46,footSize:wide?23:25
  };
@@ -36,17 +36,18 @@ function createDesigner({$,v,on,msg,root,local,field,btn,select,paint,imageFrom,
  <label>કદ<input type="range" id="zoom" min="5" max="100"></label>
  <div class="grid"><label>ડાબે / જમણે<input id="xPos" type="range" max="100"></label><label>ઉપર / નીચે<input id="yPos" type="range" max="100"></label></div></div></details>`);
  let classLogo=null,logoRevision=0,logoReady;
- const standardLogo=wide?null:new Image();
+ const standardLogo=new Image();
+ $('heading').closest('label').hidden=true;
+ standardLogo.src='./classes-logo.png';
  async function logos(){
   await portalLogo.decode();
-  if(!wide){
-   await logoReady;
-   if(!classLogo)throw Error('હેડરનો લોગો લોડ થયો નથી. ફરી પ્રયાસ કરો અથવા લોગો પસંદ કરો.')
-  }
+  await logoReady;
+  if(!classLogo)throw Error('હેડરનો લોગો લોડ થયો નથી. ફરી પ્રયાસ કરો.')
  }
- if(!wide){
+ if(wide){
+  logoReady=standardLogo.decode().then(()=>{classLogo=standardLogo;preview()}).catch(()=>msg('લોગો લોડ થયો નથી.',true))
+ }else{
   editor.querySelector('small').textContent='પ્રશ્ન–જવાબ પસંદ કરો. આગળનો પ્રશ્ન એ જ પાનાની બાકીની જગ્યામાં શરૂ થશે. Draft સાચવીને ફરી ફેરફાર કરી શકશો.';
-  $('heading').closest('label').hidden=true;
   $('foot').closest('label').insertAdjacentHTML('beforebegin','<label>હેડરનો લોગો<input type="file" id="classLogo" accept="image/png,image/jpeg,image/webp"></label><small id="logoInfo">પસંદ કરેલો લોગો આ બ્રાઉઝરમાં સચવાશે.</small>'+btn('clearLogo','મૂળ લોગો પાછો મૂકો'));
   const key=['branding','class-logo'];
   function applyLogo(img){
@@ -55,7 +56,6 @@ function createDesigner({$,v,on,msg,root,local,field,btn,select,paint,imageFrom,
    preview()
   }
   $('clearLogo').hidden=true;
-  standardLogo.src='./classes-logo.png';
   logoReady=(async()=>{
    const file=await local('get',key).catch(()=>null);
    const custom=file?await imageFrom(file).catch(()=>null):null;
@@ -154,7 +154,7 @@ function createDesigner({$,v,on,msg,root,local,field,btn,select,paint,imageFrom,
  };
  canvas.onlostpointercapture=()=>{drag=null;tools()};
  function decorate(c,page,count){
-  const g=c.getContext('2d'),head=wide?68:172,foot=wide?55:100;
+  const g=c.getContext('2d'),head=wide?88:172,foot=wide?55:100;
   const fontSize=k=>clamp(Number(v(k))||defaults[k],+$(k).min,+$(k).max);
   g.save();g.setTransform(c.width/1200,0,0,c.height/h,0,0);
   function box(y,height,color){g.fillStyle=color;g.fillRect(0,y,1200,height)}
@@ -166,15 +166,24 @@ function createDesigner({$,v,on,msg,root,local,field,btn,select,paint,imageFrom,
   box(head,wide?4:7,v('border'));box(h-foot,foot,v('footColor'));box(h-foot,wide?4:6,v('border'));
   const hs=fontSize('headSize'),fs=fontSize('footSize');
   if(wide){
-  const side=wide?48:116,lx=wide?36:50,ly=(head-side)/2;
-  if(portalLogo.naturalWidth){
-   g.save();g.beginPath();g.arc(lx+side/2,head/2,side/2,0,7);g.clip();
-   g.drawImage(portalLogo,lx,ly,side,side);g.restore()
-  }
-
-  label(v('heading'),lx+side+25,head/2+hs*.33,hs,v('headText'),wide?875:770);
-  g.textAlign='right';label((page+1)+' / '+count,1150,head/2+(wide?9:14),wide?24:36,v('headText'),145);
-  g.textAlign='left';label([v('sub'),v('ch')].filter(Boolean).join('   •   '),55,wide?107:243,wide?26:40,'#193452',1090);
+   g.fillStyle='white';g.beginPath();g.roundRect(25,12,154,66,9);g.fill();
+   if(classLogo){
+    const scale=Math.min(144/classLogo.naturalWidth,60/classLogo.naturalHeight);
+    const w=classLogo.naturalWidth*scale,h=classLogo.naturalHeight*scale;
+    g.drawImage(classLogo,102-w/2,45-h/2,w,h)
+   }
+   const parts=[v('sub'),v('ch')].filter(Boolean);
+   const title=parts.join('   •   ')||'ધોરણ • વિષય • પ્રકરણ';
+   g.textAlign='center';
+   g.font='bold '+hs+'px "Noto Sans Gujarati",Shruti,Arial,sans-serif';
+   const fit=Math.floor(hs*964/Math.max(1,g.measureText(title).width));
+   if(fit<Math.min(25,hs)&&parts.length===2){
+    const n=Math.min(27,hs);
+    parts.forEach((line,i)=>label(line,688,27+i*35+n*.33,n,v('headText'),964))
+   }else{
+    const n=Math.max(14,Math.min(hs,fit));
+    label(title,688,45+n*.33,n,v('headText'),964)
+   }
   }else{
    g.fillStyle='white';g.beginPath();g.roundRect(32,21,284,130,15);g.fill();
    g.textAlign='center';
