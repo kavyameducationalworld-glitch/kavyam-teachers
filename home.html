@@ -588,7 +588,15 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
         el.className='hub-photo';
         const img=key==='home'?ready:new Image();
         img.alt=title||key;img.style.cssText='display:block;width:100%;height:auto;border-radius:16px';
-        img.onerror=()=>el.remove();
+        if(key==='home'){
+          el.hidden=!img.naturalWidth;
+          img.onload=()=>{el.hidden=false};
+          img.onerror=()=>{
+            if(!el.isConnected)return;
+            el.remove();failed=true;status.hidden=false;
+            message.textContent='બેનર લોડ થયું નથી.';
+          }
+        }else img.onerror=()=>el.remove();
         el.append(img);
         if(key==='contact')mainPage.append(el);else hero.before(el);
         if(key!=='home')img.src=src;
@@ -629,7 +637,7 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
   function photoURL(raw){
     const url=safe(raw);if(!url)return '';
     const id=url.match(/(?:\/d\/|[?&]id=)([\w-]{15,})/);
-    return id?'https://drive.google.com/thumbnail?id='+id[1]+'&sz=w1800':url
+    return id?'https://lh3.googleusercontent.com/d/'+id[1]+'=w1800':url
   }
   async function show(snapshot,isFresh){
     const signature=JSON.stringify(snapshot);
@@ -640,7 +648,7 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
       if(url){
         const img=new Image();
         ready=await new Promise(resolve=>{
-          const timer=setTimeout(()=>resolve(null),4500);
+          const timer=setTimeout(()=>resolve(img),2500);
           img.onload=()=>{clearTimeout(timer);resolve(img)};
           img.onerror=()=>{clearTimeout(timer);resolve(null)};
           img.src=url
