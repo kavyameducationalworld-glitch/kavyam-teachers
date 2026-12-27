@@ -109,7 +109,12 @@ const Publishing=(()=>{
       finally{if(sid===session)busy=false;$('content').disabled=false;if($('note').textContent)$('note').scrollIntoView({block:'nearest'})}
     }}
     const log=(url,name)=>$('links').insertAdjacentHTML('afterbegin','<div>'+link(url,name)+'</div>');
-    host.poster=({pdf:pdfPanel,studio:studioPanel,live:livePanel})[tab]({$,v,msg,on,log,root});
+    host.poster=({pdf:pdfPanel,studio:studioPanel,live:livePanel,generator:studioPanel,ppt:studioPanel})[tab]({$,v,msg,on,log,root,tab});
+    if(tab==='pdf'||tab==='generator'){
+     $('content').insertAdjacentHTML('afterbegin',`<div class="row">${btn('managerView','PDF Manager',tab==='pdf'?'primary':'')}${btn('generatorView','PDF Generator',tab==='generator'?'primary':'')}</div>`);
+     $('managerView').onclick=()=>show('pdf',body);
+     $('generatorView').onclick=()=>show('generator',body)
+    }
    }
    body.replaceChildren(views.get(tab))
  }
@@ -261,7 +266,7 @@ const Publishing=(()=>{
  }
  function paint(model,continuous=false){
   const {kind,sub,ch,no,marks,blocks,mode}=model;
-  const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
+  const canvas=model.shared||document.createElement('canvas'),g=canvas.getContext('2d');
   const ink='#102749',accent=['#006c63','#ad480d','#643ba4','#a11e45','#1654a2'][kind];
   const wide=model.format===2,fixed=wide?675:model.format===1?1697:0;
   const two=model.format===1&&model.columns===1,columnScale=525/1090;
@@ -476,7 +481,7 @@ const Publishing=(()=>{
     g.translate(0,-top);rect(0,0,1200,Math.ceil(h),'white');
     if(wide){
      rect(0,0,1200,66,ink);rect(0,66,1200,5,'#ffcb63');
-     if(portalLogo.naturalWidth){
+     if(!model.shared&&portalLogo.naturalWidth){
       g.drawImage(portalLogo,35,6,54,54);g.globalAlpha=.05;g.drawImage(portalLogo,460,220,280,280);g.globalAlpha=1
      }
      text('Kavyam Classes',105,45,34,true,'#ffcb63',300);
@@ -487,7 +492,7 @@ const Publishing=(()=>{
      if(pages.length>1)text((index+1)+' / '+pages.length,1040,103,24,true,accent,135);
     }else{
     rect(0,0,1200,171,ink);rect(0,171,1200,8,'#ffcb63');
-    if(portalLogo.naturalWidth){
+    if(!model.shared&&portalLogo.naturalWidth){
      g.save();g.beginPath();g.arc(101,84,58,0,7);g.clip();g.drawImage(portalLogo,43,26,116,116);g.restore();
      const side=Math.min(460,h-410);g.globalAlpha=.05;g.drawImage(portalLogo,600-side/2,(h+155-side)/2,side,side);g.globalAlpha=1
     }
@@ -525,7 +530,9 @@ const Publishing=(()=>{
  }
 
 
- function studioPanel({$,v,on,msg,log,root}){
+ function studioPanel({$,v,on,msg,log,root,tab}){
+  const design=tab==='generator'||tab==='ppt',wide=tab==='ppt';
+  const draftKey=name=>design?[tab,name]:name;
   const block=(section=0)=>({section,body:'',size:section?60:64,width:40,layout:0,caption:'',bold:!section,under:false,color:'#142c4c',crop:0,files:[],images:[]});
   $('content').innerHTML=`<div class="cols"><article><h2>Image Studio</h2><small>PNG ડાઉનલોડ માટે Drive કે ફોલ્ડર જરૂરી નથી.</small>
    ${select('kind','Template',kinds)}<div id="target"></div>
@@ -551,9 +558,27 @@ const Publishing=(()=>{
    <div class="row">${btn('saveCloud','Save to Drive')}${btn('publish','Save & Publish','green')}</div></details>
    </article></div>`;
   let blocks=[block(),block(1)],index=0,history=[],future=[],drawing,version=0;
+  function refresh(){
+   const c=drawing.draw(index),p=$('preview');
+   if(p.width!==c.width||p.height!==c.height){p.width=c.width;p.height=c.height}
+   p.getContext('2d').drawImage(c,0,0)
+  }
+  const designer=design?createDesigner({$,v,on,msg,root,field,btn,select,paint,imageFrom,preview,current:()=>index,refresh,wide}):null;
+  const textBlock=()=>({...block(1),size:wide?48:40});
+  if(design){
+   blocks=[textBlock()];
+   $('addPage').onclick=()=>{
+    mark();blocks.push({...textBlock(),newPage:true});edit();
+    index=drawing.count-1;preview();$('blocks').lastElementChild.querySelector('textarea').focus()
+   };
+   on('exportBook',async()=>{
+    validateImage(0);
+    await designer.exportBook(basename().replace(/\.(pdf|pptx)$/i,''))
+   })
+  }
   const kind=()=>Number(v('kind')),target=()=>folderTabs[kind()]?.[v('tab')]||kinds[kind()];
   const model=()=>({kind:kind(),sub:v('sub'),no:v('no'),ch:v('ch'),marks:v('marks'),blocks,columns:Number(v("columns")),format:Number(v("format")),mode:Number(v('mode'))});
-  const basename=()=>clean(v('name')||[target(),v('sub'),v('ch'),v('no')?'Q'+v('no'):'',['QA','Q','A'][Number(v('mode'))]].filter(Boolean).join('_')).replace(/\.png$/i,'')||'Kavyam';
+  const basename=()=>clean(v('name')||(design?[v('sub'),v('ch')].filter(Boolean).join('_'):'')||[target(),v('sub'),v('ch'),v('no')?'Q'+v('no'):'',['QA','Q','A'][Number(v('mode'))]].filter(Boolean).join('_')).replace(/\.png$/i,'')||'Kavyam';
   function imagePath(){
     const base=target()==='10_Science_100Q'?['Images','10-Science','Most Important 100 Questions']:['Images',target()];
     const extra=v('folder')||(target()==='10_Science_100Q'?'':v('ch')||'General');
@@ -571,13 +596,13 @@ const Publishing=(()=>{
   });
   function preview(){
     displayPath();
-    drawing=paint(model());index=Math.min(index,drawing.count-1);
-    const c=drawing.draw(index),p=$('preview');p.width=c.width;p.height=c.height;p.getContext('2d').drawImage(c,0,0);
+    drawing=design?designer.compose(model()):paint(model());index=Math.min(index,drawing.count-1);
+    refresh();
     $('position').textContent='ભાગ '+(index+1)+' / '+drawing.count;
     $('prev').disabled=!index;$('next').disabled=index===drawing.count-1;$('all').hidden=drawing.count===1||!!model().format;
     $('columnOptions').hidden=model().format!==1;
     $('sizeHint').textContent=model().format?'દરેક ભાગ અલગ PNGમાં ડાઉનલોડ અથવા Driveમાં સાચવો. બધા ભાગ એક PNGમાં લેવા Auto પસંદ કરો.':'લખાણ પ્રમાણે ઊંચાઈ વધશે.';
-    $('name').placeholder=basename()+'.png';$('publish').hidden=kind()>2
+    $('name').placeholder=basename()+'.png';$('publish').hidden=kind()>2;designer?.update()
   }
   function targets(){
     $('target').innerHTML=kind()<3?select('tab','પ્રકાશન વિભાગ',folderTabs[kind()]):'<select id="tab" hidden><option value="0"></option></select>';
@@ -614,6 +639,16 @@ const Publishing=(()=>{
        <input placeholder="ચિત્રનું શીર્ષક" data-k="caption"></div>
        <details><summary>ફૉન્ટ અને રંગ</summary><input type="range" min="28" max="120" data-k="size">
        <div class="row"><label>Bold<input type="checkbox" data-k="bold"></label><label>Underline<input type="checkbox" data-k="under"></label><input style="width:70px;padding:0" type="color" data-k="color"></div></details>`;
+      if(design){
+       d.querySelector('strong').textContent=(i+1)+' · '+(b.section?'લખાણ':'શીર્ષક');
+       if(i){
+        const label=document.createElement('label'),box=document.createElement('input');
+        box.type='checkbox';box.checked=!!b.newPage;box.style.cssText='display:inline;width:auto';
+        label.append(box,wide?' નવી સ્લાઇડથી શરૂ કરો':' નવા પાનાથી શરૂ કરો');
+        d.prepend(label);d.classList.toggle('pageStart',box.checked);
+        box.onchange=()=>{mark();b.newPage=box.checked;d.classList.toggle('pageStart',box.checked);preview()}
+       }
+      }
       const [up,down,del]=d.querySelectorAll('button');
       up.disabled=!i;down.disabled=i===blocks.length-1;
       const move=j=>{mark();blocks.splice(j,0,blocks.splice(i,1)[0]);edit()};
@@ -742,27 +777,28 @@ const Publishing=(()=>{
     });preview()
   }
   function init(){
-   blocks=[block(),block(1)];history=[];future=[];index=0;
+   blocks=design?[textBlock()]:[block(),block(1)];history=[];future=[];index=0;
    for(const id of ['sub','no','ch','marks','title','folder','name','key'])$(id).value='';
-   $('columns').value=$('format').value=$('mode').value='0';targets();if(kind()<3)$('tab').onchange();edit()
+   $('columns').value=$('format').value=$('mode').value='0';designer?.reset();targets();if(kind()<3)$('tab').onchange();edit()
   }
   $('kind').onchange=()=>{targets();if(kind()<3)$('tab').onchange();else $('sub').value='';edit()};
   for(const id of ['sub','ch','marks','no','name','mode','format','columns'])$(id).oninput=()=>{index=0;preview()};
   $('reset').onclick=()=>{if(confirm('હાલનું લખાણ અને ચિત્રો દૂર કરવાં છે?')){init();msg('');$('links').replaceChildren()}};
   $('undo').onclick=()=>{if(history.length){future.push(snapshot());blocks=history.pop();edit()}};
   $('redo').onclick=()=>{if(future.length){history.push(snapshot());blocks=future.pop();edit()}};
-  $('addQ').onclick=()=>{mark();blocks.push(block());edit()};$('addA').onclick=()=>{mark();blocks.push(block(1));edit()};
+  $('addQ').onclick=()=>{mark();blocks.push(design?textBlock():block());edit()};$('addA').onclick=()=>{mark();blocks.push(design?{...block(),size:wide?60:50}:block(1));edit()};
   $('prev').onclick=()=>{index--;preview()};$('next').onclick=()=>{index++;preview()};
   const keys=['kind','tab','sub','no','ch','marks','title','name','folder','mode','format','columns'];
   on('draft',async()=>{
-    const name=v('key')||basename();if(await local('get',name)&&!confirm('આ નામનો Draft બદલવો છે?'))return;
-    await local('put',{form:Object.fromEntries(keys.map(k=>[k,v(k)])),blocks:blocks.map(b=>({...b,images:[]}))},name);msg('Draft સાચવ્યો · '+name)
+    const name=v('key')||basename();if(await local('get',draftKey(name))&&!confirm('આ નામનો Draft બદલવો છે?'))return;
+    await local('put',{design:designer?.save(),form:Object.fromEntries(keys.map(k=>[k,v(k)])),blocks:blocks.map(b=>({...b,images:[]}))},draftKey(name));msg('Draft સાચવ્યો · '+name)
   });
   on('list',async()=>{
-   const ids=await local('getAllKeys');if(!ids.length)fail('Draft નથી.');
+   const ids=(await local('getAllKeys')).filter(k=>design?Array.isArray(k)&&k[0]===tab:typeof k==='string').map(k=>design?k[1]:k);if(!ids.length)fail('Draft નથી.');
    $('drafts').innerHTML=select('draftId','Draft',ids)+btn('open','ખોલો');
    on('open',async()=>{
-    const name=ids[v('draftId')],d=await local('get',name);
+    const name=ids[v('draftId')],d=await local('get',draftKey(name));
+    if(design)await designer.restore(d.design);
     for(const b of d.blocks)b.images=await Promise.all(b.files.map(imageFrom));
     $('kind').value=d.form.kind;targets();for(const k of keys)$(k).value=d.form[k]??'0';
     $('key').value=name;blocks=d.blocks;history=[];future=[];index=0;edit();msg('Draft ખોલ્યો.')
@@ -770,11 +806,12 @@ const Publishing=(()=>{
   });
   function validateImage(mode){
    const visible=blocks.filter(b=>mode===0||mode===b.section+1);
-   if(!visible.some(b=>b.body.trim()||b.images.length&&b.layout>=1&&b.layout<=7))fail('લખાણ અથવા ચિત્ર ઉમેરો.');
+   if(!designer?.hasImages()&&!visible.some(b=>b.body.trim()||b.images.length&&b.layout>=1&&b.layout<=7))fail('લખાણ અથવા ચિત્ર ઉમેરો.');
    if(visible.some(b=>b.layout>=1&&b.layout<=7&&b.images.length<(b.layout===5?2:1)))fail('પસંદ કરેલી ગોઠવણ માટે ચિત્ર ઉમેરો.');
   }
   const output=(mode,one=false)=>{
    validateImage(mode);
+   if(design)return drawing.png(index);
    const result=paint({...model(),mode},!one);
    if(!one&&result.count>1)fail('પ્રકાશન માટે એકથી વધુ ભાગ હોય તો Auto પસંદ કરો.');
    return result.png(one?index:0)
