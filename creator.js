@@ -1,12 +1,12 @@
 // Shared image-based handout and slide designer. Local files never leave the browser.
-function createDesigner({$,v,on,msg,root,field,btn,select,paint,imageFrom,preview,current,refresh,wide}){
+function createDesigner({$,v,on,msg,root,local,field,btn,select,paint,imageFrom,preview,current,refresh,wide}){
  const title=wide?'PPT Studio':'PDF Generator',unit=wide?'સ્લાઇડ':'પાનું';
- const h=wide?675:1697,top=wide?125:284,bottom=wide?605:1572;
+ const h=wide?675:1697,top=wide?125:196,bottom=wide?605:1572;
  const palette=['#112949','#115653','#483473','#7b2945','#854018','#174e84'];
  const defaults={
-  heading:'Kavyam Classes',foot:'Manish Sir  •  9099883075     |     Created with Kavyam Educational World',
+  heading:wide?'Kavyam Classes':'',foot:wide?'Manish Sir  •  9099883075     |     Created with Kavyam Educational World':'By Manish Sir (9099883075) | Kavyam Classes | Created with Kavyam Educational World',
   headColor:palette[0],footColor:palette[0],border:'#d89b30',headText:'#fff1be',footText:'#ffffff',
-  headSize:wide?34:56,footSize:wide?23:31
+  headSize:wide?34:46,footSize:wide?23:25
  };
  const labels={heading:'હેડરનું લખાણ',foot:'ફૂટરનું લખાણ',headColor:'હેડરનો રંગ',footColor:'ફૂટરનો રંગ',border:'પાનાની બોર્ડર',headText:'હેડર અક્ષર',footText:'ફૂટર અક્ષર',headSize:'હેડર સાઇઝ',footSize:'ફૂટર સાઇઝ'};
  const editor=$('blocks').closest('article'),view=$('preview').closest('article');
@@ -35,6 +35,35 @@ function createDesigner({$,v,on,msg,root,field,btn,select,paint,imageFrom,previe
  <div id="floatTools" hidden><div class="row"><select aria-label="ચિત્ર" id="picture"></select>${btn('removePicture','ચિત્ર કાઢો')}</div>
  <label>કદ<input type="range" id="zoom" min="5" max="100"></label>
  <div class="grid"><label>ડાબે / જમણે<input id="xPos" type="range" max="100"></label><label>ઉપર / નીચે<input id="yPos" type="range" max="100"></label></div></div></details>`);
+ let classLogo=null,logoRevision=0;
+ if(!wide){
+  editor.querySelector('small').textContent='પ્રશ્ન–જવાબ પસંદ કરો. આગળનો પ્રશ્ન એ જ પાનાની બાકીની જગ્યામાં શરૂ થશે. Draft સાચવીને ફરી ફેરફાર કરી શકશો.';
+  $('heading').closest('label').hidden=true;
+  $('foot').closest('label').insertAdjacentHTML('beforebegin','<label>Kavyam Classes લોગો<input type="file" id="classLogo" accept="image/png,image/jpeg,image/webp"></label><small id="logoInfo">પસંદ કરેલો લોગો આ બ્રાઉઝરમાં સચવાશે.</small>'+btn('clearLogo','લોગો દૂર કરો'));
+  const key=['branding','class-logo'];
+  function applyLogo(img){
+   classLogo=img;$('clearLogo').hidden=!img;
+   $('logoInfo').textContent=img?'દરેક PDF પાનાના હેડર અને વૉટરમાર્કમાં આ લોગો આવશે.':'પસંદ કરેલો લોગો આ બ્રાઉઝરમાં સચવાશે.';
+   preview()
+  }
+  $('clearLogo').hidden=true;
+  local('get',key).then(async file=>{
+   if(file){const img=await imageFrom(file);if(!logoRevision)applyLogo(img)}
+  }).catch(()=>{});
+  $('classLogo').onchange=async e=>{
+   const file=e.target.files[0];if(!file)return;
+   e.target.value='';const rev=++logoRevision;
+   try{
+    const img=await imageFrom(file);if(rev!==logoRevision)return;
+    applyLogo(img);
+    await local('put',file,key)
+   }catch(err){msg(err.message,true)}
+  };
+  $('clearLogo').onclick=async()=>{
+   logoRevision++;applyLogo(null);
+   try{await local('delete',key)}catch(err){msg(err.message,true)}
+  }
+ }
  const canvas=$('preview');
  let pictures=[],active,drag,layout;
  const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
@@ -119,21 +148,48 @@ function createDesigner({$,v,on,msg,root,field,btn,select,paint,imageFrom,previe
   }
   box(0,head,v('headColor'));box(head,top-head,'white');box(head,top-head,v('headColor')+'12');
   box(head,wide?4:7,v('border'));box(h-foot,foot,v('footColor'));box(h-foot,wide?4:6,v('border'));
+  const hs=fontSize('headSize'),fs=fontSize('footSize');
+  if(wide){
   const side=wide?48:116,lx=wide?36:50,ly=(head-side)/2;
   if(portalLogo.naturalWidth){
    g.save();g.beginPath();g.arc(lx+side/2,head/2,side/2,0,7);g.clip();
    g.drawImage(portalLogo,lx,ly,side,side);g.restore()
   }
-  const hs=fontSize('headSize'),fs=fontSize('footSize');
+
   label(v('heading'),lx+side+25,head/2+hs*.33,hs,v('headText'),wide?875:770);
   g.textAlign='right';label((page+1)+' / '+count,1150,head/2+(wide?9:14),wide?24:36,v('headText'),145);
   g.textAlign='left';label([v('sub'),v('ch')].filter(Boolean).join('   •   '),55,wide?107:243,wide?26:40,'#193452',1090);
+  }else{
+   g.fillStyle='white';g.beginPath();g.roundRect(32,21,284,130,15);g.fill();
+   g.textAlign='center';
+   if(classLogo){
+    const scale=Math.min(266/classLogo.naturalWidth,116/classLogo.naturalHeight);
+    const w=classLogo.naturalWidth*scale,h=classLogo.naturalHeight*scale;
+    g.drawImage(classLogo,174-w/2,86-h/2,w,h)
+   }else{
+    label('Kavyam',174,83,52,'#19263f',252);
+    label('C L A S S E S',174,122,26,'#b82343',246)
+   }
+   const titles=[v('sub'),v('ch')].filter(Boolean);
+   if(!titles.length)titles.push('ધોરણ • વિષય');
+   const first=Math.min(hs,titles.length===2?52:68);
+   titles.forEach((line,i)=>{
+    let n=i?Math.min(first,43):first;
+    g.font='bold '+n+'px "Noto Sans Gujarati",Shruti,Arial,sans-serif';
+    n=Math.max(20,Math.min(n,Math.floor(n*826/Math.max(1,g.measureText(line).width))));
+    label(line,746,(titles.length===1?86:i?121:53)+n*.34,n,v('headText'),826)
+   })
+  }
   g.textAlign='center';label(v('foot'),600,h-foot/2+fs*.38,fs,v('footText'),1100);
   for(const p of pictures)if(p.page===page){
    const {x,y,w,ph}=dimensions(p);g.drawImage(p.img,x,y,w,ph)
   }
   const wm=wide?260:460;
-  if(portalLogo.naturalWidth){
+  if(!wide&&classLogo){
+   const ratio=classLogo.naturalWidth/classLogo.naturalHeight;
+   const width=Math.min(700,wm*ratio);
+   g.globalAlpha=.055;g.drawImage(classLogo,600-width/2,(top+bottom-width/ratio)/2,width,width/ratio);g.globalAlpha=1
+  }else if(wide&&portalLogo.naturalWidth){
    g.globalAlpha=.055;g.drawImage(portalLogo,600-wm/2,(top+bottom-wm)/2,wm,wm);g.globalAlpha=1
   }
   g.lineWidth=5;g.strokeStyle=v('border');g.strokeRect(5,5,1190,h-10);
@@ -147,17 +203,17 @@ function createDesigner({$,v,on,msg,root,field,btn,select,paint,imageFrom,previe
   }
   const pages=[];
   for(const blocks of groups){
-   const sheet=paint({...model,blocks,shared});
+   const sheet=paint({...model,blocks,shared,contentTop:top});
    for(let i=0;i<sheet.count;i++)pages.push(exporting=>sheet.draw(i,0,0,exporting))
   }
   const count=Math.max(pages.length,...pictures.map(p=>p.page+1));
   if(count>pages.length){
-   const blank=paint({...model,blocks:[],shared});
+   const blank=paint({...model,blocks:[],shared,contentTop:top});
    while(pages.length<count)pages.push(exporting=>blank.draw(0,0,0,exporting))
   }
   function draw(i,exporting=false){return decorate(pages[i](exporting),i,count)}
   layout={count,draw,async png(i){
-   await portalLogo.decode();
+   if(wide)await portalLogo.decode();
    return new Promise((ok,no)=>draw(i,true).toBlob(b=>b?ok(b):no(Error('PNG બની નથી.'))))
   }};
   return layout
@@ -166,6 +222,7 @@ function createDesigner({$,v,on,msg,root,field,btn,select,paint,imageFrom,previe
  async function restore(state){
   const next=await Promise.all(state.pictures.map(async p=>({...p,img:await imageFrom(p.file)})));
   for(const k of [...Object.keys(defaults),'shade'])$(k).value=state.settings[k];
+  if(!wide&&state.settings.foot==='Manish Sir  •  9099883075     |     Created with Kavyam Educational World')$('foot').value=defaults.foot;
   active=null;pictures=next
  }
  function update(){
@@ -182,7 +239,7 @@ function createDesigner({$,v,on,msg,root,field,btn,select,paint,imageFrom,previe
   })
  }
  async function exportBook(name){
-  await Promise.all([library(),portalLogo.decode(),document.fonts.ready]);
+  await Promise.all([library(),wide?portalLogo.decode():null,document.fonts.ready]);
   const doc=wide?new window.PptxGenJS():await window.PDFLib.PDFDocument.create();
   if(wide)doc.layout='LAYOUT_WIDE';
   for(let i=0;i<layout.count;i++){
