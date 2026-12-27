@@ -311,10 +311,11 @@ const Publishing=(()=>{
    // Styles use the same UTF-16 offsets as textarea selections.
    function wrap(source,width,offset=0){
     const out=[];
-    let runs=[],used=0,max=0;
+    let runs=[],used=0,max=0,indent=0;
     function flush(){
-     out.push({runs,max,h:max?Math.ceil(max*1.55):size(32)});
-     runs=[];used=max=0
+     out.push({runs,indent:out.length?indent:0,max,h:max?Math.ceil(max*1.55):size(32)});
+     runs=[];used=max=0;
+     if(out.length===1)width-=indent
     }
     function run(s,style={}){
      const px=size(style.size??b.size),bold=style.bold??b.bold;
@@ -324,7 +325,8 @@ const Publishing=(()=>{
     function add(r){runs.push(r);used+=r.w;max=Math.max(max,r.px)}
     if(inline){
      const label=run('પ્રશ્ન',{size:44,bold:true,color:accent});
-     add({...label,label:true,w:label.w+46});inline=false
+     indent=label.w+52;
+     add({...label,label:true,w:indent});inline=false
     }
     for(const m of source.matchAll(/\S+|\n/g)){
      if(m[0]==='\n'){if(!runs[0]?.label||runs.length>1)flush();continue}
@@ -361,6 +363,7 @@ const Publishing=(()=>{
     return out
    }
    function write(line,x,t){
+    x+=line.indent;
     const base=t+line.max*1.14;
     for(const r of line.runs){
      if(r.label)rect(x,base-r.px,7,r.px+6,accent);
@@ -517,7 +520,7 @@ const Publishing=(()=>{
       d.innerHTML=`<div class="row"><strong>${i+1} · ${kind()===4?'લખાણ':b.section?'જવાબ':'પ્રશ્ન'}</strong><button>↑</button><button>↓</button><button>કાઢો</button></div>
        <textarea aria-label="લખાણ ${i+1}" placeholder="ગુજરાતીમાં લખો કે પેસ્ટ કરો…" data-k="body"></textarea>
        <div class="row">
-        <span>શબ્દો પસંદ કરો</span>
+        <span>શબ્દો પસંદ કરો અથવા આખા લખાણ માટે પસંદગી ખાલી રાખો.</span>
         <input class="tint" type="color" value="#ae153b" aria-label="પસંદ કરેલો રંગ" style="width:42px;height:36px;padding:2px">
         <button class="applyTint">રંગ લગાવો</button>
         <button class="boldSelection" title="બોલ્ડ ચાલુ / બંધ">B</button>
@@ -529,7 +532,7 @@ const Publishing=(()=>{
        <div class="grid"><label>પહોળાઈ %<input type="range" min="25" max="100" step="5" data-k="width"></label>
        <label>મધ્ય ભાગ Crop<input type="range" min="0" max="70" data-k="crop"></label></div>
        <input placeholder="ચિત્રનું શીર્ષક" data-k="caption"></div>
-       <details><summary>ફૉન્ટ અને રંગ</summary><input type="range" min="44" max="80" data-k="size">
+       <details><summary>ફૉન્ટ અને રંગ</summary><input type="range" min="28" max="120" data-k="size">
        <div class="row"><label>Bold<input type="checkbox" data-k="bold"></label><label>Underline<input type="checkbox" data-k="under"></label><input style="width:70px;padding:0" type="color" data-k="color"></div></details>`;
       const [up,down,del]=d.querySelectorAll('button');
       up.disabled=!i;down.disabled=i===blocks.length-1;
@@ -548,25 +551,43 @@ const Publishing=(()=>{
        }catch(e){msg(e.message,true)}
       };
       const area=d.querySelector('textarea');
-      function styleSelection(action){
+      function styleSelection(action,absolute=false){
        let start=area.selectionStart,end=area.selectionEnd;
-       if(start===end){msg('પહેલાં લખાણમાં શબ્દો પસંદ કરો.',true);return}
-       if(Intl.Segmenter){
-        const segments=new Intl.Segmenter('gu').segment(b.body);
-        start=segments.containing(start).index;
-        const last=segments.containing(end-1);end=last.index+last.segment.length
-       }
+       const whole=start===end;
+       const resize=n=>Math.max(28,Math.min(120,absolute?action:n+action));
+       const key=action==='bold'?'bold':typeof action==='number'?'size':'color';
+       const styles={...b.styles};
        mark();
-       const styles={...b.styles},bold=!(styles[start]?.bold??b.bold);
-       for(let j=start;j<end;j++){
-        const st={...styles[j]};
-        if(action==='clear'){delete styles[j];continue}
-        if(action==='bold')st.bold=bold;
-        else if(typeof action==='number')st.size=Math.max(28,Math.min(120,(st.size??b.size)+action));
-        else st.color=action;
-        styles[j]=st
+       if(whole){
+        if(action==='clear')b.styles={};
+        else{
+         b[key]=key==='bold'?!b.bold:key==='size'?resize(b.size):action;
+         d.querySelector('[data-k='+key+']')[key==='bold'?'checked':'value']=b[key];
+         for(const [i,old] of Object.entries(styles)){
+          if(old[key]===undefined)continue;
+          const st={...old};
+          if(key==='size'&&!absolute)st.size=resize(old.size);
+          else delete st[key];
+          if(Object.keys(st).length)styles[i]=st;else delete styles[i]
+         }
+         b.styles=styles
+        }
+       }else{
+        if(Intl.Segmenter){
+         const segments=new Intl.Segmenter('gu').segment(b.body);
+         start=segments.containing(start).index;
+         const last=segments.containing(end-1);end=last.index+last.segment.length
+        }
+        const bold=!(styles[start]?.bold??b.bold);
+        for(let j=start;j<end;j++){
+         if(action==='clear'){delete styles[j];continue}
+         const st={...styles[j]};
+         st[key]=key==='bold'?bold:key==='size'?resize(st.size??b.size):action;
+         styles[j]=st
+        }
+        b.styles=styles;
+        if(!absolute){area.focus({preventScroll:true});area.setSelectionRange(start,end)}
        }
-       b.styles=styles;area.focus({preventScroll:true});area.setSelectionRange(start,end);
        msg('');preview()
       }
       d.querySelector('.tint').onchange=e=>styleSelection(e.target.value);
@@ -590,6 +611,10 @@ const Publishing=(()=>{
       }
       for(const a of d.querySelectorAll('[data-k]')){
        const k=a.dataset.k,prop=a.type==='checkbox'?'checked':'value';a[prop]=b[k];
+       if(k==='size'||k==='color'){
+        a.oninput=()=>styleSelection(k==='size'?Number(a.value):a.value,true);
+        continue
+       }
        a.oninput=()=>{mark();if(k==='body'&&b.styles)shiftStyles(a.value);b[k]=typeof b[k]==='number'?Number(a[prop]):a[prop];toggle();preview()}
       }
       $('blocks').append(d)
