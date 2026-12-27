@@ -13,6 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+  <style>#loginScreen.hidden,#appShell.hidden,#master[hidden],[data-pin-lock][hidden]{display:none!important}</style>
   <!-- Google Identity Services (OAuth) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
@@ -102,11 +103,12 @@
           મોબાઇલ અને લેપટોપ — બંનેમાં એકસરખી ઝડપથી વર્ગ રજીસ્ટર, દૈનિક હાજરી, માર્કશીટ, રીઝલ્ટ, પાઠ્યપુસ્તક અને બોર્ડ પ્રશ્નપત્રો મેનેજ કરો.
         </p>
         <div class="pt-2 space-y-2">
-          <button onclick="startLogin()" class="w-full sm:w-auto sm:min-w-[260px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-indigo-950 font-extrabold text-sm shadow-lg shadow-amber-500/30 active:scale-[0.98] transition flex items-center justify-center gap-2 min-h-[52px]">
+          <button disabled id="teacherGoogle" onclick="startLogin()" class="w-full sm:w-auto sm:min-w-[260px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-indigo-950 font-extrabold text-sm shadow-lg shadow-amber-500/30 active:scale-[0.98] transition flex items-center justify-center gap-2 min-h-[52px]">
             <span>🔐</span>
             <span>Google ખાતાથી લૉગિન કરો</span>
           </button>
-          <p id="loginStatusMsg" class="text-xs text-amber-200 min-h-[18px]"></p>
+          <p class="text-xs text-indigo-100 leading-relaxed">અંગત ઉપકરણ પર પ્રથમ Google લૉગિન પછી 4 અંકનો PIN સેટ કરી શકો છો.</p>
+          <p role="status" aria-live="polite" id="loginStatusMsg" class="text-xs text-amber-200 min-h-[18px]"></p>
         </div>
       </div>
 
@@ -121,8 +123,8 @@
         <div class="bg-white/10 border border-white/15 rounded-2xl p-4 flex items-center gap-3.5">
           <span class="text-2xl shrink-0">🔒</span>
           <div>
-            <p class="font-extrabold text-amber-200 text-sm">૧૦૦% પ્રાઇવેટ Google Drive</p>
-            <p class="text-indigo-200 text-xs mt-0.5">વિદ્યાર્થી ડેટા માત્ર તમારા પોતાના Drive (appDataFolder) માં સેવ થાય છે.</p>
+            <p class="font-extrabold text-amber-200 text-sm">તમારું ખાનગી Google Drive</p>
+            <p class="text-indigo-200 text-xs mt-0.5">વિદ્યાર્થી ડેટા તમારા Driveમાં સેવ થાય છે. બેકઅપ આ બ્રાઉઝરમાં પણ રહે છે.</p>
           </div>
         </div>
         <div class="bg-white/10 border border-white/15 rounded-2xl p-4 flex items-center gap-3.5">
@@ -191,6 +193,7 @@
           <p id="sideTeacherName" class="font-extrabold text-amber-200 truncate">શિક્ષક</p>
           <p id="sideSchoolName" class="text-[11px] text-indigo-200 truncate mt-0.5"></p>
         </div>
+        <button hidden data-pin-lock onclick="TeacherPin.lock()" class="w-full py-2 bg-indigo-600 rounded-xl text-white text-xs font-extrabold" title="પહેલાં ફેરફાર સેવ કરો. સેશન ચાલુ હોય ત્યાં સુધી PINથી ફરી ખોલો.">PIN લૉક</button>
         <button onclick="logoutUser()" class="w-full py-2 rounded-xl bg-rose-600/30 hover:bg-rose-600/50 border border-rose-400/40 text-rose-100 text-xs font-extrabold transition">
           લૉગઆઉટ
         </button>
@@ -235,7 +238,8 @@
                   <p id="profileEmail" class="text-[11px] font-medium text-slate-500 truncate"></p>
                 </div>
               </div>
-              <button onclick="logoutUser()" class="lg:hidden px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">લૉગઆઉટ</button>
+              <button hidden data-pin-lock onclick="TeacherPin.lock()" class="lg:hidden px-3 py-1.5 bg-indigo-700 rounded-xl text-white text-xs font-extrabold" title="પહેલાં ફેરફાર સેવ કરો. સેશન ચાલુ હોય ત્યાં સુધી PINથી ફરી ખોલો.">PIN લૉક</button>
+        <button onclick="logoutUser()" class="lg:hidden px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">લૉગઆઉટ</button>
             </div>
 
             <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200 flex items-center justify-between gap-2">
@@ -753,7 +757,6 @@
     const FILE_NAME = "kavyam_teacher_data.json";
     const AUTH_CACHE_KEY = "kavyam_teacher_auth_v2";
 
-    let tokenClient = null;
     let accessToken = null;
     let googleUser = null;
     let currentDate = todayISO();
@@ -805,56 +808,21 @@
       return `ધોરણ ${t.std || "10"} - ${t.div || "A"}`;
     }
 
-    function initOAuth() {
-      if (!window.google || !google.accounts || !google.accounts.oauth2) return false;
-      if (!tokenClient) {
-        tokenClient = google.accounts.oauth2.initTokenClient({
-          client_id: CLIENT_ID,
-          scope: SCOPES,
-          include_granted_scopes: false,
-          callback: async (resp) => {
-            if (resp.error) {
-              document.getElementById("loginStatusMsg").textContent = "લૉગિન એરર: " + resp.error;
-              return;
-            }
-            accessToken = resp.access_token;
-            const expiresAt = Date.now() + ((resp.expires_in || 3500) * 1000);
-            try { await fetchGoogleProfile(); }
-            catch { logoutUser(); document.getElementById("loginStatusMsg").textContent="ફરી લૉગિન કરો.";return; }
-            adminExpires=expiresAt;
-            if (isAdminUser()) localStorage.removeItem(AUTH_CACHE_KEY);
-            else localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ accessToken, expiresAt, googleUser }));
-            enterApp();
-          }
-        });
-      }
-      return true;
-    }
-
     function startLogin() {
-      if (!initOAuth()) {
-        document.getElementById("loginStatusMsg").textContent = "Google Login લોડ થઈ રહ્યું છે, 2 સેકન્ડ પછી ફરી ક્લિક કરો.";
-        return;
-      }
-      tokenClient.requestAccessToken({ prompt: "consent" });
-    }
-
-    async function fetchGoogleProfile() {
-      const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-        headers: { Authorization: "Bearer " + accessToken }
-      });
-      if (!res.ok) throw new Error("Token expired");
-      googleUser = await res.json();
+      TeacherPin.googleLogin();
     }
 
     let adminExpires=0;
-    function logoutUser() {
+    function logoutUser(remote=false) {
+      TeacherPin.signedOut(remote);
+      profileReady = false;
+      document.querySelectorAll('dialog[open]').forEach(el=>el.close());
       if (typeof RegisterDesk !== "undefined") RegisterDesk.reset();
       if(typeof Master!=="undefined") Master.clear();
       adminExpires=0;
       teacherNoticesCache=null;
       document.getElementById("teacherNoticeBanner")?.remove();
-      localStorage.removeItem(AUTH_CACHE_KEY);
+      try { localStorage.removeItem(AUTH_CACHE_KEY); } catch {}
       accessToken = null;
       googleUser = null;
       document.getElementById("appShell").classList.add("hidden");
@@ -869,7 +837,7 @@
       document.getElementById('roleWelcome')?.close();
       document.getElementById("loginScreen").classList.add("hidden");
       if(isAdminUser()){
-        localStorage.removeItem(AUTH_CACHE_KEY);
+        try { localStorage.removeItem(AUTH_CACHE_KEY); } catch {}
         document.getElementById("appShell").classList.add("hidden");
         initAdminPortal();
         return;
@@ -877,7 +845,9 @@
       document.getElementById("appShell").classList.remove("hidden");
       document.getElementById("attendanceDate").value = currentDate;
       document.getElementById("displayDateText").textContent = formatDDMMYYYY(currentDate);
+      const account=googleUser;
       await loadFromDriveAppData(false);
+      if(account!==googleUser)return;
       document.getElementById('appShell').inert = false;
       if (typeof initAdminPortal === "function") initAdminPortal();
       if (typeof applyRoleVisibility === "function") applyRoleVisibility();
@@ -897,10 +867,12 @@
     }
 
     async function findAppDataFile() {
+      const account=googleUser;
       const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
       const res = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`, {
         headers: { Authorization: "Bearer " + accessToken }
       });
+      if(account!==googleUser)throw Error("સેશન બદલાયું છે.");
       if (res.status === 401) { logoutUser(); throw new Error("સેશન પૂરું થયું, ફરી લૉગિન કરો."); }
       if (res.status === 403) { throw new Error("Google Drive પરમિશન મળી નથી — લૉગઆઉટ કરીને ફરી લૉગિન કરો અને Drive ચેકબોક્સ ટીક કરો."); }
       if (!res.ok) throw new Error("Drive કનેક્શન એરર (" + res.status + ")");
@@ -930,17 +902,22 @@
     }
 
     async function loadFromDriveAppData(notify = false) {
+      const account=googleUser;
       try {
         setDrivePill("busy", "સિંક...");
         const localSaved = loadLocalBackup();
         let driveSaved = null;
         const fileId = await findAppDataFile();
+        if(account!==googleUser)return;
         if (fileId) {
           const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
             headers: { Authorization: "Bearer " + accessToken }
           });
+          if(account!==googleUser)return;
+          if(res.status===401){logoutUser();return}
           if (!res.ok) throw Error("Drive વાંચી શકાઈ નથી");
           driveSaved = await res.json();
+          if(account!==googleUser)return;
         }
 
         profileReady = true;
@@ -962,6 +939,7 @@
         setDrivePill("ok", "Drive સેવ");
         if (notify) showToast("Drive માંથી તાજો ડેટા સિંક થયો!", "☁️");
       } catch (err) {
+        if(account!==googleUser)return;
         profileReady = false;
         const localSaved = loadLocalBackup();
         if (localSaved) applySavedPayload(localSaved);
@@ -974,13 +952,15 @@
       }
     }
 
-    async function syncWithDrive(notify = true) {
+    async function syncWithDrive(notify = true, profileChange = false) {
       if (!profileReady) { showToast("Drive સાથે ફરી સિંક કરો", "⚠️"); return false; }
+      const account=googleUser;
       appData.updatedAt = new Date().toISOString();
-      saveLocalBackup();
+      if (!profileChange) saveLocalBackup();
       try {
         setDrivePill("busy", "સેવ...");
         const existingId = await findAppDataFile();
+        if(account!==googleUser)return false;
         const metadata = existingId ? { name: FILE_NAME } : { name: FILE_NAME, parents: ["appDataFolder"] };
         const boundary = "-------kavyam_boundary";
         const body =
@@ -994,15 +974,18 @@
           headers: { Authorization: "Bearer " + accessToken, "Content-Type": `multipart/related; boundary=${boundary}` },
           body
         });
+        if(account!==googleUser)return false;
         if (res.status === 401) { logoutUser(); throw new Error("સેશન પૂરું થયું, ફરી લૉગિન કરો."); }
         if (res.status === 403) throw new Error("Drive પરમિશન નથી — લૉગઆઉટ કરી ફરી લૉગિન કરો અને Drive ચેકબોક્સ ટીક કરો.");
         if (!res.ok) throw new Error("Drive સેવ નિષ્ફળ ગયું (" + res.status + ")");
 
+        if (profileChange) saveLocalBackup();
         setDrivePill("ok", "Drive સેવ");
         document.getElementById("driveLastSyncLbl").textContent = "છેલ્લો સિંક: " + new Date().toLocaleTimeString("gu-IN");
         if (notify) showToast("Google Drive માં સેવ થઈ ગયું!", "☁️");
         return true;
       } catch (err) {
+        if(account!==googleUser)return false;
         setDrivePill("err", "સેવ બાકી");
         showToast(err.message, "⚠️");
         return false;
@@ -1083,6 +1066,7 @@
     }
     async function saveTeacherProfile() {
       if (savingProfile || !profileReady) return showToast("Drive સિંક તપાસો", "⚠️");
+      const account=googleUser;
       const before = structuredClone(appData);
       const old = before.teacher;
       const role = document.getElementById("tRole").value;
@@ -1108,9 +1092,10 @@
       document.getElementById('appShell').inert = true;
       if (changed) changeClass(old,t);
       appData.teacher = {...old,...t,roleConfirmed:true};
-      const driveOk = await syncWithDrive(false);
+      const driveOk = await syncWithDrive(false,true);
       document.getElementById('appShell').inert = false;
       savingProfile = false;
+      if(account!==googleUser)return;
       if (!driveOk) {
         appData = before; saveLocalBackup(); hydrateProfileUI(); return;
       }
@@ -1522,19 +1507,7 @@ const isLocked = isCurrentDateLocked();
       toastTimer = setTimeout(() => t.classList.add("opacity-0", "translate-y-4"), 3000);
     }
 
-    window.addEventListener("load", async () => {
-      try {
-        const saved = JSON.parse(localStorage.getItem(AUTH_CACHE_KEY) || "null");
-        if (saved && saved.accessToken && saved.expiresAt > Date.now() + 60000 && saved.googleUser) {
-          accessToken = saved.accessToken;
-          await fetchGoogleProfile();
-          adminExpires=saved.expiresAt;
-          await enterApp();
-        }
-      } catch (e) {
-        localStorage.removeItem(AUTH_CACHE_KEY);
-      }
-    });
+    // TeacherPin handles Google sign-in and encrypted quick unlock on this browser.
   </script>
 
   <dialog id="roleWelcome" oncancel="event.preventDefault()" style="margin:auto;max-width:min(92vw,430px);padding:26px;border-radius:22px;color:white;background:linear-gradient(135deg,#101d41,#392059)">
@@ -1545,6 +1518,7 @@ const isLocked = isCurrentDateLocked();
     <button class="mt-4" onclick="this.closest('dialog').close();logoutUser()">લૉગઆઉટ</button>
   </dialog>
   <!-- MODULES -->
+  <script src="./teacher-pin.js?v=1"></script>
   <script src="./print-brand.js?v=2"></script>
   <script src="./dates.js?v=1"></script>
   <script src="./students.js?v=seat1"></script>
