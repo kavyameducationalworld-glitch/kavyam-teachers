@@ -272,14 +272,16 @@ const Publishing=(()=>{
   const canvas=model.shared||document.createElement('canvas'),g=canvas.getContext('2d');
   const ink='#102749',accent=['#006c63','#ad480d','#643ba4','#a11e45','#1654a2'][kind];
   const wide=model.format===2,fixed=wide?675:model.format===1?1697:0;
-  const two=model.format===1&&model.columns===1,columnScale=525/1090;
+  const mixed=model.format===1&&model.columns===2;
+  const two=mixed||(model.format===1&&model.columns===1),columnScale=525/1090;
+  let inAnswer=false;
   const start=model.contentTop??(wide?125:284),limit=wide?605:fixed?1572:1910,room=limit-start;
   continuous=continuous&&!fixed;
   let pages=[[]],y=start,pending=null;
   function row(h,fn,continued=false){
    if(!two&&!continuous&&y+h+(pending?.h||0)>limit){pages.push([]);y=start}
-   if(pending){pages.at(-1).push({...pending,y,heading:true});y+=pending.h;pending=null}
-   pages.at(-1).push({y,h,fn,continued});y+=h
+   if(pending){pages.at(-1).push({...pending,y,heading:true,inAnswer});y+=pending.h;pending=null}
+   pages.at(-1).push({y,h,fn,continued,inAnswer});y+=h
   }
   function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
   function font(n,b){g.font=(b?'bold ':'')+n+'px "Noto Sans Gujarati",Shruti,Arial,sans-serif'}
@@ -316,6 +318,7 @@ const Publishing=(()=>{
   let last='';
   for(const b of blocks){
    if((mode===1&&b.section)||(mode===2&&!b.section)||(!b.body&&!b.images.length))continue;
+   inAnswer=!!b.section&&(!model.shared||!!b.qa);
    const title=b.qaStart?'પ્રશ્ન '+b.qa:b.section?'જવાબ':'પ્રશ્ન';
    const L=b.qaStart&&b.layout===1?2:b.layout,n=size(b.size);
    const heading=b.qaStart||b.qaAnswer||(last!==title&&kind<3);
@@ -498,21 +501,39 @@ const Publishing=(()=>{
     groups.push({rows,start:first.y,end:end.y+end.h})
    }
    pages=[[]];
-   const capacity=room/columnScale;
+   let cursor=start;
+   function nextPage(){pages.push([]);cursor=start}
    function place(from,to,right){
     const origin=groups[from].start;
     for(let i=from;i<to;i++)for(const r of groups[i].rows){
-     pages.at(-1).push({...r,y:start+(r.y-origin)*columnScale,right})
+     pages.at(-1).push({...r,y:cursor+(r.y-origin)*columnScale,right})
     }
+    return (groups[to-1].end-origin)*columnScale
    }
+   // Stop each answer at the next full-width row. Resume below the taller column.
    for(let from=0;from<groups.length;){
-    if(from)pages.push([]);
+    const group=groups[from];
+    if(mixed&&!group.rows[0].inAnswer){
+     const height=group.end-group.start;
+     if(cursor>start&&cursor+height>limit)nextPage();
+     for(const r of group.rows)pages.at(-1).push({...r,y:cursor+(r.y-group.start),full:true});
+     cursor+=height;
+     if(from+1<groups.length)cursor+=groups[from+1].start-group.end;
+     from++;continue
+    }
+    let stop=groups.length;
+    if(mixed){
+     stop=from+1;
+     while(stop<groups.length&&groups[stop].rows[0].inAnswer)stop++
+    }
+    let capacity=(limit-cursor)/columnScale;
+    if(group.end-group.start>capacity&&cursor>start){nextPage();capacity=room/columnScale}
     let mid=from+1;
-    while(mid<groups.length&&groups[mid].end-groups[from].start<=capacity)mid++;
+    while(mid<stop&&groups[mid].end-groups[from].start<=capacity)mid++;
     let to=mid;
-    while(to<groups.length&&groups[to].end-groups[mid].start<=capacity)to++;
+    while(to<stop&&groups[to].end-groups[mid].start<=capacity)to++;
     // Balance the last page without forcing an isolated heading or splitting a short list item.
-    if(to===groups.length&&to-from>1){
+    if(to===stop&&to-from>1){
      let best=Infinity;
      for(let j=from+1;j<to;j++){
       const left=groups[j-1].end-groups[from].start,right=groups[to-1].end-groups[j].start;
@@ -521,8 +542,15 @@ const Publishing=(()=>{
       if(score<best){best=score;mid=j}
      }
     }
-    place(from,mid,false);
-    if(mid<to)place(mid,to,true);
+    const leftHeight=place(from,mid,false);
+    const rightHeight=mid<to?place(mid,to,true):0;
+    const height=Math.max(leftHeight,rightHeight);
+    if(mixed&&rightHeight){
+     pages.at(-1).push({y:cursor,h:height,full:true,fn:t=>rect(599,t,2,height,'#c9d8e8')})
+    }
+    cursor+=height;
+    if(to<stop)nextPage();
+    else if(to<groups.length)cursor+=18;
     from=to
    }
   }
@@ -556,8 +584,9 @@ const Publishing=(()=>{
     if(!continuous&&pages.length>1)text((index+1)+' / '+pages.length,1002,237,36,true,accent,151);
     }
     if(two){
-     if(rows.some(r=>r.right))rect(599,start,2,room,'#c9d8e8');
+     if(!mixed&&rows.some(r=>r.right))rect(599,start,2,room,'#c9d8e8');
      for(const r of rows){
+      if(r.full){r.fn(r.y);continue}
       g.save();g.translate((r.right?620:55)-55*columnScale,r.y);
       g.scale(columnScale,columnScale);r.fn(0);g.restore()
      }
@@ -598,7 +627,7 @@ const Publishing=(()=>{
    <div class="row">${btn('reset','Reset')}</div></article>
    <article class="preview"><h2>Preview</h2><div id="formulaStatus" role="status"></div>
    ${select('format','Image Size',['Auto','A4 · 2480 × 3508','16:9 · 1920 × 1080'])}
-   <div id="columnOptions" hidden>${select('columns','A4 લખાણની ગોઠવણ',['એક કૉલમ','બે કૉલમ'])}</div>
+   <div id="columnOptions" hidden>${select('columns','A4 લખાણની ગોઠવણ',['એક કૉલમ','આખું પાનું બે કૉલમ','ફક્ત જવાબ બે કૉલમ'])}</div>
    <small id="sizeHint"></small>
    ${select('mode','ચિત્રમાં શું જોઈએ?',['પ્રશ્ન + જવાબ','માત્ર પ્રશ્ન','માત્ર જવાબ'])}
    <canvas id="preview"></canvas><div class="row">${btn('prev','‹')}<span id="position"></span>${btn('next','›')}</div>
