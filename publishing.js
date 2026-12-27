@@ -227,14 +227,43 @@ const Publishing=(()=>{
    const img=new Image();img.src=URL.createObjectURL(file);
    try{await img.decode();return img}finally{URL.revokeObjectURL(img.src)}
  }
- // Render once in high resolution, then paginate at row boundaries.
- function paint(model){
+ // Encode very tall answers in strips so no full-height browser canvas is needed.
+ async function tallPNG(height,render){
+   const width=1200, stride=1+width*4;
+   const stream=new CompressionStream('deflate'),writer=stream.writable.getWriter();
+   const compressed=new Response(stream.readable).arrayBuffer();
+   for(let top=0;top<height;top+=1024){
+     const n=Math.min(1024,height-top);
+     const ctx=render(0,top,n).getContext('2d');
+     const rgba=ctx.getImageData(0,0,width,n).data;
+     const rows=new Uint8Array(stride*n);
+     for(let i=0;i<n;i++)rows.set(rgba.subarray(i*width*4,(i+1)*width*4),i*stride+1);
+     await writer.write(rows);
+   }
+   await writer.close();
+   function chunk(type,bytes){
+     const buf=new Uint8Array(12+bytes.length),view=new DataView(buf.buffer);
+     view.setUint32(0,bytes.length);
+     buf.set(new TextEncoder().encode(type),4);buf.set(bytes,8);
+     let crc=0xffffffff;
+     for(let i=4;i<buf.length-4;i++){
+       crc^=buf[i];
+       for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+     }
+     view.setUint32(buf.length-4,~crc);return buf
+   }
+   const header=new Uint8Array(13),dims=new DataView(header.buffer);
+   dims.setUint32(0,width);dims.setUint32(4,height);header.set([8,6],8);
+   return new Blob([Uint8Array.of(137,80,78,71,13,10,26,10),chunk('IHDR',header),
+     chunk('IDAT',new Uint8Array(await compressed)),chunk('IEND',new Uint8Array())],{type:'image/png'})
+ }
+ function paint(model,continuous=false){
   const {kind,sub,ch,no,marks,blocks,mode}=model;
   const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
   const ink='#102749',accent=['#006c63','#ad480d','#643ba4','#a11e45','#1654a2'][kind];
   let pages=[[]],y=284;
   function row(h,fn){
-   if(y+h>1910){pages.push([]);y=284}
+   if(!continuous&&y+h>1910){pages.push([]);y=284}
    pages.at(-1).push({y,h,fn});y+=h
   }
   function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
@@ -265,7 +294,7 @@ const Publishing=(()=>{
   for(const b of blocks){
    if((mode===1&&b.section)||(mode===2&&!b.section)||(!b.body&&!b.images.length))continue;
    const title=b.section?'જવાબ':'પ્રશ્ન';
-   if(last!==title&&kind<3){if(y>1670){pages.push([]);y=284}row(91,t=>{rect(55,t+19,10,52,accent);text(title,88,t+61,44,true,accent,900)});last=title}
+   if(last!==title&&kind<3){if(!continuous&&y>1670){pages.push([]);y=284}row(91,t=>{rect(55,t+19,10,52,accent);text(title,88,t+61,44,true,accent,900)});last=title}
    const n=Number(b.size),step=Math.ceil(n*1.55),bold=b.bold,color=b.color,L=b.layout;
    const write=(line,x,t,w)=>{text(line,x,t+n*1.14,n,bold,color,w);if(b.under)rect(x,t+n*1.32,Math.min(w,g.measureText(line).width),3,color)};
    const paragraph=t=>{for(const line of t)row(line?step:32,yy=>write(line,55,yy,1090))};
@@ -292,9 +321,9 @@ const Publishing=(()=>{
    if(b.caption)for(const line of lines(b.caption,1090,39,true))row(64,t=>text(line,55,t+47,39,true,accent,1090));
    y+=18
   }
-  function draw(index){
+  function draw(index,top=0,stripHeight=0){
     const rows=pages[index],end=rows.at(-1),h=Math.max(780,(end?end.y+end.h:420)+125);
-    canvas.width=1200;canvas.height=Math.ceil(h);rect(0,0,1200,h,'white');
+    canvas.width=1200;canvas.height=stripHeight||Math.ceil(h);g.translate(0,-top);rect(0,0,1200,Math.ceil(h),'white');
     rect(0,0,1200,171,ink);rect(0,171,1200,8,'#ffcb63');
     if(portalLogo.naturalWidth){
      g.save();g.beginPath();g.arc(101,84,58,0,7);g.clip();g.drawImage(portalLogo,43,26,116,116);g.restore();
@@ -302,20 +331,21 @@ const Publishing=(()=>{
     }
     g.font='bold 56px Georgia,serif';g.fillStyle='#ffcb63';g.fillText('Kavyam Classes',190,76);
     text(kind===4?sub:kinds[kind],190,135,37,true,'white',765);text(no?'#'+no:'',963,marks?72:91,53,true,'white',194);if(marks)text(marks+' ગુણ',963,134,38,true,'#ffcb63',192);
-    rect(0,179,1200,86,'#edf4fc');text([kind===4?'':sub,ch].filter(Boolean).join(' • '),55,237,40,true,accent,930);
-    text((index+1)+' / '+pages.length,1002,237,36,true,accent,151);
-    rows.forEach(r=>r.fn(r.y));
+    rect(0,179,1200,86,'#edf4fc');text([kind===4?'':sub,ch].filter(Boolean).join(' • '),55,237,40,true,accent,continuous?1090:930);
+    if(!continuous&&pages.length>1)text((index+1)+' / '+pages.length,1002,237,36,true,accent,151);
+    for(const r of rows)if(r.y+r.h+30>=top&&r.y<top+canvas.height+30)r.fn(r.y);
     rect(0,h-100,1200,100,ink);rect(0,h-100,1200,6,'#ffcb63');
     text('Manish Sir  •  9099883075',44,h-37,34,true,'#ffcb63',460);
     text('Created with Kavyam Educational World',538,h-37,30,true,'white',620);
     return canvas
   }
-  return {draw,count:pages.length,combined(){
-    if(pages.length===1)return draw(0);
-    const out=document.createElement('canvas');out.width=1200;
-    out.height=pages.reduce((n,_,i)=>n+draw(i).height,0);
-    if(out.height>12000)fail('જવાબ લાંબો છે. ભાગ અલગ ડાઉનલોડ કરો.');
-    let top=0;pages.forEach((_,i)=>{const c=draw(i);out.getContext('2d').drawImage(c,0,top);top+=c.height});return out
+  return {draw,count:pages.length,async png(index=0){
+    const last=pages[index].at(-1);
+    const height=Math.ceil(last?last.y+last.h+125:780);
+    if(continuous&&height>8000&&typeof CompressionStream==='function')return tallPNG(height,draw);
+    const blob=await new Promise(ok=>draw(index).toBlob(ok,'image/png'));
+    if(!blob)fail('આ બ્રાઉઝરમાં લાંબી PNG બની નથી. Chrome અપડેટ કરીને ફરી પ્રયાસ કરો.');
+    return blob;
   }}
  }
 
@@ -439,21 +469,26 @@ const Publishing=(()=>{
     $('key').value=name;blocks=d.blocks;history=[];future=[];index=0;edit();msg('Draft ખોલ્યો.')
    })
   });
-  const output=(mode,one=false)=>{
+  function validateImage(mode){
    const visible=blocks.filter(b=>mode===0||mode===b.section+1);
    if(!visible.some(b=>b.body.trim()||b.images.length&&b.layout>=1&&b.layout<=7))fail('લખાણ અથવા ચિત્ર ઉમેરો.');
    if(visible.some(b=>b.layout>=1&&b.layout<=7&&b.images.length<(b.layout===5?2:1)))fail('પસંદ કરેલી ગોઠવણ માટે ચિત્ર ઉમેરો.');
-   const obj=paint({...model(),mode});return one?obj.draw(index):obj.combined()
+  }
+  const output=(mode,one=false)=>{
+   validateImage(mode);
+   return paint({...model(),mode},!one).png(one?index:0)
   };
-  function download(one){
+  async function download(one){
    try{
     const a=document.createElement('a');a.download=basename()+(one&&drawing.count>1?'-'+(index+1):'')+'.png';
-    a.href=output(model().mode,one).toDataURL('image/png');a.click();msg('PNG તૈયાર છે.')
+    msg('PNG તૈયાર થઈ રહી છે…');
+    const url=URL.createObjectURL(await output(model().mode,one));
+    a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('PNG તૈયાર છે.')
    }catch(e){msg(e.message,true)}
   }
   $('download').onclick=()=>download(true);$('all').onclick=()=>download(false);
   async function cloud(mode,suffix=''){
-   const blob=await new Promise(ok=>output(mode).toBlob(ok));
+   const blob=await output(mode);
    const id=await upload(blob,basename()+suffix+'.png',imagePath());
    log(drive(id),basename()+suffix);return id
   }
@@ -462,7 +497,7 @@ const Publishing=(()=>{
     const tab=target(),k=kind(),question=blocks.filter(b=>!b.section).map(b=>b.body).join('\n').trim(),answer=blocks.filter(b=>b.section).map(b=>b.body).join('\n').trim();
     if(k>2||!v('no')&&k!==1)fail('વિભાગ અને પ્રશ્ન નંબર તપાસો.');
     if(k===2&&!v('title'))fail('Challengeનો વિષય લખો.');
-    if(k===1)output(model().mode);else{output(1);output(2)}
+    if(k===1)validateImage(model().mode);else{validateImage(1);validateImage(2)}
     await connect('publish');
     const book=k?DAY:PDF,rows=await read(book,tab,'A1:G1000');
     if(rows[0]?.[k===0?4:k===1?1:6]!==['Answer URL','ContentURL','Answer Image URL'][k])fail('શીટની કૉલમ તપાસો.');
