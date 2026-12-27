@@ -1,0 +1,560 @@
+// Admin-only workflows. Never persist or reuse the teacher's login token here.
+const Publishing=(()=>{
+ const PDF='1F9t-Ja8mf2co6Vcvdzms8Izqi5HQpr2cBbY0C5zdRVM', DAY='1y-mXzHlHyi6QMagJ7WLsauPiUNTtpUvxYUYzDQEsmH4';
+ const api='https://www.googleapis.com/',sheets='https://sheets.googleapis.com/v4/spreadsheets/';
+ const views=new Map(), enc=encodeURIComponent;
+ let session=0,auth=null,busy=false;
+ const safe=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ const options=xs=>xs.map((x,i)=>`<option value="${i}">${safe(x)}</option>`).join('');
+ const select=(id,label,xs)=>`<label>${label}<select id="${id}">${options(xs)}</select></label>`;
+ const field=(id,label,value='',type='text')=>`<label>${label}<input type="${type}" id="${id}" value="${safe(value)}"></label>`;
+ const btn=(id,label,kind='')=>`<button type="button" id="${id}" class="${kind}">${label}</button>`;
+ const link=(url,name)=>/^https:\/\/(drive\.google\.com|docs\.google\.com|meet\.google\.com|wa\.me|calendar\.google\.com)\//.test(url)?`<a target="_blank" rel="noopener noreferrer" href="${safe(url)}">${safe(name)} ↗</a>`:'';
+ const drive=id=>'https://drive.google.com/file/d/'+id+'/view';
+ const fail=m=>{throw Error(m)};
+ function check(id){if(id!==session||!isAdminUser()||Date.now()>=adminExpires)fail('Admin login ફરી કરો.')}
+ async function connect(mode){
+   const id=session;check(id);
+   if(auth?.until>Date.now()+60000&&auth.mode===mode)return;
+   const perms={upload:'drive.file',publish:'drive.file spreadsheets',meet:'calendar.events.owned spreadsheets'};
+   const scope='openid email '+perms[mode].split(' ').map(s=>api+'auth/'+s).join(' ');
+   const t=await new Promise((ok,no)=>{
+    const stop=()=>no(Error('Google પરવાનગી મળી નથી. Popup અને Google Cloudમાં API તપાસો.'));
+    google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope,hint:ADMIN_EMAIL,include_granted_scopes:false,
+      callback:r=>r.access_token?ok(r):stop(),error_callback:stop}).requestAccessToken();
+   });
+   const r=await fetch(api+'oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+t.access_token},cache:'no-store'});
+   const u=await r.json();check(id);
+   if(!u.email_verified||u.email?.toLowerCase()!==ADMIN_EMAIL)fail('Kavyam admin account પસંદ કરો.');
+   auth={mode,token:t.access_token,until:Date.now()+Number(t.expires_in)*1000};
+ }
+ async function req(url,method='GET',data){
+   const id=session;check(id);
+   if(!auth||auth.until<=Date.now())fail('Google ફરી જોડો.');
+   const headers={Authorization:'Bearer '+auth.token};
+   let body=data;
+   if(data&&!(data instanceof Blob)){headers['Content-Type']='application/json';body=JSON.stringify(data)}
+   const r=await fetch(url,{method,headers,body,cache:'no-store'});
+   const result=await r.json().catch(()=>({}));check(id);
+   if(r.status===401)auth=null;
+   if(!r.ok)fail(result.error?.message||'Google API '+r.status);
+   return result;
+ }
+ const values=(book,tab,range)=>sheets+book+'/values/'+enc("'"+tab+"'!"+range);
+ const read=async(book,tab,range)=>(await req(values(book,tab,range)+'?valueRenderOption=FORMULA')).values||[];
+ const put=(book,tab,range,row)=>req(values(book,tab,range)+'?valueInputOption=RAW','PUT',{values:[row]});
+ const append=(book,tab,range,row)=>req(values(book,tab,range)+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS','POST',{values:[row]});
+ const files=api+'drive/v3/files',folderType='application/vnd.google-apps.folder';
+ const clean=s=>s.replace(/[\\/:*?"<>|']/g,'-').trim().slice(0,140);
+ async function upload(blob,name,path){
+   let parent='root';
+   for(const p of ['Kavyam Studio',...path]){
+     const folder=clean(p)||'General';
+     const q=`'${parent}' in parents and trashed=false and mimeType='${folderType}' and name='${folder}'`;
+     const existing=(await req(files+'?q='+enc(q)+'&fields=files(id,appProperties)')).files.find(f=>f.appProperties?.kavyam==='studio');
+     parent=(existing||await req(files,'POST',{name:folder,mimeType:folderType,parents:[parent],appProperties:{kavyam:'studio'}})).id;
+   }
+   const b='kavyam_'+crypto.randomUUID();
+   const meta={name,parents:[parent],appProperties:{kavyam:'studio'}};
+   const payload=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${blob.type}\r\n\r\n`,blob,`\r\n--${b}--\r\n`],{type:'multipart/related; boundary='+b});
+   const file=await req(api+'upload/drive/v3/files?uploadType=multipart','POST',payload);
+   if(!file.id)fail('Upload ચકાસો.');
+   return file.id;
+ }
+ async function publish(ids,write){
+   const grants=[];
+   try{
+     for(const id of ids){
+       const url=files+'/'+enc(id)+'/permissions';
+       const grant=await req(url,'POST',{type:'anyone',role:'reader',allowFileDiscovery:false});
+       grants.push(url+'/'+enc(grant.id));
+     }
+     await write();
+   }catch(e){
+     for(const url of grants)try{await req(url,'DELETE')}catch{e.message+=' • Drive sharing તપાસો.'}
+     throw e;
+   }
+ }
+ const css=`:host{display:block;color:#142e51;font:500 15px/1.6 system-ui,sans-serif}
+ *{box-sizing:border-box;min-width:0}article{padding:20px;border:1px solid #dbe4ef;border-radius:18px;background:white;margin:0 0 16px}
+ h2{font-size:19px;margin:0 0 10px}small,p{display:block;color:#455c78;margin:6px 0 14px}small{font-size:13px}
+ label{display:block;font-weight:650;font-size:14px;margin-bottom:10px}input,select,textarea,button{font:inherit;border:1px solid #c4d1e3;border-radius:9px;padding:10px;background:white;color:#16345d;width:100%;display:block;margin-top:4px}
+ textarea{min-height:110px;resize:vertical}button,a{width:auto;cursor:pointer;font-weight:700;font-size:14px}button:hover{border-color:#115ac0}button:disabled{opacity:.5;cursor:wait}a{color:#224bb0;overflow-wrap:anywhere}
+ .primary{color:white;background:#34459d;border-color:#34459d}.green{background:#006c59;color:white;border-color:#006c59}
+ .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:8px 0}.grid,.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cols{grid-template-columns:1.1fr 1fr;align-items:start}
+ .preview{position:sticky;top:12px}canvas{display:block;width:100%;max-width:480px;margin:auto;border-radius:9px}
+ #note:not(:empty),.info{display:block;padding:12px 16px;border-radius:10px;background:#e1f4ee;color:#07574a;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+ #note.error{background:#fff1e7;color:#9d3014}fieldset{border:0;margin:0;padding:0}
+ .block{padding:10px;background:#f3f6fc;border-radius:10px;margin-bottom:12px}summary{cursor:pointer;font-weight:bold}
+ @media(max-width:830px){.cols{display:block}.preview{position:static}article{padding:13px}.grid{gap:8px}}@media(max-width:460px){.grid{grid-template-columns:1fr}}`;
+ function show(tab,body){
+   if(!isAdminUser())return;
+   if(!views.has(tab)){
+    const host=document.createElement('div'),root=host.attachShadow({mode:'open'});
+    views.set(tab,host);
+    root.innerHTML=`<style>${css}</style><fieldset id="content"></fieldset><div role="status" id="note"></div><div id="links"></div>`;
+    const $=id=>root.getElementById(id),v=id=>$(id).value.trim(),msg=(s,error=false)=>{ $('note').classList.toggle('error',error);$('note').textContent=s; };
+    const sid=session;
+    function on(id,fn){$(id).onclick=async()=>{
+      if(busy)return;
+      busy=true;$('content').disabled=true;msg('કામ ચાલુ છે…');
+      try{check(sid);await fn();if($('note').textContent==='કામ ચાલુ છે…')msg('')}
+      catch(e){msg(e.message,true)}
+      finally{if(sid===session)busy=false;$('content').disabled=false;if($('note').textContent)$('note').scrollIntoView({block:'nearest'})}
+    }}
+    const log=(url,name)=>$('links').insertAdjacentHTML('afterbegin','<div>'+link(url,name)+'</div>');
+    host.poster=({pdf:pdfPanel,studio:studioPanel,live:livePanel})[tab]({$,v,msg,on,log,root});
+   }
+   body.replaceChildren(views.get(tab))
+ }
+ function clear(){session++;auth=null;busy=false;views.clear()}
+
+
+ const topics=['9_Maths','9_Science','10_Maths','10_Science','11_Chemistry','12_Chemistry','GUJCET','Board_Papers','Extra Content'];
+ function pdfPanel({$,v,msg,on,log}){
+  $('content').innerHTML=`<article><h2>Kavyam Classes · PDF Manager</h2>
+   <p>વિષય પસંદ કરીને શીટ ખોલો. ખાલી અને ભરેલી જગ્યાઓ સાથે દેખાશે.</p>
+   ${select('subject','ધોરણ અને વિષય',topics)}
+   <div class="row">${btn('load','શીટ ખોલો','primary')}${link('https://docs.google.com/spreadsheets/d/'+PDF+'/edit','PDF Manager')}</div>
+   <div id="report"></div><div id="queue"></div>
+   <div class="row">${btn('addFile','+ બીજી PDF')}${btn('draft','Drive Draft')}${btn('post','Upload & Publish','green')}</div>
+   <small>Drive Draft ફક્ત Studio ફોલ્ડરમાં સાચવશે. Publish વખતે દરેક PDF માટે યોગ્ય જગ્યા પસંદ કરો. Hide કરવાથી શીટની લિંક દૂર થશે, Drive ફાઇલ યથાવત્ રહેશે.</small>
+   <div id="history"></div></article>`;
+  let tab,slots=[],queue=[];
+  const historyKey='KavyamPDF.history.1';
+  const history=()=>JSON.parse(localStorage.getItem(historyKey)||'[]');
+  function remember(s){
+   if(!s.url)return;
+   localStorage.setItem(historyKey,JSON.stringify([{tab,cell:s.cell,url:s.url,label:s.label,identity:s.identity},...history()].slice(0,150)));
+  }
+  function reset(){
+   tab=topics[v('subject')];slots=[];queue=[];$('queue').replaceChildren();$('history').replaceChildren();$('report').replaceChildren();msg('');
+   $('post').disabled=$('addFile').disabled=$('draft').disabled=true
+  }
+  $('subject').onchange=reset;reset();
+  async function load(){
+   await connect('publish');
+   const rows=await read(PDF,tab,'A1:Z1000');
+   const special=tab==='Board_Papers'?3:tab==='Extra Content'?2:0;
+   if(!rows.length||(!special&&rows[0][0]!=='Chapter No')||(special&&!/URL|Link/i.test(rows[0][special])))fail('શીટનું માળખું તપાસો.');
+   reset();
+   rows.forEach((r,i)=>{
+    if(!i||!r[0])return;
+    rows[0].forEach((title,j)=>{
+     const url=String(r[j]||'');
+     if(!title||String(title).startsWith('=')||(special?j!==special:j<2)||url&&!/^https:\/\/drive\.google\.com\//.test(url))return;
+     const cell=String.fromCharCode(65+j)+(i+1);
+     slots.push({cell,url,label:[...r.slice(0,special||2),title].join(' • '),identity:JSON.stringify([r.slice(0,special||2),title]),row:i+1,col:j,chapter:String(r[0])});
+    })
+   });
+   if(!slots.length)fail('ઉપલબ્ધ જગ્યાઓ મળી નથી.');
+   const missing=slots.filter(s=>!s.url);
+   $('report').innerHTML=`<details class="info"><summary>બાકી ${missing.length} / ${slots.length} · યાદી જુઓ</summary>${missing.map(s=>safe(s.label)).join('<br>')}</details>`;
+   $('post').disabled=$('addFile').disabled=$('draft').disabled=false;add();
+   const old=history().filter(h=>h.tab===tab&&slots.some(s=>s.cell===h.cell&&s.identity===h.identity&&!s.url));
+   if(old.length){
+    $('history').innerHTML=select('prior','આ બ્રાઉઝરમાંથી છુપાવેલી / જૂની PDF',old.map(x=>x.cell+' '+x.label+' '+x.url.slice(-12)))+btn('restore','ફરી બતાવો');
+    on('restore',async()=>{const h=old[v('prior')],s=slots.find(x=>x.cell===h.cell);
+     if(!confirm(h.label+' પર આ લિંક ફરી મૂકવી છે? '+h.url))return;
+     await connect('publish');await change(s,h.url);await load();msg('લિંક ફરી મૂકી છે.')})
+   }
+  }
+  async function verify(s){
+   const r=(await read(PDF,tab,'A'+s.row+':Z'+s.row))[0]||[],head=(await read(PDF,tab,'A1:Z1'))[0]||[];
+   if(JSON.stringify([r.slice(0,tab==='Board_Papers'?3:2),head[s.col]])!==s.identity||String(r[s.col]||'')!==s.url)fail('શીટ બદલાઈ છે. ફરી ખોલો.');
+  }
+  async function change(s,url){
+   await verify(s);remember(s);await put(PDF,tab,s.cell,[url]);s.url=url;
+  }
+  function add(){
+   const row=document.createElement('div');row.className='block';
+   row.innerHTML=`<select aria-label="PDF માટે જગ્યા">${options(slots.map(s=>(s.url?'✓ ':'○ ')+s.cell+' · '+s.label))}</select><div class="row"></div><input aria-label="PDF" type="file" accept="application/pdf,.pdf"><div class="row"><button>Preview</button><button>Hide</button><button>દૂર કરો</button></div>`;
+   const box=row.querySelector('select'),input=row.querySelector('input'),[preview,hide,remove]=row.querySelectorAll('button');
+   const item={slot:()=>slots[box.value],input,box};queue.push(item);$('queue').append(row);
+   const idx=slots.findIndex(s=>!s.url&&!queue.slice(0,-1).some(x=>x.slot()===s));box.selectedIndex=Math.max(0,idx);
+   box.onchange=()=>{item.id=null;const s=item.slot();row.querySelector('.row').innerHTML=link(s.url,'હાલની PDF');hide.disabled=!s.url};box.onchange();
+   input.onchange=()=>item.id=null;
+   preview.onclick=()=>{if(!input.files.length)return msg('PDF પસંદ કરો.',true);const u=URL.createObjectURL(input.files[0]);window.open(u,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(u),120000)};
+   remove.onclick=()=>{queue=queue.filter(x=>x!==item);row.remove();if(!queue.length)add()};
+   hide.onclick=async()=>{
+     const s=item.slot();if(busy||!confirm(s.label+' છુપાવવી છે? લિંક ફરી બતાવવા આ જ બ્રાઉઝર વાપરો.'))return;
+     busy=true;$('content').disabled=true;
+     try{await connect('publish');await change(s,'');await load();msg('લિંક છુપાવી છે.')}catch(e){msg(e.message,true)}finally{busy=false;$('content').disabled=false}
+   }
+  }
+  async function run(live){
+   const todo=queue.filter(t=>t.input.files.length);if(!todo.length)fail('PDF પસંદ કરો.');
+   if(new Set(todo.map(t=>t.slot().cell)).size!==todo.length)fail('એક જગ્યા બે વાર પસંદ થઈ છે.');
+   if(live&&!confirm('લિંક ધરાવતા દરેક વ્યક્તિ PDF વાંચી શકશે. પ્રકાશિત કરવી છે?\n'+todo.map(t=>(t.slot().url?'Replace · ':'')+t.slot().label+' ← '+t.input.files[0].name).join('\n')))return;
+   await connect(live?'publish':'upload');
+   for(const t of todo){
+    const s=t.slot(),file=t.input.files[0];
+    if(!(await file.slice(0,5).text()).startsWith('%PDF-'))fail('PDF તપાસો · '+file.name);
+    if(live)await verify(s);
+    if(!t.id){t.id=await upload(file.slice(0,file.size,'application/pdf'),clean(tab+'_'+s.cell+'_'+s.label)+'.pdf',['PDF',tab,s.chapter]);log(drive(t.id),s.label)}
+    if(live){
+      await publish([t.id],()=>change(s,drive(t.id)));
+      t.input.value='';t.box.onchange();t.box.selectedOptions[0].textContent='✓ '+s.cell+' · '+s.label;
+      log(s.url,'Published · '+s.cell);
+    }
+   }
+   if(live)await load();
+   msg(live?'શીટમાં લિંક સાચવી છે.':'Driveમાં સાચવ્યું. આ જ સેશનમાં Publish કરી શકો છો.')
+  }
+  on('load',load);on('addFile',add);on('post',()=>run(true));on('draft',()=>run(false))
+ }
+
+
+ const kinds=['100 Most Important Questions','Daily Questions','Study Challenges','Live Class','Custom Image'];
+ const questionTabs=['10_Science_100Q','12_Organic_Conversions','12_Naming_Reactions'];
+ const daily=['9_Maths','9_Sci','10_Maths','10_Sci','11_Elements','11_Chem','12_Chem'];
+ const folderTabs=[questionTabs,daily,['Std9 Challenge','Std10 Challenge','Std11 Challenge','Std12 Challenge']];
+ const layouts=['ફક્ત લખાણ','ચિત્ર ઉપર','ચિત્ર નીચે','ચિત્ર ડાબે','ચિત્ર જમણે','બે ચિત્ર','ડાબે ચિત્ર • લખાણ ફરતે','જમણે ચિત્ર • લખાણ ફરતે','કોષ્ટક (કૉલમ માટે | વાપરો)','સમીકરણ'];
+ let database;const openDB=()=>database??=new Promise((resolve,reject)=>{
+  const r=indexedDB.open('kavyamCreator',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('projects');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
+ });
+ async function local(method,...args){
+  const tx=(await openDB()).transaction('projects','readwrite'),store=tx.objectStore('projects');
+  return new Promise((ok,no)=>{const r=store[method](...args);tx.oncomplete=()=>ok(r.result);tx.onabort=()=>no(tx.error||Error('Draft સાચવી શકાયો નથી.'))})
+ }
+ async function imageFrom(file){
+   if(!['image/jpeg','image/png','image/webp'].includes(file.type))fail('PNG, JPG અથવા WebP પસંદ કરો.');
+   const img=new Image();img.src=URL.createObjectURL(file);
+   try{await img.decode();return img}finally{URL.revokeObjectURL(img.src)}
+ }
+ // Render once in high resolution, then paginate at row boundaries.
+ function paint(model){
+  const {kind,sub,ch,no,marks,blocks,mode}=model;
+  const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
+  const ink='#102749',accent=['#006c63','#ad480d','#643ba4','#a11e45','#1654a2'][kind];
+  let pages=[[]],y=284;
+  function row(h,fn){
+   if(y+h>1910){pages.push([]);y=284}
+   pages.at(-1).push({y,h,fn});y+=h
+  }
+  function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
+  function font(n,b){g.font=(b?'bold ':'')+n+'px "Noto Sans Gujarati",Shruti,Arial,sans-serif'}
+  function text(t,x,y,n,b,color,w){font(n,b);g.fillStyle=color;g.fillText(t,x,y,w)}
+  function lines(t,w,n,b){
+    font(n,b);const out=[];
+    for(const para of t.split('\n')){
+      let line='';
+      for(const word of para.trim().split(/\s+/)){
+       const next=line?line+' '+word:word;
+       if(g.measureText(next).width<=w){line=next;continue}
+       if(line)out.push(line);line=word;
+       if(g.measureText(word).width>w){
+        line='';for(const x of Intl.Segmenter?new Intl.Segmenter('gu').segment(word):Array.from(word)){
+         const c=x.segment||x;if(line&&g.measureText(line+c).width>w){out.push(line);line=''}line+=c
+        }
+       }
+      }out.push(line)
+    }return out
+  }
+  function fit(img,w,h,crop){
+   const cx=img.naturalWidth*crop/200,cy=img.naturalHeight*crop/200;
+   const sw=img.naturalWidth-2*cx,sh=img.naturalHeight-2*cy,scale=Math.min(w/sw,h/sh);
+   return {h:sh*scale,draw:(x,y)=>g.drawImage(img,cx,cy,sw,sh,x+(w-sw*scale)/2,y,sw*scale,sh*scale)}
+  }
+  let last='';
+  for(const b of blocks){
+   if((mode===1&&b.section)||(mode===2&&!b.section)||(!b.body&&!b.images.length))continue;
+   const title=b.section?'જવાબ':'પ્રશ્ન';
+   if(last!==title&&kind<3){if(y>1670){pages.push([]);y=284}row(91,t=>{rect(55,t+19,10,52,accent);text(title,88,t+61,44,true,accent,900)});last=title}
+   const n=Number(b.size),step=Math.ceil(n*1.55),bold=b.bold,color=b.color,L=b.layout;
+   const write=(line,x,t,w)=>{text(line,x,t+n*1.14,n,bold,color,w);if(b.under)rect(x,t+n*1.32,Math.min(w,g.measureText(line).width),3,color)};
+   const paragraph=t=>{for(const line of t)row(line?step:32,yy=>write(line,55,yy,1090))};
+   const pic=b.images[0],width=1090*b.width/100;
+   const full=()=>{if(pic){const p=fit(pic,width,1220,b.crop);row(p.h+24,t=>p.draw((1200-width)/2,t+8))}};
+   if(L===8){
+    const grid=b.body.split('\n').map(s=>s.split('|')),w=1090/Math.max(...grid.map(r=>r.length));
+    grid.forEach((r,i)=>{
+     const cells=r.map(x=>lines(x,w-22,n,bold)),count=Math.max(...cells.map(x=>x.length));
+     for(let k=0;k<count;k++)row(step,t=>cells.forEach((a,j)=>{rect(55+j*w,t,w-3,step-2,i?'#eef4fb':'#dae7fa');write(a[k]||'',65+j*w,t,w-22)}))
+    })
+   }else if([3,4,6,7].includes(L)&&pic){
+    const iw=Math.min(width,600),w=1050-iw,p=fit(pic,iw,1050,b.crop),left=L===3||L===6;
+    const side=lines(b.body,w,n,bold),num=Math.min(side.length,L>=6?Math.ceil(p.h/step):Math.floor(1230/step));
+    row(Math.max(p.h,num*step)+16,t=>{p.draw(left?55:1145-iw,t);side.slice(0,num).forEach((l,i)=>write(l,left?95+iw:55,t+step*i,w))});
+    paragraph(side.slice(num))
+   }else{
+    if(L===1)full();
+    if(L===5&&pic){const pair=b.images.slice(0,2).map(x=>fit(x,530,1000,b.crop));row(Math.max(...pair.map(x=>x.h))+15,t=>pair.forEach((p,i)=>p.draw(55+i*560,t)))}
+    if(L===9)row(step+20,t=>{rect(50,t,1100,step+12,'#edf7f6');write(b.body,70,t+5,1060)});
+    else paragraph(lines(b.body,1090,n,bold));
+    if(L===2)full()
+   }
+   if(b.caption)for(const line of lines(b.caption,1090,39,true))row(64,t=>text(line,55,t+47,39,true,accent,1090));
+   y+=18
+  }
+  function draw(index){
+    const rows=pages[index],end=rows.at(-1),h=Math.max(780,(end?end.y+end.h:420)+125);
+    canvas.width=1200;canvas.height=Math.ceil(h);rect(0,0,1200,h,'white');
+    rect(0,0,1200,171,ink);rect(0,171,1200,8,'#ffcb63');
+    if(portalLogo.naturalWidth){
+     g.save();g.beginPath();g.arc(101,84,58,0,7);g.clip();g.drawImage(portalLogo,43,26,116,116);g.restore();
+     const side=Math.min(460,h-410);g.globalAlpha=.05;g.drawImage(portalLogo,600-side/2,(h+155-side)/2,side,side);g.globalAlpha=1
+    }
+    g.font='bold 56px Georgia,serif';g.fillStyle='#ffcb63';g.fillText('Kavyam Classes',190,76);
+    text(kind===4?sub:kinds[kind],190,135,37,true,'white',765);text(no?'#'+no:'',963,marks?72:91,53,true,'white',194);if(marks)text(marks+' ગુણ',963,134,38,true,'#ffcb63',192);
+    rect(0,179,1200,86,'#edf4fc');text([kind===4?'':sub,ch].filter(Boolean).join(' • '),55,237,40,true,accent,930);
+    text((index+1)+' / '+pages.length,1002,237,36,true,accent,151);
+    rows.forEach(r=>r.fn(r.y));
+    rect(0,h-100,1200,100,ink);rect(0,h-100,1200,6,'#ffcb63');
+    text('Manish Sir  •  9099883075',44,h-37,34,true,'#ffcb63',460);
+    text('Created with Kavyam Educational World',538,h-37,30,true,'white',620);
+    return canvas
+  }
+  return {draw,count:pages.length,combined(){
+    if(pages.length===1)return draw(0);
+    const out=document.createElement('canvas');out.width=1200;
+    out.height=pages.reduce((n,_,i)=>n+draw(i).height,0);
+    if(out.height>12000)fail('જવાબ લાંબો છે. ભાગ અલગ ડાઉનલોડ કરો.');
+    let top=0;pages.forEach((_,i)=>{const c=draw(i);out.getContext('2d').drawImage(c,0,top);top+=c.height});return out
+  }}
+ }
+
+
+ function studioPanel({$,v,on,msg,log,root}){
+  const block=(section=0)=>({section,body:'',size:section?60:64,width:40,layout:0,caption:'',bold:!section,under:false,color:'#142c4c',crop:0,files:[],images:[]});
+  $('content').innerHTML=`<div class="cols"><article><h2>Image Studio</h2><small>PNG ડાઉનલોડ માટે Drive કે ફોલ્ડર જરૂરી નથી.</small>
+   ${select('kind','Template',kinds)}<div id="target"></div>
+   <div class="grid">${field('sub','ધોરણ / વિષય','ધોરણ 10 • વિજ્ઞાન')}${field('no','પ્રશ્ન નંબર / ID','01')}</div>
+   <div class="grid">${field('ch','પ્રકરણ / વિષયવસ્તુ')}${field('marks','ગુણ • વૈકલ્પિક')}</div>${field('title','શીટ માટે શીર્ષક / Challenge વિષય')}
+   <div class="row">${btn('undo','↶ Undo')}${btn('redo','↷ Redo')}</div>
+   <div id="blocks"></div><div class="row">${btn('addQ','+ પ્રશ્ન / લખાણ')}${btn('addA','+ જવાબ')}</div>
+   <details><summary>Draft સાચવો અને ફરી ખોલો</summary><small>આ જ ઉપકરણ અને બ્રાઉઝરમાં સચવાશે.</small>${field('key','Draft નામ')}<div class="row">${btn('draft','Save Draft')}${btn('list','યાદી જુઓ')}</div><div id="drafts"></div></details>
+   <div class="row">${btn('reset','Reset')}</div></article>
+   <article class="preview"><h2>Mobile Preview</h2>
+   ${select('mode','ચિત્રમાં શું જોઈએ?',['પ્રશ્ન + જવાબ','માત્ર પ્રશ્ન','માત્ર જવાબ'])}
+   <canvas id="preview"></canvas><div class="row">${btn('prev','‹')}<span id="position"></span>${btn('next','›')}</div>
+   ${field('name','ફાઇલનું નામ • વૈકલ્પિક')}
+   <div class="row">${btn('download','Download PNG','primary')}${btn('all','બધા ભાગ એક PNGમાં')}</div>
+   <details><summary>Drive અને પ્રકાશન</summary>${field('folder','Studio હેઠળ ફોલ્ડરનું નામ • વૈકલ્પિક')}
+   <small>Save to Drive પસંદ કરેલું ચિત્ર સાચવશે. Publish માટે 100 Questions અને Challengeમાં પ્રશ્ન તથા જવાબની અલગ ઇમેજ જશે. Daily માટે Preview પ્રમાણે ઇમેજ જશે.</small>
+   <div class="row">${btn('saveCloud','Save to Drive')}${btn('publish','Save & Publish','green')}</div></details>
+   </article></div>`;
+  let blocks=[block(),block(1)],index=0,history=[],future=[],drawing,version=0;
+  const kind=()=>Number(v('kind')),target=()=>folderTabs[kind()]?.[v('tab')]||kinds[kind()];
+  const model=()=>({kind:kind(),sub:v('sub'),no:v('no'),ch:v('ch'),marks:v('marks'),blocks,mode:Number(v('mode'))});
+  const basename=()=>clean(v('name')||[target(),v('sub'),v('ch'),v('no')?'Q'+v('no'):'',['QA','Q','A'][Number(v('mode'))]].filter(Boolean).join('_')).replace(/\.png$/i,'')||'Kavyam';
+  function preview(){
+    drawing=paint(model());index=Math.min(index,drawing.count-1);
+    const c=drawing.draw(index),p=$('preview');p.width=c.width;p.height=c.height;p.getContext('2d').drawImage(c,0,0);
+    $('position').textContent='ભાગ '+(index+1)+' / '+drawing.count;
+    $('prev').disabled=!index;$('next').disabled=index===drawing.count-1;$('all').hidden=drawing.count===1;
+    $('name').placeholder=basename()+'.png';$('publish').hidden=kind()>2
+  }
+  function targets(){
+    $('target').innerHTML=kind()<3?select('tab','પ્રકાશન વિભાગ',folderTabs[kind()]):'<select id="tab" hidden><option value="0"></option></select>';
+    $('tab').onchange=()=>{const s=target();$('sub').value=s.replaceAll('_',' ').replace('100Q','').trim();preview()}
+  }
+  function snapshot(){return blocks.map(b=>({...b}))}
+  function mark(){history.push(snapshot());if(history.length>35)history.shift();future=[]}
+  function edit(){
+    version++;
+    $('blocks').replaceChildren();
+    blocks.forEach((b,i)=>{
+      const d=document.createElement('div');d.className='block';
+      d.innerHTML=`<div class="row"><strong>${i+1} · ${kind()===4?'લખાણ':b.section?'જવાબ':'પ્રશ્ન'}</strong><button>↑</button><button>↓</button><button>કાઢો</button></div>
+       <textarea aria-label="લખાણ ${i+1}" placeholder="ગુજરાતીમાં લખો કે પેસ્ટ કરો…" data-k="body"></textarea>
+       <select aria-label="ચિત્રની ગોઠવણ" data-k="layout">${options(layouts)}</select>
+       <div class="pics"><input type="file" accept="image/png,image/jpeg,image/webp" multiple><small></small>
+       <div class="grid"><label>પહોળાઈ %<input type="range" min="25" max="100" step="5" data-k="width"></label>
+       <label>મધ્ય ભાગ Crop<input type="range" min="0" max="70" data-k="crop"></label></div>
+       <input placeholder="ચિત્રનું શીર્ષક" data-k="caption"></div>
+       <details><summary>ફૉન્ટ અને રંગ</summary><input type="range" min="44" max="80" data-k="size">
+       <div class="row"><label>Bold<input type="checkbox" data-k="bold"></label><label>Underline<input type="checkbox" data-k="under"></label><input style="width:70px;padding:0" type="color" data-k="color"></div></details>`;
+      const [up,down,del]=d.querySelectorAll('button');
+      up.disabled=!i;down.disabled=i===blocks.length-1;
+      const move=j=>{mark();blocks.splice(j,0,blocks.splice(i,1)[0]);edit()};
+      up.onclick=()=>move(i-1);down.onclick=()=>move(i+1);
+      del.onclick=()=>{mark();blocks.splice(i,1);edit()};
+      const pics=d.querySelector('.pics'),toggle=()=>pics.hidden=b.layout<1||b.layout>7;toggle();
+      d.querySelector('small').textContent=b.files.map(f=>f.name).join(', ')||'PNG / JPG / WebP';
+      d.querySelector('input[type=file]').onchange=async e=>{
+       const stamp=version,files=Array.from(e.target.files);if(!files.length)return;
+       try{
+        const imgs=await Promise.all(files.map(imageFrom));if(stamp!==version)return;mark();
+        const count=b.layout===5?2:1;
+        b.files=files.slice(0,count);b.images=imgs.slice(0,count);
+        blocks.splice(i+1,0,...imgs.slice(count).map((img,j)=>({...block(b.section),layout:1,width:90,files:[files[j+count]],images:[img]})));edit()
+       }catch(e){msg(e.message,true)}
+      };
+      for(const a of d.querySelectorAll('[data-k]')){
+       const k=a.dataset.k,prop=a.type==='checkbox'?'checked':'value';a[prop]=b[k];
+       a.oninput=()=>{mark();b[k]=typeof b[k]==='number'?Number(a[prop]):a[prop];toggle();preview()}
+      }
+      $('blocks').append(d)
+    });preview()
+  }
+  function init(){
+   blocks=[block(),block(1)];history=[];future=[];index=0;
+   for(const id of ['sub','no','ch','marks','title','folder','name','key'])$(id).value='';
+   $('mode').value='0';targets();if(kind()<3)$('tab').onchange();edit()
+  }
+  $('kind').onchange=()=>{targets();if(kind()<3)$('tab').onchange();else $('sub').value='';edit()};
+  for(const id of ['sub','ch','marks','no','name','mode'])$(id).oninput=()=>{index=0;preview()};
+  $('reset').onclick=()=>{if(confirm('હાલનું લખાણ અને ચિત્રો દૂર કરવાં છે?')){init();msg('');$('links').replaceChildren()}};
+  $('undo').onclick=()=>{if(history.length){future.push(snapshot());blocks=history.pop();edit()}};
+  $('redo').onclick=()=>{if(future.length){history.push(snapshot());blocks=future.pop();edit()}};
+  $('addQ').onclick=()=>{mark();blocks.push(block());edit()};$('addA').onclick=()=>{mark();blocks.push(block(1));edit()};
+  $('prev').onclick=()=>{index--;preview()};$('next').onclick=()=>{index++;preview()};
+  const keys=['kind','tab','sub','no','ch','marks','title','name','folder','mode'];
+  on('draft',async()=>{
+    const name=v('key')||basename();if(await local('get',name)&&!confirm('આ નામનો Draft બદલવો છે?'))return;
+    await local('put',{form:Object.fromEntries(keys.map(k=>[k,v(k)])),blocks:blocks.map(b=>({...b,images:[]}))},name);msg('Draft સાચવ્યો · '+name)
+  });
+  on('list',async()=>{
+   const ids=await local('getAllKeys');if(!ids.length)fail('Draft નથી.');
+   $('drafts').innerHTML=select('draftId','Draft',ids)+btn('open','ખોલો');
+   on('open',async()=>{
+    const name=ids[v('draftId')],d=await local('get',name);
+    for(const b of d.blocks)b.images=await Promise.all(b.files.map(imageFrom));
+    $('kind').value=d.form.kind;targets();for(const k of keys)$(k).value=d.form[k];
+    $('key').value=name;blocks=d.blocks;history=[];future=[];index=0;edit();msg('Draft ખોલ્યો.')
+   })
+  });
+  const output=(mode,one=false)=>{
+   const visible=blocks.filter(b=>mode===0||mode===b.section+1);
+   if(!visible.some(b=>b.body.trim()||b.images.length&&b.layout>=1&&b.layout<=7))fail('લખાણ અથવા ચિત્ર ઉમેરો.');
+   if(visible.some(b=>b.layout>=1&&b.layout<=7&&b.images.length<(b.layout===5?2:1)))fail('પસંદ કરેલી ગોઠવણ માટે ચિત્ર ઉમેરો.');
+   const obj=paint({...model(),mode});return one?obj.draw(index):obj.combined()
+  };
+  function download(one){
+   try{
+    const a=document.createElement('a');a.download=basename()+(one&&drawing.count>1?'-'+(index+1):'')+'.png';
+    a.href=output(model().mode,one).toDataURL('image/png');a.click();msg('PNG તૈયાર છે.')
+   }catch(e){msg(e.message,true)}
+  }
+  $('download').onclick=()=>download(true);$('all').onclick=()=>download(false);
+  async function cloud(mode,suffix=''){
+   const blob=await new Promise(ok=>output(mode).toBlob(ok));
+   const id=await upload(blob,basename()+suffix+'.png',['Images',target(),v('folder')||v('ch')||'General']);
+   log(drive(id),basename()+suffix);return id
+  }
+  on('saveCloud',async()=>{await connect('upload');await cloud(model().mode);msg('Driveમાં સાચવ્યું. શીટ બદલાઈ નથી.')});
+  on('publish',async()=>{
+    const tab=target(),k=kind(),question=blocks.filter(b=>!b.section).map(b=>b.body).join('\n').trim(),answer=blocks.filter(b=>b.section).map(b=>b.body).join('\n').trim();
+    if(k>2||!v('no')&&k!==1)fail('વિભાગ અને પ્રશ્ન નંબર તપાસો.');
+    if(k===2&&!v('title'))fail('Challengeનો વિષય લખો.');
+    if(k===1)output(model().mode);else{output(1);output(2)}
+    await connect('publish');
+    const book=k?DAY:PDF,rows=await read(book,tab,'A1:G1000');
+    if(rows[0]?.[k===0?4:k===1?1:6]!==['Answer URL','ContentURL','Answer Image URL'][k])fail('શીટની કૉલમ તપાસો.');
+    const match=rows.map((r,i)=>i&&(k===1?r[0]===(v('title')||basename()):k===0?Number(r[0])===Number(v('no')):String(r[0])===v('no'))?i:0).filter(Boolean);
+    if(match.length>1||!k&&!match.length)fail('શીટમાં પ્રશ્ન નંબર તપાસો.');
+    const i=match[0],r=rows[i]||[],replace=i&&(k||r[1]||r[2]||r[4]);
+    if(!confirm(tab+' · '+(replace?'હાલની નોંધ બદલાશે · '+String(r[1]||r[0]).slice(0,100):'નવી નોંધ')+'\nલિંક ધરાવનાર દરેકને જોઈ શકાશે. પ્રકાશિત કરવું છે?'))return;
+    const ids=k===1?[await cloud(model().mode)]:[await cloud(1,'-Question'),await cloud(2,'-Answer')];
+    const [q,a]=ids.map(drive);
+    const row=!k?[question,q,'IMAGE',a]:k===1?[v('title')||basename(),q,'Active',v('ch')]:[v('no'),v('title'),question,answer,'Active',q,a];
+    await publish(ids,async()=>{
+      if(i){
+        const n=i+1;if(JSON.stringify((await read(book,tab,'A'+n+':G'+n))[0])!==JSON.stringify(r))fail('શીટ બદલાઈ છે.');
+        await put(book,tab,(!k?'B':'A')+n+':'+['E','D','G'][k]+n,row)
+      }else await append(book,tab,k===1?'A:D':'A:G',row)
+    });msg('શીટ અપડેટ થઈ · '+tab)
+  });
+  targets();edit();portalLogo.decode().then(preview).catch(()=>{});
+  return (topic,info)=>{$('kind').value='3';init();$('sub').value=topic;blocks[0].body=info;edit()}
+ }
+
+
+ const calendar=api+'calendar/v3/calendars/primary/events';
+ const india=t=>new Date(new Date(t).getTime()+19800000).toISOString().slice(0,16);
+ const display=t=>india(t).slice(0,10).split('-').reverse().join('-')+' • '+india(t).slice(11)+' IST';
+ function livePanel({$,v,on,msg,log}){
+  const subjects=['Maths','Science','Chemistry','Physics','Biology','English','Gujarati'];
+  $('content').innerHTML=`<article><h2>Live Class · Google Meet</h2>
+  <small>Google Calendar • ભારતનો સમય (IST) • વર્ગ લેવા Google Meet ખૂલશે.</small>
+  <div class="grid">${select('std','ધોરણ',['9','10','11','12'])}${select('subject','વિષય',subjects)}</div>
+  ${field('topic','Topic')}${field('teacher','શિક્ષક','Manish Sir')}
+  <div class="grid">${field('start','શરૂઆત',india(Date.now()+3600000),'datetime-local')}${field('end','સમાપ્તિ',india(Date.now()+7200000),'datetime-local')}</div>
+  ${field('notes','Study Material • લિંક', '', 'url')}${field('record','Recording • લિંક', '', 'url')}
+  ${select('access','લિંક કોને બતાવવી?',['ફક્ત Calendar • શીટમાં મૂકશો નહીં','જાહેર • Live Class શીટમાં મૂકો'])}
+  <p>ખાનગી ક્લાસમાં પ્રવેશ માટે Meetમાં Host controls તપાસો. ફક્ત આ પેનલમાં બનાવેલા ક્લાસ અહીં દેખાશે.</p>
+  <div class="row">${btn('schedule','Meet બનાવો','green')}${btn('new','નવો ક્લાસ')}${btn('load','મારા ક્લાસ','primary')}</div>
+  </article><div id="events"></div>`;
+  let current=null,events=[];
+  const prop=e=>e.extendedProperties.private;
+  function set(e){
+    current=e;$('schedule').textContent=e?'ફેરફાર સાચવો':'Meet બનાવો';
+    const p=e?prop(e):{};
+    $('std').value=String(Number(p.std||9)-9);$('subject').value=String(Math.max(0,subjects.indexOf(p.subject)));
+    for(const key of ['topic','teacher','notes','record'])$(key).value=p[key]||(key==='teacher'?'Manish Sir':'');
+    $('access').value=p.public==='yes'?'1':'0';
+    $('start').value=india(e?e.start.dateTime:Date.now()+3600000);$('end').value=india(e?e.end.dateTime:Date.now()+7200000);
+  }
+  function card(e,i){
+    const p=prop(e),t=Date.parse(e.start.dateTime),end=Date.parse(e.end.dateTime);
+    const status=Date.now()<t?'Upcoming':Date.now()<end?'Live now':'Completed';
+    const message=[e.summary,display(t)+' – '+india(end).slice(11),p.teacher,e.hangoutLink,p.notes,p.record].filter(Boolean).join('\n');
+    return `<article><small>${status} · ${p.public==='yes'?'Public':'Calendar only'}</small>
+    <h2>${safe(e.summary)}</h2><p>${display(t)} – ${india(end).slice(11)}</p>
+    <div class="row">${link(e.hangoutLink,'Start Class')}${link(e.htmlLink,'Calendar')}
+    ${link('https://wa.me/?text='+enc(message),'WhatsApp')}${btn('copy'+i,'Copy Link')}${btn('edit'+i,'Edit')}${btn('poster'+i,'Poster')}${btn('sync'+i,'Sheet Sync')}${btn('cancel'+i,'Cancel Class')}</div></article>`
+  }
+  async function sync(e,off=false){
+    const p=prop(e),meet=e.hangoutLink;
+    if(!meet)fail('Meet તૈયાર થાય પછી ફરી Sync કરો.');
+    const tab='Live Class',rows=await read(DAY,tab,'A1:G1000');
+    if(rows[0]?.[5]!=='Meet Link'||rows[0]?.[6]!=='Status')fail('Live Class શીટ તપાસો.');
+    const i=rows.findIndex(r=>r[5]===meet);
+    if(off||p.public!=='yes'){
+     if(i>0)await put(DAY,tab,'F'+(i+1)+':G'+(i+1),['','Inactive']);
+     return
+    }
+    const dt=india(e.start.dateTime),time=(Number(dt.slice(11,13))*60+Number(dt.slice(14)))/1440;
+    const row=[Number(p.std),p.subject,p.topic,dt.slice(0,10).split('-').reverse().join('-'),time,meet,Date.parse(e.end.dateTime)>Date.now()?'Active':'Inactive'];
+    if(i>0)await put(DAY,tab,'A'+(i+1)+':G'+(i+1),row);else await append(DAY,tab,'A:G',row)
+  }
+  function render(){
+    $('events').innerHTML=events.map(card).join('')||'<article>ક્લાસ નથી.</article>';
+    events.forEach((e,i)=>{
+      on('copy'+i,async()=>{if(!e.hangoutLink)fail('ફરી લોડ કરો.');await navigator.clipboard.writeText(e.hangoutLink);msg('Meet લિંક કૉપી કરી.')});
+      $('edit'+i).onclick=()=>{set(e);$('topic').focus()};
+      $('poster'+i).onclick=()=>{
+        const p=prop(e);
+        if(views.has('studio')&&!confirm('Image Studioમાં હાલના લખાણની જગ્યાએ પોસ્ટર બનાવવું છે?'))return;
+        document.querySelector('#master nav [data-go="studio"]').click();
+        views.get('studio').poster(e.summary,[e.summary,display(e.start.dateTime)+' – '+india(e.end.dateTime).slice(11),p.teacher].join('\n'))
+      };
+      on('sync'+i,async()=>{await connect('meet');const latest=await req(calendar+'/'+enc(e.id));await sync(latest);msg('શીટ ચકાસી છે.')});
+      on('cancel'+i,async()=>{
+       if(!confirm(e.summary+' Calendarમાંથી રદ કરવો છે?'))return;
+       await connect('meet');if(e.hangoutLink)await sync(e,true);await req(calendar+'/'+enc(e.id),'DELETE');
+       if(current?.id===e.id)set(null);await list();msg('ક્લાસ રદ કર્યો.')
+      })
+    })
+  }
+  async function list(){
+   await connect('meet');
+   events=(await req(calendar+'?singleEvents=true&orderBy=startTime&maxResults=250&privateExtendedProperty=kavyam%3Dstudio&timeMin='+enc(new Date(Date.now()-30*86400000).toISOString()))).items||[];
+   render()
+  }
+  on('load',list);$('new').onclick=()=>set(null);
+  on('schedule',async()=>{
+    const start=v('start'),end=v('end'),pub=Number(v('access')),std=String(Number(v('std'))+9),subject=subjects[v('subject')];
+    if(!v('topic')||!start||!end||start>=end||(!current&&Date.parse(end+':00+05:30')<=Date.now()))fail('વિષય અને સમય તપાસો.');
+    for(const key of ['record','notes'])if(v(key)&&!/^https:\/\/\S+$/.test(v(key)))fail('https:// લિંક આપો.');
+    if(!confirm(pub?'Calendarમાં સેવ કરી Meet લિંક જાહેર શીટમાં મૂકવી છે?':'Calendarમાં સેવ કરવું છે? અગાઉ જાહેર કરેલી આ ક્લાસની લિંક શીટમાંથી દૂર થશે.'))return;
+    await connect('meet');
+    const p={kavyam:'studio',std,subject,topic:v('topic'),teacher:v('teacher'),notes:v('notes'),record:v('record'),public:pub?'yes':'no'};
+    const time=t=>({dateTime:t+':00+05:30',timeZone:'Asia/Kolkata'});
+    const body={summary:'Std '+std+' • '+subject+' • '+p.topic,start:time(start),end:time(end),description:[p.teacher,p.notes,p.record].filter(Boolean).join('\n'),extendedProperties:{private:p}};
+    if(!current||!current.hangoutLink)body.conferenceData={createRequest:{requestId:crypto.randomUUID(),conferenceSolutionKey:{type:'hangoutsMeet'}}};
+    const old=current;
+    let e=await req(calendar+(old?'/'+enc(old.id):'')+'?conferenceDataVersion=1',old?'PATCH':'POST',body);
+    current=e;$('schedule').textContent='ફેરફાર સાચવો';
+    for(let i=0;i<5&&!e.hangoutLink;i++){await new Promise(ok=>setTimeout(ok,1200));e=await req(calendar+'/'+enc(e.id))}
+    events=[e,...events.filter(x=>x.id!==e.id)];render();
+
+    if(!e.hangoutLink)fail('Calendarમાં સાચવ્યું. Meet લિંક માટે Calendar તપાસો અને ફરી લોડ કરો.');
+    if(pub||old&&prop(old).public==='yes')try{await sync(e)}catch(err){fail('Calendarમાં સાચવ્યું. Sheet Sync ફરી કરો. '+err.message)}
+    set(null);msg(pub?'Calendar અને Live Class શીટમાં સાચવ્યું.':'Calendarમાં સાચવ્યું.')
+  })
+ }
+ return {show,clear,get busy(){return busy}}
+})();

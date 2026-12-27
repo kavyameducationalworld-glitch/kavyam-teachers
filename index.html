@@ -811,6 +811,7 @@
         tokenClient = google.accounts.oauth2.initTokenClient({
           client_id: CLIENT_ID,
           scope: SCOPES,
+          include_granted_scopes: false,
           callback: async (resp) => {
             if (resp.error) {
               document.getElementById("loginStatusMsg").textContent = "લૉગિન એરર: " + resp.error;
@@ -1549,7 +1550,8 @@ const isLocked = isCurrentDateLocked();
   <script src="./students.js?v=seat1"></script>
   <script src="./attendance.js?v=brand1"></script>
   <script src="./marks.js?v=brand1"></script>
-  <script src="./admin.js?v=register1"></script>
+  <script src="./publishing.js?v=1"></script>
+  <script src="./admin.js?v=studio1"></script>
   <script src="./results.js?v=brand1"></script>
   <script src="./govt-duty.js?v=brand2"></script>
   <script src="./resources.js?v=register1"></script>
