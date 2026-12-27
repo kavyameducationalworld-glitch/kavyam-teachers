@@ -36,10 +36,14 @@
 
     @media print {
       body * { visibility: hidden; }
-      body.print-class #classDetailsPrintArea, body.print-class #classDetailsPrintArea * { visibility: visible; }
-      body.print-class #classDetailsPrintArea {
-        position: absolute; left: 0; top: 0; width: 100%; background: #fff !important; padding: 10px !important;
-      }
+      body:has(> #classPaper) > :not(#classPaper):not(.portalBrand) {display:none!important}
+      html:has(#classPaper), body:has(> #classPaper) {overflow:visible!important; height:auto!important; margin:0!important; background:white!important}
+      #classPaper, #classPaper * {visibility:visible!important; overflow:visible!important}
+      #classPaper > :first-child {display:block!important; text-align:center}
+      #classPaper table {width:100%; font-size:10pt; border-collapse:collapse}
+      #classPaper td, #classPaper th {border:1px solid #64748b; padding:3pt}
+      #classPaper tr {break-inside:avoid}
+      #classPaper h3 {break-after:avoid}
       .no-print { display: none !important; }
     }
     /* Mobile readable Gujarati font boost */
@@ -1404,7 +1408,12 @@ const isLocked = isCurrentDateLocked();
       document.getElementById("printClassSchool").textContent = appData.teacher.school || "કાવ્યમ એજ્યુકેશનલ વર્લ્ડ";
       document.getElementById("printClassMeta").textContent =
         `${getCurrentClassLabel()} • ${appData.teacher.stream} • ${appData.teacher.medium} • ${appData.teacher.year}`;
-      document.body.classList.add("print-class");
+      document.getElementById("classPaper")?.remove();
+      const paper = document.getElementById("classDetailsPrintArea").cloneNode(true);
+      paper.id = "classPaper";
+      paper.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+      document.body.append(paper);
+      window.addEventListener("afterprint", () => paper.remove(), {once:true});
       window.print();
     }
 
@@ -1542,7 +1551,7 @@ const isLocked = isCurrentDateLocked();
   <script src="./marks.js?v=brand1"></script>
   <script src="./admin.js?v=register1"></script>
   <script src="./results.js?v=brand1"></script>
-  <script src="./govt-duty.js?v=brand1"></script>
+  <script src="./govt-duty.js?v=brand2"></script>
   <script src="./resources.js?v=register1"></script>
   <script src="./bulk.js?v=1"></script>
   <script src="./register.js?v=2"></script>

@@ -126,7 +126,13 @@ function openScanPreview(recordId, docKey) {
   }
   const safeName = dutyEsc(doc.name || "Document");
   if (doc.type && doc.type.startsWith("image/")) {
-    win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${safeName}</title></head><body style="margin:0;background:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:10px;padding:10px;box-sizing:border-box"><div style="display:flex;gap:8px"><a href="${doc.dataUrl}" download="${safeName}" style="padding:8px 14px;background:#4f46e5;color:#fff;text-decoration:none;border-radius:8px;font-family:sans-serif;font-size:13px;font-weight:700">⬇ Download</a><button onclick="window.print()" style="padding:8px 14px;background:#fff;color:#0f172a;border:0;border-radius:8px;font-family:sans-serif;font-size:13px;font-weight:700;cursor:pointer">🖨 Print</button></div><img src="${doc.dataUrl}" style="max-width:100%;max-height:90vh;object-fit:contain;border-radius:6px"></body></html>`);
+    win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${safeName}</title>
+      <style media="print">
+        ${portalPrintFooterCSS}
+        body { display:block!important; background:white!important; min-height:0!important; padding:0!important }
+        body > div:not(.portalBrand) { display:none!important }
+        body > img { display:block; margin:auto; max-height:268mm!important; border-radius:0!important }
+      </style></head><body style="margin:0;background:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:10px;padding:10px;box-sizing:border-box">${portalBrandHTML}<div style="display:flex;gap:8px"><a href="${doc.dataUrl}" download="${safeName}" style="padding:8px 14px;background:#4f46e5;color:#fff;text-decoration:none;border-radius:8px;font-family:sans-serif;font-size:13px;font-weight:700">⬇ Download</a><button onclick="Promise.all(Array.from(document.images, img => img.decode().catch(()=>{}))).then(()=>window.print())" style="padding:8px 14px;background:#fff;color:#0f172a;border:0;border-radius:8px;font-family:sans-serif;font-size:13px;font-weight:700;cursor:pointer">🖨 Print</button></div><img src="${doc.dataUrl}" style="max-width:100%;max-height:90vh;object-fit:contain;border-radius:6px"></body></html>`);
   } else {
     win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${safeName}</title></head><body style="margin:0"><iframe src="${doc.dataUrl}" style="width:100vw;height:100vh;border:0"></iframe></body></html>`);
   }
