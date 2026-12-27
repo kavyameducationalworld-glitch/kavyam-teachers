@@ -39,7 +39,7 @@
 }
 #registerPaper{display:none}
 @media print{
- body:has(> #registerPaper)>:not(#registerPaper){display:none!important}
+ body:has(> #registerPaper)>:not(#registerPaper):not(.portalBrand){display:none!important}
  body:has(> #registerPaper),html:has(#registerPaper){height:auto!important;overflow:visible!important;background:white!important;margin:0!important}
  #registerPaper,#registerPaper *{visibility:visible!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  #registerPaper{display:block!important}

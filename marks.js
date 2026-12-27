@@ -1407,7 +1407,7 @@ function exportCanvasImagesToA4PDF(imgs, filename) {
 }
 
 // --- A4 Portrait 2-Column Subject Marksheet PDF (70 Rolls/Page) ---
-function downloadSubjectBookPDF(bookId, title) {
+async function downloadSubjectBookPDF(bookId, title) {
   const b = ensureMarksStore().subjectBooks.find(x => x.id === bookId);
   const t = b?.tests.find(x => x.title === title);
   if (!b || !t) return;
@@ -1484,11 +1484,8 @@ function downloadSubjectBookPDF(bookId, title) {
     box(0, y, 690, 88, `Examiner's Name:   ${appData.teacher.name || ""}`, 20);
     box(690, y + 35, 414, 53, "Signature: ______________________", 19);
 
-    g.fillStyle = "#312e81"; g.fillRect(0, 1565, 1104, 3);
-    g.textAlign = "left"; g.fillStyle = "#312e81"; g.font = "bold 18px Arial";
-    g.fillText(portalPrintCredit, 0, 1592);
-    g.textAlign = "right"; g.fillStyle = "#475569";
-    g.fillText(`Page ${1 + start / 70} / ${pageTotal}`, 1104, 1592);
+    await portalLogo.decode().catch(()=>{});
+    drawPrintBrand(g, 0, 1565, 1104, 42, `Page ${1 + start / 70} / ${pageTotal}`);
 
     imgs.push(atob(c.toDataURL("image/jpeg", 0.95).split(",")[1]));
   }
@@ -1498,7 +1495,7 @@ function downloadSubjectBookPDF(bookId, title) {
 }
 
 // --- A4 Portrait 2-Column Internal (20) Marksheet PDF ---
-function downloadSubjectBookInternalPDF(bookId) {
+async function downloadSubjectBookInternalPDF(bookId) {
   const b = ensureMarksStore().subjectBooks.find(x => x.id === bookId);
   if (!b) return;
   const intr = ensureBookInternal(b);
@@ -1563,11 +1560,8 @@ function downloadSubjectBookInternalPDF(bookId) {
     box(0, y, 650, 72, `Examiner's Name:   ${appData.teacher.name || ""}`, 20);
     box(650, y, 454, 72, "Signature: ______________________", 19);
 
-    g.fillStyle = "#312e81"; g.fillRect(0, 1565, 1104, 3);
-    g.textAlign = "left"; g.fillStyle = "#312e81"; g.font = "bold 18px Arial";
-    g.fillText(portalPrintCredit, 0, 1592);
-    g.textAlign = "right"; g.fillStyle = "#475569";
-    g.fillText(`Page ${1 + start / 70} / ${pageTotal}`, 1104, 1592);
+    await portalLogo.decode().catch(()=>{});
+    drawPrintBrand(g, 0, 1565, 1104, 42, `Page ${1 + start / 70} / ${pageTotal}`);
 
     imgs.push(atob(c.toDataURL("image/jpeg", 0.95).split(",")[1]));
   }

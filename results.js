@@ -1096,9 +1096,9 @@ function printInternalHTML(htmlContent, orientation = "landscape", title = "Inte
         body { padding: 0; }
       }
     </style>
-  </head><body>${finalHtml}<script>
+  </head><body>${portalBrandHTML}${finalHtml}<script>
     (function () {
-      function go() { window.print(); }
+      function go() { document.querySelector(".portalBrand img").decode().catch(()=>{}).then(()=>window.print()); }
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => setTimeout(go, 250));
       } else {
@@ -1246,7 +1246,7 @@ function printAllSubjectsInternal() {
     const orientation = isSingleCard ? "portrait" : "landscape";
 
     const clone = area.cloneNode(true);
-    if ("CSSMarginRule" in window) {
+    {
       clone.querySelectorAll(".res-sign-footer span:first-child, .res-card-footer").forEach(el => el.remove());
     }
     clone.querySelectorAll(".no-print, .res-page-break").forEach(el => el.remove());
@@ -1496,9 +1496,9 @@ function printAllSubjectsInternal() {
           body { padding: 0; }
         }
       </style>
-    </head><body>${clone.outerHTML}<script>
+    </head><body>${portalBrandHTML}${clone.outerHTML}<script>
       (function () {
-        function trigger() { window.print(); }
+        function trigger() { document.querySelector(".portalBrand img").decode().catch(()=>{}).then(()=>window.print()); }
         if (document.fonts && document.fonts.ready) {
           document.fonts.ready.then(() => setTimeout(trigger, 250));
         } else {

@@ -271,12 +271,8 @@ async function downloadMonthlyAttendancePDF() {
     drawText("Class Teacher: _____________________", 16, 546, 300, 9.5, "left", "#0f172a");
     drawText("Principal: _____________________", 826, 546, 300, 9.5, "right", "#0f172a");
 
-    // Branded Footer
-    c.fillStyle = "#4338ca";
-    c.fillRect(16, 560, 810, 1.5);
-    drawText(portalPrintCredit, 16, 576, 620, 9.5, "left", "#312e81", true);
-    drawText(`Page ${p + 1} / ${pageCount}`, 826, 576, 150, 9.5, "right", "#475569", true);
-
+    await portalLogo.decode().catch(()=>{});
+    drawPrintBrand(c, 16, 560, 810, 26, `Page ${p + 1} / ${pageCount}`);
     images.push(atob(canvas.toDataURL("image/jpeg", 0.94).split(",")[1]));
     canvas.width = 0;
   }

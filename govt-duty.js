@@ -776,7 +776,7 @@ function printGovtDutyTab() {
         body { padding: 0; }
       }
     </style>
-  </head><body>
+  </head><body>${portalBrandHTML}
     <div class="head-box">
       <h2>${dutyEsc(t.school || "BAI AVABAI HIGH SCHOOL, VALSAD")}</h2>
       <h3>${dutyEsc(tabMeta.printTitle)}</h3>
@@ -792,7 +792,7 @@ function printGovtDutyTab() {
     </div>
     <script>
       (function () {
-        function go() { window.print(); }
+        function go() { document.querySelector(".portalBrand img").decode().catch(()=>{}).then(()=>window.print()); }
         if (document.fonts && document.fonts.ready) {
           document.fonts.ready.then(() => setTimeout(go, 250));
         } else {
