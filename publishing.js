@@ -265,9 +265,10 @@ const Publishing=(()=>{
   const wide=model.format===2,fixed=wide?675:model.format===1?1697:0;
   const start=wide?125:284,limit=wide?605:fixed?1572:1910,room=limit-start;
   continuous=continuous&&!fixed;
-  let pages=[[]],y=start;
+  let pages=[[]],y=start,pending=null;
   function row(h,fn){
-   if(!continuous&&y+h>limit){pages.push([]);y=start}
+   if(!continuous&&y+h+(pending?.h||0)>limit){pages.push([]);y=start}
+   if(pending){pages.at(-1).push({...pending,y});y+=pending.h;pending=null}
    pages.at(-1).push({y,h,fn});y+=h
   }
   function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
@@ -291,8 +292,14 @@ const Publishing=(()=>{
   }
   function fit(img,w,h,crop){
    const cx=img.naturalWidth*crop/200,cy=img.naturalHeight*crop/200;
-   const sw=img.naturalWidth-2*cx,sh=img.naturalHeight-2*cy,scale=Math.min(w/sw,Math.min(h,room-24)/sh);
-   return {h:sh*scale,draw:(x,y)=>g.drawImage(img,cx,cy,sw,sh,x+(w-sw*scale)/2,y,sw*scale,sh*scale)}
+   const sw=img.naturalWidth-2*cx,sh=img.naturalHeight-2*cy,scale=Math.min(w/sw,Math.min(h,room-24-(pending?.h||0))/sh);
+   const dw=sw*scale,dh=sh*scale;
+   return {h:dh,draw(x,y){
+    x+=(w-dw)/2;
+    g.drawImage(img,cx,cy,sw,sh,x,y,dw,dh);
+    g.save();g.strokeStyle='#51718e';g.lineWidth=3;
+    g.strokeRect(x-2,y-2,dw+4,dh+4);g.restore()
+   }}
   }
   const segmenter=Intl.Segmenter&&new Intl.Segmenter('gu');
   const size=n=>wide?Math.round(n*.66):Number(n);
@@ -304,18 +311,21 @@ const Publishing=(()=>{
    let inline=heading&&!b.section&&!!b.body.trim()&&L!==8;
    last=title;
    if(heading&&!inline){
-    if(!continuous&&y+size(240)>limit){pages.push([]);y=start}
-    row(size(91),t=>{rect(55,t+size(19),8,size(52),accent);text(title,85,t+size(61),size(44),true,accent,900)})
+    pending={h:size(91),fn:t=>{rect(55,t+size(19),8,size(52),accent);text(title,85,t+size(61),size(44),true,accent,900)}}
    }
 
    // Styles use the same UTF-16 offsets as textarea selections.
-   function wrap(source,width,offset=0){
+   function wrap(source,column,offset=0,imageHeight=Infinity){
     const out=[];
-    let runs=[],used=0,max=0,indent=0;
-    function flush(){
-     out.push({runs,indent:out.length?indent:0,max,h:max?Math.ceil(max*1.55):size(32)});
+    let runs=[],used=0,max=0,indent=0,point=0,nextPoint=0,height=0,width=column,first=true;
+    function flush(newParagraph=false){
+     const h=max?Math.ceil(max*1.55):size(32);
+     out.push({runs,indent:out.length?indent+point:0,max,h});
+     height+=h;
      runs=[];used=max=0;
-     if(out.length===1)width-=indent
+     if(newParagraph){nextPoint=0;first=true}
+     point=nextPoint;
+     width=(height>=imageHeight?1090:column)-indent-point
     }
     function run(s,style={}){
      const px=size(style.size??b.size),bold=style.bold??b.bold;
@@ -329,7 +339,7 @@ const Publishing=(()=>{
      add({...label,label:true,w:indent});inline=false
     }
     for(const m of source.matchAll(/\S+|\n/g)){
-     if(m[0]==='\n'){if(!runs[0]?.label||runs.length>1)flush();continue}
+     if(m[0]==='\n'){if(!runs[0]?.label||runs.length>1)flush(true);continue}
      const word=m[0],parts=[];
      let prev,chunk='',i=m.index+offset;
      for(const item of segmenter?segmenter.segment(word):word){
@@ -341,6 +351,8 @@ const Publishing=(()=>{
      }
      parts.push(run(chunk,prev));
      const space=run(' '),total=parts.reduce((sum,r)=>sum+r.w,0);
+     const marker=first&&L!==8&&/^(?:\(?[0-9૦-૯]+[.)।]|[•●▪◦-])$/u.test(word);
+     first=false;
      if(used&&!runs.at(-1).label){
       if(used+space.w+total>width)flush();else add(space)
      }
@@ -358,6 +370,7 @@ const Publishing=(()=>{
       }
       if(piece)add({...r,s:piece,w:g.measureText(piece).width})
      }
+     if(marker&&total+space.w+indent<column-120)nextPoint=total+space.w
     }
     if(runs.length||source.endsWith('\n'))flush();
     return out
@@ -388,9 +401,14 @@ const Publishing=(()=>{
     })
    }else if([3,4,6,7].includes(L)&&pic){
     const iw=Math.min(width,600),w=1050-iw,p=fit(pic,iw,1050,b.crop),left=L===3||L===6;
-    const side=wrap(b.body,w);
+    let side=wrap(b.body,w,0,p.h);
     let num=0,height=0;
-    while(num<side.length&&height+side[num].h<=Math.min(1230,room-16)&&(L<6||height<p.h))height+=side[num++].h;
+    while(num<side.length&&height+side[num].h<=Math.min(1230,room-16-(pending?.h||0))&&height<p.h)height+=side[num++].h;
+    // A tall line that spills onto the next page gets the full width there.
+    if(height<p.h&&num<side.length){
+     inline=heading&&!b.section&&!!b.body.trim();
+     side=wrap(b.body,w,0,height)
+    }
     row(Math.max(p.h,height)+16,t=>{p.draw(left?55:1145-iw,t);for(const l of side.slice(0,num)){write(l,left?95+iw:55,t);t+=l.h}});
     paragraph(side.slice(num))
    }else{
@@ -401,6 +419,7 @@ const Publishing=(()=>{
     if(L===2)full()
    }
    if(b.caption)for(const line of lines(b.caption,1090,size(39),true))row(size(64),t=>text(line,55,t+size(47),size(39),true,accent,1090));
+   if(pending)row(0,()=>{});
    y+=size(18)
   }
   function draw(index,top=0,stripHeight=0,exporting=false){
