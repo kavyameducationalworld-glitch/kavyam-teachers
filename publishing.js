@@ -87,6 +87,9 @@ const Publishing=(()=>{
  textarea{min-height:110px;resize:vertical}button,a{width:auto;cursor:pointer;font-weight:700;font-size:14px}button:hover{border-color:#115ac0}button:disabled{opacity:.5;cursor:wait}a{color:#224bb0;overflow-wrap:anywhere}
  .primary{color:white;background:#34459d;border-color:#34459d}.green{background:#006c59;color:white;border-color:#006c59}
  .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:8px 0}.grid,.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cols{grid-template-columns:1.1fr 1fr;align-items:start}
+ .mathBox{padding:7px 10px;margin:6px 0;background:#eef4ff;border-radius:10px;color:#274988}
+ .mathBox summary{cursor:pointer;font-weight:700}.mathBox button{padding:6px 10px}.mathView{margin:8px 0;overflow:auto;background:white;text-align:center}
+ #formulaStatus{color:#ac2440;overflow-wrap:anywhere}
  .preview [hidden]{display:none}
  .preview{position:sticky;top:12px}canvas{display:block;width:100%;max-width:480px;margin:auto;border-radius:9px}
  #note:not(:empty),.info{display:block;padding:12px 16px;border-radius:10px;background:#e1f4ee;color:#07574a;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
@@ -333,8 +336,12 @@ const Publishing=(()=>{
     const out=[];
     let runs=[],used=0,max=0,indent=0,point=0,nextPoint=0,height=0,width=column,first=true;
     function flush(newParagraph=false){
-     const h=max?Math.ceil(max*1.55):size(32);
-     out.push({runs,indent:out.length?indent+point:0,max,h});
+     let base=max*1.14,depth=max*.41;
+     for(const r of runs)if(r.math){
+      base=Math.max(base,r.up+r.px*.18);depth=Math.max(depth,r.height-r.up+r.px*.18)
+     }
+     const h=max?Math.ceil(base+depth):size(32);
+     out.push({runs,indent:out.length?indent+point:0,max,h,base});
      height+=h;
      runs=[];used=max=0;
      if(newParagraph){nextPoint=0;first=true}
@@ -352,7 +359,23 @@ const Publishing=(()=>{
      indent=label.w+52;
      add({...label,label:true,w:indent});inline=false
     }
-    for(const m of source.matchAll(/\S+|\n/g)){
+    for(const m of StudioMath.tokens(source,L===9)){
+     if(m.formula){
+      const style=b.styles?.[offset+m.index]||{},px=size(style.size??b.size);
+      const shape=model.math.get(m.formula,style.color||b.color);
+      if(shape){
+       const before=source[m.index-1],space=run(' ');
+       const gap=before&&/\s/.test(before)&&used&&!runs.at(-1).label?space.w:0;
+       if(used&&(!runs[0].label||runs.length>1)&&
+         (m.formula.display||used+gap+shape.w*px>width))flush();
+       if(used&&gap)add(space);
+       const scale=Math.min(px,Math.max(1,width-used)/shape.w,(room-120)/shape.h);
+       add({math:shape.img,w:shape.w*scale,height:shape.h*scale,up:shape.up*scale,px:scale});
+       first=false;
+       if(m.formula.display&&source.slice(m.index+m[0].length).match(/^[ \t]*[^\s]/))flush();
+       continue
+      }
+     }
      if(m[0]==='\n'){if(!runs[0]?.label||runs.length>1)flush(true);continue}
      const word=m[0],parts=[];
      let prev,chunk='',i=m.index+offset;
@@ -368,7 +391,8 @@ const Publishing=(()=>{
      const marker=first&&L!==8&&/^(?:\(?[0-9૦-૯]+[.)।]|[•●▪◦○-])$/u.test(word);
      first=false;
      if(used&&!runs.at(-1).label){
-      if(used+space.w+total>width)flush();else add(space)
+      const gap=runs.at(-1).math&&!/\s/.test(source[m.index-1])?0:space.w;
+      if(used+gap+total>width)flush();else if(gap)add(space)
      }
      for(const r of parts){
       if(used+r.w<=width){add(r);continue}
@@ -391,8 +415,9 @@ const Publishing=(()=>{
    }
    function write(line,x,t){
     x+=line.indent;
-    const base=t+line.max*1.14;
+    const base=t+line.base;
     for(const r of line.runs){
+     if(r.math){g.drawImage(r.math,x,base-r.up,r.w,r.height);x+=r.w;continue}
      if(r.label)rect(x,base-r.px,7,r.px+6,accent);
      text(r.s,x+(r.label?24:0),base,r.px,r.bold,r.color,r.w);
      if(b.under&&!r.label)rect(x,base+r.px*.18,r.w,3,r.color);
@@ -549,7 +574,7 @@ const Publishing=(()=>{
    <div id="blocks"></div><div class="row">${btn('addQ','+ પ્રશ્ન / લખાણ')}${btn('addA','+ જવાબ')}</div>
    <details><summary>Draft સાચવો અને ફરી ખોલો</summary><small>આ જ ઉપકરણ અને બ્રાઉઝરમાં સચવાશે.</small>${field('key','Draft નામ')}<div class="row">${btn('draft','Save Draft')}${btn('list','યાદી જુઓ')}</div><div id="drafts"></div></details>
    <div class="row">${btn('reset','Reset')}</div></article>
-   <article class="preview"><h2>Preview</h2>
+   <article class="preview"><h2>Preview</h2><div id="formulaStatus" role="status"></div>
    ${select('format','Image Size',['Auto','A4 · 2480 × 3508','16:9 · 1920 × 1080'])}
    <div id="columnOptions" hidden>${select('columns','A4 લખાણની ગોઠવણ',['એક કૉલમ','બે કૉલમ'])}</div>
    <small id="sizeHint"></small>
@@ -580,6 +605,7 @@ const Publishing=(()=>{
    };
    on('exportBook',async()=>{
     validateImage(0);
+    await math.ready();
     await designer.exportBook(basename().replace(/\.(pdf|pptx)$/i,''))
    })
   }
@@ -622,7 +648,8 @@ const Publishing=(()=>{
    }
   }
   const kind=()=>Number(v('kind')),target=()=>folderTabs[kind()]?.[v('tab')]||kinds[kind()];
-  const model=()=>({kind:kind(),sub:v('sub'),no:v('no'),ch:v('ch'),marks:v('marks'),blocks,columns:Number(v("columns")),format:Number(v("format")),mode:Number(v('mode'))});
+  const math=StudioMath.session($('formulaStatus'),preview);
+  const model=()=>({math,kind:kind(),sub:v('sub'),no:v('no'),ch:v('ch'),marks:v('marks'),blocks,columns:Number(v("columns")),format:Number(v("format")),mode:Number(v('mode'))});
   const basename=()=>clean(v('name')||(design?[v('sub'),v('ch')].filter(Boolean).join('_'):'')||[target(),v('sub'),v('ch'),v('no')?'Q'+v('no'):'',['QA','Q','A'][Number(v('mode'))]].filter(Boolean).join('_')).replace(/\.png$/i,'')||'Kavyam';
   function imagePath(){
     const base=target()==='10_Science_100Q'?['Images','10-Science','Most Important 100 Questions']:['Images',target()];
@@ -640,7 +667,7 @@ const Publishing=(()=>{
     msg('ફોલ્ડર તૈયાર છે. ઇમેજ સાચવવા Save to Drive દબાવો.')
   });
   function preview(){
-    displayPath();
+    displayPath();math.scan(blocks);
     drawing=design?designer.compose(model()):paint(model());index=Math.min(index,drawing.count-1);
     refresh();
     $('position').textContent='ભાગ '+(index+1)+' / '+drawing.count;
@@ -733,6 +760,9 @@ const Publishing=(()=>{
        }catch(e){msg(e.message,true)}finally{loadingImages--}
       };
       const area=d.querySelector('textarea');
+      StudioMath.attach(area,(start,end,text)=>{
+       mark();replaceText(start,end,text);area.focus();preview()
+      });
       const bullet=/^[ \t]*[○•▪●◦](?:[ \t]+|$)/;
       function replaceText(from,to,value){
        area.setRangeText(value,from,to,'end');
@@ -800,6 +830,11 @@ const Publishing=(()=>{
          const segments=new Intl.Segmenter('gu').segment(b.body);
          start=segments.containing(start).index;
          const last=segments.containing(end-1);end=last.index+last.segment.length
+        }
+        for(const f of StudioMath.spans(b.body,b.layout===9)){
+         if(f.index<end&&f.index+f.raw.length>start){
+          start=Math.min(start,f.index);end=Math.max(end,f.index+f.raw.length)
+         }
         }
         const bold=!(styles[start]?.bold??b.bold);
         for(let j=start;j<end;j++){
@@ -885,7 +920,8 @@ const Publishing=(()=>{
    if(!designer?.hasImages()&&!visible.some(b=>b.body.trim()||b.images.length&&b.layout>=1&&b.layout<=7))fail('લખાણ અથવા ચિત્ર ઉમેરો.');
    if(visible.some(b=>b.layout>=1&&b.layout<=7&&b.images.length<(b.layout===5?2:1)))fail('પસંદ કરેલી ગોઠવણ માટે ચિત્ર ઉમેરો.');
   }
-  const output=(mode,one=false)=>{
+  const output=async(mode,one=false)=>{
+   await math.ready();
    validateImage(mode);
    if(design)return drawing.png(index);
    const result=paint({...model(),mode},!one);
@@ -912,6 +948,7 @@ const Publishing=(()=>{
     if(k>2||!v('no')&&k!==1)fail('વિભાગ અને પ્રશ્ન નંબર તપાસો.');
     if(k===2&&!v('title'))fail('Challengeનો વિષય લખો.');
     if(k===1)validateImage(model().mode);else{validateImage(1);validateImage(2)}
+    await math.ready();
     if(model().format&&(k===1?[model().mode]:[1,2]).some(mode=>paint({...model(),mode}).count>1))
      fail('પ્રકાશન માટે એકથી વધુ ભાગ હોય તો Auto પસંદ કરો.');
     await connect('publish');
