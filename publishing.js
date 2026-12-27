@@ -86,6 +86,7 @@ const Publishing=(()=>{
  textarea{min-height:110px;resize:vertical}button,a{width:auto;cursor:pointer;font-weight:700;font-size:14px}button:hover{border-color:#115ac0}button:disabled{opacity:.5;cursor:wait}a{color:#224bb0;overflow-wrap:anywhere}
  .primary{color:white;background:#34459d;border-color:#34459d}.green{background:#006c59;color:white;border-color:#006c59}
  .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:8px 0}.grid,.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cols{grid-template-columns:1.1fr 1fr;align-items:start}
+ .preview [hidden]{display:none}
  .preview{position:sticky;top:12px}canvas{display:block;width:100%;max-width:480px;margin:auto;border-radius:9px}
  #note:not(:empty),.info{display:block;padding:12px 16px;border-radius:10px;background:#e1f4ee;color:#07574a;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
  #note.error{background:#fff1e7;color:#9d3014}fieldset{border:0;margin:0;padding:0}
@@ -261,9 +262,12 @@ const Publishing=(()=>{
   const {kind,sub,ch,no,marks,blocks,mode}=model;
   const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
   const ink='#102749',accent=['#006c63','#ad480d','#643ba4','#a11e45','#1654a2'][kind];
-  let pages=[[]],y=284;
+  const wide=model.format===2,fixed=wide?675:model.format===1?1697:0;
+  const start=wide?125:284,limit=wide?605:fixed?1572:1910,room=limit-start;
+  continuous=continuous&&!fixed;
+  let pages=[[]],y=start;
   function row(h,fn){
-   if(!continuous&&y+h>1910){pages.push([]);y=284}
+   if(!continuous&&y+h>limit){pages.push([]);y=start}
    pages.at(-1).push({y,h,fn});y+=h
   }
   function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
@@ -287,43 +291,133 @@ const Publishing=(()=>{
   }
   function fit(img,w,h,crop){
    const cx=img.naturalWidth*crop/200,cy=img.naturalHeight*crop/200;
-   const sw=img.naturalWidth-2*cx,sh=img.naturalHeight-2*cy,scale=Math.min(w/sw,h/sh);
+   const sw=img.naturalWidth-2*cx,sh=img.naturalHeight-2*cy,scale=Math.min(w/sw,Math.min(h,room-24)/sh);
    return {h:sh*scale,draw:(x,y)=>g.drawImage(img,cx,cy,sw,sh,x+(w-sw*scale)/2,y,sw*scale,sh*scale)}
   }
+  const segmenter=Intl.Segmenter&&new Intl.Segmenter('gu');
+  const size=n=>wide?Math.round(n*.66):Number(n);
   let last='';
   for(const b of blocks){
    if((mode===1&&b.section)||(mode===2&&!b.section)||(!b.body&&!b.images.length))continue;
-   const title=b.section?'જવાબ':'પ્રશ્ન';
-   if(last!==title&&kind<3){if(!continuous&&y>1670){pages.push([]);y=284}row(91,t=>{rect(55,t+19,10,52,accent);text(title,88,t+61,44,true,accent,900)});last=title}
-   const n=Number(b.size),step=Math.ceil(n*1.55),bold=b.bold,color=b.color,L=b.layout;
-   const write=(line,x,t,w)=>{text(line,x,t+n*1.14,n,bold,color,w);if(b.under)rect(x,t+n*1.32,Math.min(w,g.measureText(line).width),3,color)};
-   const paragraph=t=>{for(const line of t)row(line?step:32,yy=>write(line,55,yy,1090))};
+   const title=b.section?'જવાબ':'પ્રશ્ન',L=b.layout,n=size(b.size);
+   const heading=last!==title&&kind<3;
+   let inline=heading&&!b.section&&!!b.body.trim()&&L!==8;
+   last=title;
+   if(heading&&!inline){
+    if(!continuous&&y+size(240)>limit){pages.push([]);y=start}
+    row(size(91),t=>{rect(55,t+size(19),8,size(52),accent);text(title,85,t+size(61),size(44),true,accent,900)})
+   }
+
+   // Styles use the same UTF-16 offsets as textarea selections.
+   function wrap(source,width,offset=0){
+    const out=[];
+    let runs=[],used=0,max=0;
+    function flush(){
+     out.push({runs,max,h:max?Math.ceil(max*1.55):size(32)});
+     runs=[];used=max=0
+    }
+    function run(s,style={}){
+     const px=size(style.size??b.size),bold=style.bold??b.bold;
+     font(px,bold);
+     return {s,px,bold,color:style.color||b.color,w:g.measureText(s).width}
+    }
+    function add(r){runs.push(r);used+=r.w;max=Math.max(max,r.px)}
+    if(inline){
+     const label=run('પ્રશ્ન',{size:44,bold:true,color:accent});
+     add({...label,label:true,w:label.w+46});inline=false
+    }
+    for(const m of source.matchAll(/\S+|\n/g)){
+     if(m[0]==='\n'){if(!runs[0]?.label||runs.length>1)flush();continue}
+     const word=m[0],parts=[];
+     let prev,chunk='',i=m.index+offset;
+     for(const item of segmenter?segmenter.segment(word):word){
+      const c=item.segment||item,style=b.styles?.[i];
+      if(chunk&&(style?.color!==prev?.color||style?.size!==prev?.size||style?.bold!==prev?.bold)){
+       parts.push(run(chunk,prev));chunk=''
+      }
+      chunk+=c;prev=style;i+=c.length
+     }
+     parts.push(run(chunk,prev));
+     const space=run(' '),total=parts.reduce((sum,r)=>sum+r.w,0);
+     if(used&&!runs.at(-1).label){
+      if(used+space.w+total>width)flush();else add(space)
+     }
+     for(const r of parts){
+      if(used+r.w<=width){add(r);continue}
+      let piece='';
+      for(const item of segmenter?segmenter.segment(r.s):r.s){
+       const c=item.segment||item;
+       font(r.px,r.bold);
+       if(used+g.measureText(piece+c).width>width){
+        if(piece)add({...r,s:piece,w:g.measureText(piece).width});
+        flush();piece=''
+       }
+       piece+=c
+      }
+      if(piece)add({...r,s:piece,w:g.measureText(piece).width})
+     }
+    }
+    if(runs.length||source.endsWith('\n'))flush();
+    return out
+   }
+   function write(line,x,t){
+    const base=t+line.max*1.14;
+    for(const r of line.runs){
+     if(r.label)rect(x,base-r.px,7,r.px+6,accent);
+     text(r.s,x+(r.label?24:0),base,r.px,r.bold,r.color,r.w);
+     if(b.under&&!r.label)rect(x,base+r.px*.18,r.w,3,r.color);
+     x+=r.w
+    }
+   }
+   const paragraph=ls=>ls.forEach(l=>row(l.h,t=>write(l,55,t)));
    const pic=b.images[0],width=1090*b.width/100;
    const full=()=>{if(pic){const p=fit(pic,width,1220,b.crop);row(p.h+24,t=>p.draw((1200-width)/2,t+8))}};
    if(L===8){
     const grid=b.body.split('\n').map(s=>s.split('|')),w=1090/Math.max(...grid.map(r=>r.length));
+    let offset=0;
     grid.forEach((r,i)=>{
-     const cells=r.map(x=>lines(x,w-22,n,bold)),count=Math.max(...cells.map(x=>x.length));
-     for(let k=0;k<count;k++)row(step,t=>cells.forEach((a,j)=>{rect(55+j*w,t,w-3,step-2,i?'#eef4fb':'#dae7fa');write(a[k]||'',65+j*w,t,w-22)}))
+     const cells=r.map(x=>{const ls=wrap(x,Math.max(1,w-22),offset);offset+=x.length+1;return ls});
+     const count=Math.max(1,...cells.map(x=>x.length));
+     for(let k=0;k<count;k++){
+      const h=Math.max(Math.ceil(n*1.55),...cells.map(a=>a[k]?.h||0));
+      row(h,t=>cells.forEach((a,j)=>{rect(55+j*w,t,w-3,h-2,i?'#eef4fb':'#dae7fa');if(a[k])write(a[k],65+j*w,t)}))
+     }
     })
    }else if([3,4,6,7].includes(L)&&pic){
     const iw=Math.min(width,600),w=1050-iw,p=fit(pic,iw,1050,b.crop),left=L===3||L===6;
-    const side=lines(b.body,w,n,bold),num=Math.min(side.length,L>=6?Math.ceil(p.h/step):Math.floor(1230/step));
-    row(Math.max(p.h,num*step)+16,t=>{p.draw(left?55:1145-iw,t);side.slice(0,num).forEach((l,i)=>write(l,left?95+iw:55,t+step*i,w))});
+    const side=wrap(b.body,w);
+    let num=0,height=0;
+    while(num<side.length&&height+side[num].h<=Math.min(1230,room-16)&&(L<6||height<p.h))height+=side[num++].h;
+    row(Math.max(p.h,height)+16,t=>{p.draw(left?55:1145-iw,t);for(const l of side.slice(0,num)){write(l,left?95+iw:55,t);t+=l.h}});
     paragraph(side.slice(num))
    }else{
     if(L===1)full();
     if(L===5&&pic){const pair=b.images.slice(0,2).map(x=>fit(x,530,1000,b.crop));row(Math.max(...pair.map(x=>x.h))+15,t=>pair.forEach((p,i)=>p.draw(55+i*560,t)))}
-    if(L===9)row(step+20,t=>{rect(50,t,1100,step+12,'#edf7f6');write(b.body,70,t+5,1060)});
-    else paragraph(lines(b.body,1090,n,bold));
+    if(L===9)for(const l of wrap(b.body,1060))row(l.h+20,t=>{rect(50,t,1100,l.h+12,'#edf7f6');write(l,70,t+5)});
+    else paragraph(wrap(b.body,1090));
     if(L===2)full()
    }
-   if(b.caption)for(const line of lines(b.caption,1090,39,true))row(64,t=>text(line,55,t+47,39,true,accent,1090));
-   y+=18
+   if(b.caption)for(const line of lines(b.caption,1090,size(39),true))row(size(64),t=>text(line,55,t+size(47),size(39),true,accent,1090));
+   y+=size(18)
   }
-  function draw(index,top=0,stripHeight=0){
-    const rows=pages[index],end=rows.at(-1),h=Math.max(780,(end?end.y+end.h:420)+125);
-    canvas.width=1200;canvas.height=stripHeight||Math.ceil(h);g.translate(0,-top);rect(0,0,1200,Math.ceil(h),'white');
+  function draw(index,top=0,stripHeight=0,exporting=false){
+    const rows=pages[index],end=rows.at(-1),h=fixed||Math.max(780,(end?end.y+end.h:420)+125);
+    canvas.width=exporting&&fixed?(wide?1920:2480):1200;
+    canvas.height=exporting&&fixed?(wide?1080:3508):stripHeight||Math.ceil(h);
+    if(exporting&&fixed)g.scale(canvas.width/1200,canvas.height/h);
+    g.translate(0,-top);rect(0,0,1200,Math.ceil(h),'white');
+    if(wide){
+     rect(0,0,1200,66,ink);rect(0,66,1200,5,'#ffcb63');
+     if(portalLogo.naturalWidth){
+      g.drawImage(portalLogo,35,6,54,54);g.globalAlpha=.05;g.drawImage(portalLogo,460,220,280,280);g.globalAlpha=1
+     }
+     text('Kavyam Classes',105,45,34,true,'#ffcb63',300);
+     text(kind===4?sub:kinds[kind],430,44,26,true,'white',500);
+     text([no?'#'+no:'',marks?marks+' ગુણ':''].filter(Boolean).join(' • '),960,44,26,true,'white',205);
+     rect(0,71,1200,44,'#edf4fc');
+     text([kind===4?'':sub,ch].filter(Boolean).join(' • '),55,103,26,true,accent,960);
+     if(pages.length>1)text((index+1)+' / '+pages.length,1040,103,24,true,accent,135);
+    }else{
     rect(0,0,1200,171,ink);rect(0,171,1200,8,'#ffcb63');
     if(portalLogo.naturalWidth){
      g.save();g.beginPath();g.arc(101,84,58,0,7);g.clip();g.drawImage(portalLogo,43,26,116,116);g.restore();
@@ -333,17 +427,24 @@ const Publishing=(()=>{
     text(kind===4?sub:kinds[kind],190,135,37,true,'white',765);text(no?'#'+no:'',963,marks?72:91,53,true,'white',194);if(marks)text(marks+' ગુણ',963,134,38,true,'#ffcb63',192);
     rect(0,179,1200,86,'#edf4fc');text([kind===4?'':sub,ch].filter(Boolean).join(' • '),55,237,40,true,accent,continuous?1090:930);
     if(!continuous&&pages.length>1)text((index+1)+' / '+pages.length,1002,237,36,true,accent,151);
+    }
     for(const r of rows)if(r.y+r.h+30>=top&&r.y<top+canvas.height+30)r.fn(r.y);
+    if(wide){
+     rect(0,h-55,1200,55,ink);rect(0,h-55,1200,4,'#ffcb63');
+     text('Manish Sir  •  9099883075',44,h-16,24,true,'#ffcb63',460);
+     text('Created with Kavyam Educational World',640,h-16,23,true,'white',526);
+    }else{
     rect(0,h-100,1200,100,ink);rect(0,h-100,1200,6,'#ffcb63');
     text('Manish Sir  •  9099883075',44,h-37,34,true,'#ffcb63',460);
     text('Created with Kavyam Educational World',538,h-37,30,true,'white',620);
+    }
     return canvas
   }
   return {draw,count:pages.length,async png(index=0){
     const last=pages[index].at(-1);
     const height=Math.ceil(last?last.y+last.h+125:780);
     if(continuous&&height>8000&&typeof CompressionStream==='function')return tallPNG(height,draw);
-    const blob=await new Promise(ok=>draw(index).toBlob(ok,'image/png'));
+    const blob=await new Promise(ok=>draw(index,0,0,true).toBlob(ok,'image/png'));
     if(!blob)fail('આ બ્રાઉઝરમાં લાંબી PNG બની નથી. Chrome અપડેટ કરીને ફરી પ્રયાસ કરો.');
     return blob;
   }}
@@ -360,7 +461,9 @@ const Publishing=(()=>{
    <div id="blocks"></div><div class="row">${btn('addQ','+ પ્રશ્ન / લખાણ')}${btn('addA','+ જવાબ')}</div>
    <details><summary>Draft સાચવો અને ફરી ખોલો</summary><small>આ જ ઉપકરણ અને બ્રાઉઝરમાં સચવાશે.</small>${field('key','Draft નામ')}<div class="row">${btn('draft','Save Draft')}${btn('list','યાદી જુઓ')}</div><div id="drafts"></div></details>
    <div class="row">${btn('reset','Reset')}</div></article>
-   <article class="preview"><h2>Mobile Preview</h2>
+   <article class="preview"><h2>Preview</h2>
+   ${select('format','Image Size',['Auto','A4 · 2480 × 3508','16:9 · 1920 × 1080'])}
+   <small id="sizeHint"></small>
    ${select('mode','ચિત્રમાં શું જોઈએ?',['પ્રશ્ન + જવાબ','માત્ર પ્રશ્ન','માત્ર જવાબ'])}
    <canvas id="preview"></canvas><div class="row">${btn('prev','‹')}<span id="position"></span>${btn('next','›')}</div>
    ${field('name','ફાઇલનું નામ • વૈકલ્પિક')}
@@ -374,7 +477,7 @@ const Publishing=(()=>{
    </article></div>`;
   let blocks=[block(),block(1)],index=0,history=[],future=[],drawing,version=0;
   const kind=()=>Number(v('kind')),target=()=>folderTabs[kind()]?.[v('tab')]||kinds[kind()];
-  const model=()=>({kind:kind(),sub:v('sub'),no:v('no'),ch:v('ch'),marks:v('marks'),blocks,mode:Number(v('mode'))});
+  const model=()=>({kind:kind(),sub:v('sub'),no:v('no'),ch:v('ch'),marks:v('marks'),blocks,format:Number(v("format")),mode:Number(v('mode'))});
   const basename=()=>clean(v('name')||[target(),v('sub'),v('ch'),v('no')?'Q'+v('no'):'',['QA','Q','A'][Number(v('mode'))]].filter(Boolean).join('_')).replace(/\.png$/i,'')||'Kavyam';
   function imagePath(){
     const base=target()==='10_Science_100Q'?['Images','10-Science','Most Important 100 Questions']:['Images',target()];
@@ -396,7 +499,8 @@ const Publishing=(()=>{
     drawing=paint(model());index=Math.min(index,drawing.count-1);
     const c=drawing.draw(index),p=$('preview');p.width=c.width;p.height=c.height;p.getContext('2d').drawImage(c,0,0);
     $('position').textContent='ભાગ '+(index+1)+' / '+drawing.count;
-    $('prev').disabled=!index;$('next').disabled=index===drawing.count-1;$('all').hidden=drawing.count===1;
+    $('prev').disabled=!index;$('next').disabled=index===drawing.count-1;$('all').hidden=drawing.count===1||!!model().format;
+    $('sizeHint').textContent=model().format?'દરેક ભાગ અલગ PNGમાં ડાઉનલોડ અથવા Driveમાં સાચવો. બધા ભાગ એક PNGમાં લેવા Auto પસંદ કરો.':'લખાણ પ્રમાણે ઊંચાઈ વધશે.';
     $('name').placeholder=basename()+'.png';$('publish').hidden=kind()>2
   }
   function targets(){
@@ -412,6 +516,14 @@ const Publishing=(()=>{
       const d=document.createElement('div');d.className='block';
       d.innerHTML=`<div class="row"><strong>${i+1} · ${kind()===4?'લખાણ':b.section?'જવાબ':'પ્રશ્ન'}</strong><button>↑</button><button>↓</button><button>કાઢો</button></div>
        <textarea aria-label="લખાણ ${i+1}" placeholder="ગુજરાતીમાં લખો કે પેસ્ટ કરો…" data-k="body"></textarea>
+       <div class="row">
+        <span>શબ્દો પસંદ કરો</span>
+        <input class="tint" type="color" value="#ae153b" aria-label="પસંદ કરેલો રંગ" style="width:42px;height:36px;padding:2px">
+        <button class="applyTint">રંગ લગાવો</button>
+        <button class="boldSelection" title="બોલ્ડ ચાલુ / બંધ">B</button>
+        <button class="grow">A+</button><button class="shrink">A−</button>
+        <button class="clearStyle">મૂળ શૈલી</button>
+       </div>
        <select aria-label="ચિત્રની ગોઠવણ" data-k="layout">${options(layouts)}</select>
        <div class="pics"><input type="file" accept="image/png,image/jpeg,image/webp" multiple><small></small>
        <div class="grid"><label>પહોળાઈ %<input type="range" min="25" max="100" step="5" data-k="width"></label>
@@ -435,9 +547,50 @@ const Publishing=(()=>{
         blocks.splice(i+1,0,...imgs.slice(count).map((img,j)=>({...block(b.section),layout:1,width:90,files:[files[j+count]],images:[img]})));edit()
        }catch(e){msg(e.message,true)}
       };
+      const area=d.querySelector('textarea');
+      function styleSelection(action){
+       let start=area.selectionStart,end=area.selectionEnd;
+       if(start===end){msg('પહેલાં લખાણમાં શબ્દો પસંદ કરો.',true);return}
+       if(Intl.Segmenter){
+        const segments=new Intl.Segmenter('gu').segment(b.body);
+        start=segments.containing(start).index;
+        const last=segments.containing(end-1);end=last.index+last.segment.length
+       }
+       mark();
+       const styles={...b.styles},bold=!(styles[start]?.bold??b.bold);
+       for(let j=start;j<end;j++){
+        const st={...styles[j]};
+        if(action==='clear'){delete styles[j];continue}
+        if(action==='bold')st.bold=bold;
+        else if(typeof action==='number')st.size=Math.max(28,Math.min(120,(st.size??b.size)+action));
+        else st.color=action;
+        styles[j]=st
+       }
+       b.styles=styles;area.focus({preventScroll:true});area.setSelectionRange(start,end);
+       msg('');preview()
+      }
+      d.querySelector('.tint').onchange=e=>styleSelection(e.target.value);
+      d.querySelector('.applyTint').onclick=()=>styleSelection(d.querySelector('.tint').value);
+      d.querySelector('.boldSelection').onclick=()=>styleSelection('bold');
+      d.querySelector('.grow').onclick=()=>styleSelection(6);
+      d.querySelector('.shrink').onclick=()=>styleSelection(-6);
+      d.querySelector('.clearStyle').onclick=()=>styleSelection('clear');
+      function shiftStyles(next){
+       const old=b.body,delta=next.length-old.length;
+       let start=0,end=old.length;
+       while(start<Math.min(old.length,next.length,area.selectionStart)&&old[start]===next[start])start++;
+       while(end>start&&end+delta>start&&old[end-1]===next[end-1+delta])end--;
+       const moved={};
+       for(const [key,style] of Object.entries(b.styles)){
+        const j=Number(key);
+        if(j<start)moved[j]=style;
+        else if(j>=end)moved[j+delta]=style
+       }
+       b.styles=moved
+      }
       for(const a of d.querySelectorAll('[data-k]')){
        const k=a.dataset.k,prop=a.type==='checkbox'?'checked':'value';a[prop]=b[k];
-       a.oninput=()=>{mark();b[k]=typeof b[k]==='number'?Number(a[prop]):a[prop];toggle();preview()}
+       a.oninput=()=>{mark();if(k==='body'&&b.styles)shiftStyles(a.value);b[k]=typeof b[k]==='number'?Number(a[prop]):a[prop];toggle();preview()}
       }
       $('blocks').append(d)
     });preview()
@@ -445,16 +598,16 @@ const Publishing=(()=>{
   function init(){
    blocks=[block(),block(1)];history=[];future=[];index=0;
    for(const id of ['sub','no','ch','marks','title','folder','name','key'])$(id).value='';
-   $('mode').value='0';targets();if(kind()<3)$('tab').onchange();edit()
+   $('format').value=$('mode').value='0';targets();if(kind()<3)$('tab').onchange();edit()
   }
   $('kind').onchange=()=>{targets();if(kind()<3)$('tab').onchange();else $('sub').value='';edit()};
-  for(const id of ['sub','ch','marks','no','name','mode'])$(id).oninput=()=>{index=0;preview()};
+  for(const id of ['sub','ch','marks','no','name','mode','format'])$(id).oninput=()=>{index=0;preview()};
   $('reset').onclick=()=>{if(confirm('હાલનું લખાણ અને ચિત્રો દૂર કરવાં છે?')){init();msg('');$('links').replaceChildren()}};
   $('undo').onclick=()=>{if(history.length){future.push(snapshot());blocks=history.pop();edit()}};
   $('redo').onclick=()=>{if(future.length){history.push(snapshot());blocks=future.pop();edit()}};
   $('addQ').onclick=()=>{mark();blocks.push(block());edit()};$('addA').onclick=()=>{mark();blocks.push(block(1));edit()};
   $('prev').onclick=()=>{index--;preview()};$('next').onclick=()=>{index++;preview()};
-  const keys=['kind','tab','sub','no','ch','marks','title','name','folder','mode'];
+  const keys=['kind','tab','sub','no','ch','marks','title','name','folder','mode','format'];
   on('draft',async()=>{
     const name=v('key')||basename();if(await local('get',name)&&!confirm('આ નામનો Draft બદલવો છે?'))return;
     await local('put',{form:Object.fromEntries(keys.map(k=>[k,v(k)])),blocks:blocks.map(b=>({...b,images:[]}))},name);msg('Draft સાચવ્યો · '+name)
@@ -465,7 +618,7 @@ const Publishing=(()=>{
    on('open',async()=>{
     const name=ids[v('draftId')],d=await local('get',name);
     for(const b of d.blocks)b.images=await Promise.all(b.files.map(imageFrom));
-    $('kind').value=d.form.kind;targets();for(const k of keys)$(k).value=d.form[k];
+    $('kind').value=d.form.kind;targets();for(const k of keys)$(k).value=d.form[k]??'0';
     $('key').value=name;blocks=d.blocks;history=[];future=[];index=0;edit();msg('Draft ખોલ્યો.')
    })
   });
@@ -476,7 +629,9 @@ const Publishing=(()=>{
   }
   const output=(mode,one=false)=>{
    validateImage(mode);
-   return paint({...model(),mode},!one).png(one?index:0)
+   const result=paint({...model(),mode},!one);
+   if(!one&&result.count>1)fail('પ્રકાશન માટે એકથી વધુ ભાગ હોય તો Auto પસંદ કરો.');
+   return result.png(one?index:0)
   };
   async function download(one){
    try{
@@ -487,17 +642,19 @@ const Publishing=(()=>{
    }catch(e){msg(e.message,true)}
   }
   $('download').onclick=()=>download(true);$('all').onclick=()=>download(false);
-  async function cloud(mode,suffix=''){
-   const blob=await output(mode);
+  async function cloud(mode,suffix='',one=false){
+   const blob=await output(mode,one);
    const id=await upload(blob,basename()+suffix+'.png',imagePath());
    log(drive(id),basename()+suffix);return id
   }
-  on('saveCloud',async()=>{await connect('upload');await cloud(model().mode);msg('Driveમાં સાચવ્યું. શીટ બદલાઈ નથી.')});
+  on('saveCloud',async()=>{await connect('upload');await cloud(model().mode,model().format&&drawing.count>1?'-'+(index+1):'',!!model().format);msg('Driveમાં સાચવ્યું. શીટ બદલાઈ નથી.')});
   on('publish',async()=>{
     const tab=target(),k=kind(),question=blocks.filter(b=>!b.section).map(b=>b.body).join('\n').trim(),answer=blocks.filter(b=>b.section).map(b=>b.body).join('\n').trim();
     if(k>2||!v('no')&&k!==1)fail('વિભાગ અને પ્રશ્ન નંબર તપાસો.');
     if(k===2&&!v('title'))fail('Challengeનો વિષય લખો.');
     if(k===1)validateImage(model().mode);else{validateImage(1);validateImage(2)}
+    if(model().format&&(k===1?[model().mode]:[1,2]).some(mode=>paint({...model(),mode}).count>1))
+     fail('પ્રકાશન માટે એકથી વધુ ભાગ હોય તો Auto પસંદ કરો.');
     await connect('publish');
     const book=k?DAY:PDF,rows=await read(book,tab,'A1:G1000');
     if(rows[0]?.[k===0?4:k===1?1:6]!==['Answer URL','ContentURL','Answer Image URL'][k])fail('શીટની કૉલમ તપાસો.');
