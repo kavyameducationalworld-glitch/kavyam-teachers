@@ -35,21 +35,33 @@ function createDesigner({$,v,on,msg,root,local,field,btn,select,paint,imageFrom,
  <div id="floatTools" hidden><div class="row"><select aria-label="ચિત્ર" id="picture"></select>${btn('removePicture','ચિત્ર કાઢો')}</div>
  <label>કદ<input type="range" id="zoom" min="5" max="100"></label>
  <div class="grid"><label>ડાબે / જમણે<input id="xPos" type="range" max="100"></label><label>ઉપર / નીચે<input id="yPos" type="range" max="100"></label></div></div></details>`);
- let classLogo=null,logoRevision=0;
+ let classLogo=null,logoRevision=0,logoReady;
+ const standardLogo=wide?null:new Image();
+ async function logos(){
+  await portalLogo.decode();
+  if(!wide){
+   await logoReady;
+   if(!classLogo)throw Error('હેડરનો લોગો લોડ થયો નથી. ફરી પ્રયાસ કરો અથવા લોગો પસંદ કરો.')
+  }
+ }
  if(!wide){
   editor.querySelector('small').textContent='પ્રશ્ન–જવાબ પસંદ કરો. આગળનો પ્રશ્ન એ જ પાનાની બાકીની જગ્યામાં શરૂ થશે. Draft સાચવીને ફરી ફેરફાર કરી શકશો.';
   $('heading').closest('label').hidden=true;
-  $('foot').closest('label').insertAdjacentHTML('beforebegin','<label>Kavyam Classes લોગો<input type="file" id="classLogo" accept="image/png,image/jpeg,image/webp"></label><small id="logoInfo">પસંદ કરેલો લોગો આ બ્રાઉઝરમાં સચવાશે.</small>'+btn('clearLogo','લોગો દૂર કરો'));
+  $('foot').closest('label').insertAdjacentHTML('beforebegin','<label>હેડરનો લોગો<input type="file" id="classLogo" accept="image/png,image/jpeg,image/webp"></label><small id="logoInfo">પસંદ કરેલો લોગો આ બ્રાઉઝરમાં સચવાશે.</small>'+btn('clearLogo','મૂળ લોગો પાછો મૂકો'));
   const key=['branding','class-logo'];
   function applyLogo(img){
-   classLogo=img;$('clearLogo').hidden=!img;
-   $('logoInfo').textContent=img?'દરેક PDF પાનાના હેડર અને વૉટરમાર્કમાં આ લોગો આવશે.':'પસંદ કરેલો લોગો આ બ્રાઉઝરમાં સચવાશે.';
+   classLogo=img||standardLogo;$('clearLogo').hidden=!img;
+   $('logoInfo').textContent=img?'હેડરમાં પસંદ કરેલો લોગો છે. વૉટરમાર્કમાં ગોળ K રહેશે.':'હેડરમાં Kavyam Classes અને વૉટરમાર્કમાં ગોળ K રહેશે.';
    preview()
   }
   $('clearLogo').hidden=true;
-  local('get',key).then(async file=>{
-   if(file){const img=await imageFrom(file);if(!logoRevision)applyLogo(img)}
-  }).catch(()=>{});
+  standardLogo.src='./classes-logo.png';
+  logoReady=(async()=>{
+   const file=await local('get',key).catch(()=>null);
+   const custom=file?await imageFrom(file).catch(()=>null):null;
+   if(!custom)await standardLogo.decode();
+   if(!logoRevision)applyLogo(custom)
+  })().catch(()=>msg('મૂળ લોગો લોડ થયો નથી.',true));
   $('classLogo').onchange=async e=>{
    const file=e.target.files[0];if(!file)return;
    e.target.value='';const rev=++logoRevision;
@@ -60,8 +72,12 @@ function createDesigner({$,v,on,msg,root,local,field,btn,select,paint,imageFrom,
    }catch(err){msg(err.message,true)}
   };
   $('clearLogo').onclick=async()=>{
-   logoRevision++;applyLogo(null);
-   try{await local('delete',key)}catch(err){msg(err.message,true)}
+   const rev=++logoRevision;
+   try{
+    await standardLogo.decode();
+    if(rev!==logoRevision)return;
+    applyLogo(null);await local('delete',key)
+   }catch(err){msg(err.message,true)}
   }
  }
  const canvas=$('preview');
@@ -185,12 +201,11 @@ function createDesigner({$,v,on,msg,root,local,field,btn,select,paint,imageFrom,
    const {x,y,w,ph}=dimensions(p);g.drawImage(p.img,x,y,w,ph)
   }
   const wm=wide?260:460;
-  if(!wide&&classLogo){
-   const ratio=classLogo.naturalWidth/classLogo.naturalHeight;
-   const width=Math.min(700,wm*ratio);
-   g.globalAlpha=.055;g.drawImage(classLogo,600-width/2,(top+bottom-width/ratio)/2,width,width/ratio);g.globalAlpha=1
-  }else if(wide&&portalLogo.naturalWidth){
-   g.globalAlpha=.055;g.drawImage(portalLogo,600-wm/2,(top+bottom-wm)/2,wm,wm);g.globalAlpha=1
+  if(portalLogo.naturalWidth){
+   g.save();
+   if(!wide){g.beginPath();g.arc(600,(top+bottom)/2,wm/2,0,Math.PI*2);g.clip()}
+   g.globalAlpha=.055;g.drawImage(portalLogo,600-wm/2,(top+bottom-wm)/2,wm,wm);
+   g.restore()
   }
   g.lineWidth=5;g.strokeStyle=v('border');g.strokeRect(5,5,1190,h-10);
   g.restore();return c
@@ -213,7 +228,7 @@ function createDesigner({$,v,on,msg,root,local,field,btn,select,paint,imageFrom,
   }
   function draw(i,exporting=false){return decorate(pages[i](exporting),i,count)}
   layout={count,draw,async png(i){
-   if(wide)await portalLogo.decode();
+   await logos();
    return new Promise((ok,no)=>draw(i,true).toBlob(b=>b?ok(b):no(Error('PNG બની નથી.'))))
   }};
   return layout
@@ -239,7 +254,7 @@ function createDesigner({$,v,on,msg,root,local,field,btn,select,paint,imageFrom,
   })
  }
  async function exportBook(name){
-  await Promise.all([library(),wide?portalLogo.decode():null,document.fonts.ready]);
+  await Promise.all([library(),logos(),document.fonts.ready]);
   const doc=wide?new window.PptxGenJS():await window.PDFLib.PDFDocument.create();
   if(wide)doc.layout='LAYOUT_WIDE';
   for(let i=0;i<layout.count;i++){
