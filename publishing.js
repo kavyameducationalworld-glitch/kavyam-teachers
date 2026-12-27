@@ -46,7 +46,7 @@ const Publishing=(()=>{
  const append=(book,tab,range,row)=>req(values(book,tab,range)+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS','POST',{values:[row]});
  const files=api+'drive/v3/files',folderType='application/vnd.google-apps.folder';
  const clean=s=>s.replace(/[\\/:*?"<>|']/g,'-').trim().slice(0,140);
- async function upload(blob,name,path){
+ async function ensureStudioFolder(path){
    let parent='root';
    for(const p of ['Kavyam Studio',...path]){
      const folder=clean(p)||'General';
@@ -54,6 +54,10 @@ const Publishing=(()=>{
      const existing=(await req(files+'?q='+enc(q)+'&fields=files(id,appProperties)')).files.find(f=>f.appProperties?.kavyam==='studio');
      parent=(existing||await req(files,'POST',{name:folder,mimeType:folderType,parents:[parent],appProperties:{kavyam:'studio'}})).id;
    }
+   return parent;
+ }
+ async function upload(blob,name,path){
+   const parent=await ensureStudioFolder(path);
    const b='kavyam_'+crypto.randomUUID();
    const meta={name,parents:[parent],appProperties:{kavyam:'studio'}};
    const payload=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${blob.type}\r\n\r\n`,blob,`\r\n--${b}--\r\n`],{type:'multipart/related; boundary='+b});
@@ -331,7 +335,10 @@ const Publishing=(()=>{
    <canvas id="preview"></canvas><div class="row">${btn('prev','‹')}<span id="position"></span>${btn('next','›')}</div>
    ${field('name','ફાઇલનું નામ • વૈકલ્પિક')}
    <div class="row">${btn('download','Download PNG','primary')}${btn('all','બધા ભાગ એક PNGમાં')}</div>
-   <details><summary>Drive અને પ્રકાશન</summary>${field('folder','Studio હેઠળ ફોલ્ડરનું નામ • વૈકલ્પિક')}
+   <details><summary>Drive અને પ્રકાશન</summary>${field('folder','પેટા ફોલ્ડરનું નામ • વૈકલ્પિક')}
+   <small id="drivePath" class="info"></small>
+   ${btn('prepareFolder','Drive ફોલ્ડર બનાવો / ખોલો')}
+   <small>પ્રથમ Save વખતે પણ આ ફોલ્ડર આપમેળે બનશે. ફોલ્ડર બનાવવાથી કોઈ ઇમેજ કે શીટ જાહેર થતી નથી.</small>
    <small>Save to Drive પસંદ કરેલું ચિત્ર સાચવશે. Publish માટે 100 Questions અને Challengeમાં પ્રશ્ન તથા જવાબની અલગ ઇમેજ જશે. Daily માટે Preview પ્રમાણે ઇમેજ જશે.</small>
    <div class="row">${btn('saveCloud','Save to Drive')}${btn('publish','Save & Publish','green')}</div></details>
    </article></div>`;
@@ -339,7 +346,23 @@ const Publishing=(()=>{
   const kind=()=>Number(v('kind')),target=()=>folderTabs[kind()]?.[v('tab')]||kinds[kind()];
   const model=()=>({kind:kind(),sub:v('sub'),no:v('no'),ch:v('ch'),marks:v('marks'),blocks,mode:Number(v('mode'))});
   const basename=()=>clean(v('name')||[target(),v('sub'),v('ch'),v('no')?'Q'+v('no'):'',['QA','Q','A'][Number(v('mode'))]].filter(Boolean).join('_')).replace(/\.png$/i,'')||'Kavyam';
+  function imagePath(){
+    const base=target()==='10_Science_100Q'?['Images','10-Science','Most Important 100 Questions']:['Images',target()];
+    const extra=v('folder')||(target()==='10_Science_100Q'?'':v('ch')||'General');
+    return extra?[...base,clean(extra)]:base
+  }
+  function displayPath(){
+   $('drivePath').textContent=['Kavyam Studio',...imagePath()].join(' → ')
+  }
+  $('folder').oninput=displayPath;
+  on('prepareFolder',async()=>{
+    await connect('upload');
+    const id=await ensureStudioFolder(imagePath());
+    log('https://drive.google.com/drive/folders/'+id,'Drive ફોલ્ડર ખોલો · '+imagePath().at(-1));
+    msg('ફોલ્ડર તૈયાર છે. ઇમેજ સાચવવા Save to Drive દબાવો.')
+  });
   function preview(){
+    displayPath();
     drawing=paint(model());index=Math.min(index,drawing.count-1);
     const c=drawing.draw(index),p=$('preview');p.width=c.width;p.height=c.height;p.getContext('2d').drawImage(c,0,0);
     $('position').textContent='ભાગ '+(index+1)+' / '+drawing.count;
@@ -431,7 +454,7 @@ const Publishing=(()=>{
   $('download').onclick=()=>download(true);$('all').onclick=()=>download(false);
   async function cloud(mode,suffix=''){
    const blob=await new Promise(ok=>output(mode).toBlob(ok));
-   const id=await upload(blob,basename()+suffix+'.png',['Images',target(),v('folder')||v('ch')||'General']);
+   const id=await upload(blob,basename()+suffix+'.png',imagePath());
    log(drive(id),basename()+suffix);return id
   }
   on('saveCloud',async()=>{await connect('upload');await cloud(model().mode);msg('Driveમાં સાચવ્યું. શીટ બદલાઈ નથી.')});
