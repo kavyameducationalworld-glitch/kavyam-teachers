@@ -462,6 +462,7 @@ const Publishing=(()=>{
  }
 
 
+ const channelURL='https://whatsapp.com/channel/0029VbEdv7w4Spk7e0Yscx0W';
  const calendar=api+'calendar/v3/calendars/primary/events';
  const india=t=>new Date(new Date(t).getTime()+19800000).toISOString().slice(0,16);
  const display=t=>india(t).slice(0,10).split('-').reverse().join('-')+' • '+india(t).slice(11)+' IST';
@@ -476,7 +477,11 @@ const Publishing=(()=>{
   ${select('access','લિંક કોને બતાવવી?',['ફક્ત Calendar • શીટમાં મૂકશો નહીં','જાહેર • Live Class શીટમાં મૂકો'])}
   <p>ખાનગી ક્લાસમાં પ્રવેશ માટે Meetમાં Host controls તપાસો. ફક્ત આ પેનલમાં બનાવેલા ક્લાસ અહીં દેખાશે.</p>
   <div class="row">${btn('schedule','Meet બનાવો','green')}${btn('new','નવો ક્લાસ')}${btn('load','મારા ક્લાસ','primary')}</div>
-  </article><div id="events"></div>`;
+  <details><summary>Google API તપાસો</summary>
+   <small>ફક્ત ઍક્સેસ તપાસાશે. કોઈ ફાઇલ, મીટિંગ કે શીટમાં ફેરફાર થશે નહીં.</small>
+   <div class="row">${btn('checkFiles','Drive અને Sheets')}${btn('checkMeet','Calendar અને Sheets')}</div>
+   <div id="checks" role="status"></div>
+  </details></article><div id="events"></div>`;
   let current=null,events=[];
   const prop=e=>e.extendedProperties.private;
   function set(e){
@@ -487,14 +492,79 @@ const Publishing=(()=>{
     $('access').value=p.public==='yes'?'1':'0';
     $('start').value=india(e?e.start.dateTime:Date.now()+3600000);$('end').value=india(e?e.end.dateTime:Date.now()+7200000);
   }
+  async function diagnose(mode){
+    const results=$('checks');
+    results.replaceChildren();
+    await connect(mode);
+    const tasks=mode==='publish'?[
+      ['Drive',files+'?pageSize=1&fields=files(id)',r=>Array.isArray(r.files)],
+      ['PDF Manager',values(PDF,'9_Maths','A1:B1'),r=>r.values?.[0]?.[0]==='Chapter No']
+    ]:[['Calendar',calendar+'?maxResults=1&fields=kind',r=>r.kind==='calendar#events']];
+    tasks.push(['Live Class',values(DAY,'Live Class','A1:G1'),r=>r.values?.[0]?.[5]==='Meet Link']);
+    for(const [label,url,valid] of tasks){
+      const line=document.createElement('p');results.append(line);
+      try{line.textContent=label+(valid(await req(url))?' ✓ વાંચી શકાય છે':' • માળખું તપાસો')}
+      catch(e){line.textContent=label+' • '+e.message}
+    }
+  }
+  on('checkFiles',()=>diagnose('publish'));
+  on('checkMeet',()=>diagnose('meet'));
+  function announcement(e){
+    const p=prop(e),ended=Date.parse(e.end.dateTime)<=Date.now();
+    return [
+      ended?'🎓 Kavyam Classes • વર્ગ પૂર્ણ':'📚 Kavyam Classes • Live Class','',
+      'ધોરણ '+p.std+'  |  '+p.subject,'વિષયવસ્તુ • '+p.topic,
+      p.teacher?'👨‍🏫 '+p.teacher:'',
+      '📅 '+display(e.start.dateTime).split(' • ')[0],
+      '🕒 '+india(e.start.dateTime).slice(11)+' થી '+(india(e.start.dateTime).slice(0,10)!==india(e.end.dateTime).slice(0,10)?display(e.end.dateTime):india(e.end.dateTime).slice(11)+' IST'),
+      !ended&&e.hangoutLink?'\n🎥 ક્લાસમાં જોડાવા માટે\n'+e.hangoutLink:'',
+      p.notes?'\n📖 અભ્યાસ સામગ્રી\n'+p.notes:'',
+      p.record?'\n▶️ રેકોર્ડિંગ\n'+p.record:'',
+      '\nKavyam Educational World'
+    ].filter(Boolean).join('\n')
+  }
   function card(e,i){
     const p=prop(e),t=Date.parse(e.start.dateTime),end=Date.parse(e.end.dateTime);
     const status=Date.now()<t?'Upcoming':Date.now()<end?'Live now':'Completed';
-    const message=[e.summary,display(t)+' – '+india(end).slice(11),p.teacher,e.hangoutLink,p.notes,p.record].filter(Boolean).join('\n');
     return `<article><small>${status} · ${p.public==='yes'?'Public':'Calendar only'}</small>
     <h2>${safe(e.summary)}</h2><p>${display(t)} – ${india(end).slice(11)}</p>
     <div class="row">${link(e.hangoutLink,'Start Class')}${link(e.htmlLink,'Calendar')}
-    ${link('https://wa.me/?text='+enc(message),'WhatsApp')}${btn('copy'+i,'Copy Link')}${btn('edit'+i,'Edit')}${btn('poster'+i,'Poster')}${btn('sync'+i,'Sheet Sync')}${btn('cancel'+i,'Cancel Class')}</div></article>`
+    ${btn('channel'+i,'WhatsApp Channel','green')}${btn('copy'+i,'Copy Link')}${btn('edit'+i,'Edit')}${btn('poster'+i,'Poster')}${btn('sync'+i,'Sheet Sync')}${btn('cancel'+i,'Cancel Class')}</div>
+    <div id="share${i}" class="block" hidden>
+     <label>ચેનલ માટેનો મેસેજ • જરૂર હોય તો સુધારો<textarea id="message${i}" rows="10"></textarea></label>
+     ${p.public!=='yes'?'<p>આ ક્લાસ ફક્ત Calendarમાં છે. ચેનલમાં પોસ્ટ કરશો તો બધી લિંક જાહેર થશે.</p>':''}
+     <div class="row">${btn('send'+i,'મેસેજ કૉપી કરીને ચેનલ ખોલો','green')}${btn('text'+i,'ફક્ત કૉપી કરો')}</div>
+     <small role="status" id="copied${i}">WhatsAppમાં Paste કરીને જાતે પોસ્ટ કરો. અહીં કરેલા ફેરફાર Calendarમાં સચવાશે નહીં.</small>
+     <a href="${channelURL}" rel="noopener noreferrer" target="_blank">Kavyam Educational World ચેનલ ખોલો ↗</a>
+    </div></article>`
+  }
+  function bindChannel(e,i){
+    const box=$('share'+i),input=$('message'+i),tip=$('copied'+i);
+    let edited=false;
+    input.oninput=()=>{edited=true;tip.textContent='ફેરફાર પછી મેસેજ ફરી કૉપી કરો.'};
+    $('channel'+i).onclick=()=>{
+      box.hidden=!box.hidden;
+      if(box.hidden)return;
+      if(!edited)input.value=announcement(e);
+      box.scrollIntoView({block:'nearest'})
+    };
+    async function copy(open){
+      const text=input.value.trim();
+      if(!text){tip.textContent='મેસેજ લખો.';return}
+      if(open&&prop(e).public!=='yes'&&!confirm('આ ક્લાસ ફક્ત Calendarમાં છે. મેસેજ કૉપી કરીને ચેનલ ખોલવી છે?'))return;
+      // Keep the channel navigation in the user gesture, even on popup-sensitive phones.
+      input.focus();input.select();
+      let copied=false;
+      try{copied=document.execCommand('copy')}catch{}
+      if(!copied){
+       try{await navigator.clipboard.writeText(text);copied=true}catch{}
+      }
+      if(!copied){input.focus();input.select();tip.textContent='મેસેજ પસંદ છે. જાતે Copy કરી નીચેની ચેનલ લિંક ખોલો.';return}
+      tip.textContent='કૉપી થયું ✓ ચેનલમાં Paste કરીને પોસ્ટ કરો. ચેનલ ન ખૂલે તો નીચેની લિંક વાપરો.';
+      if(open)box.querySelector('a').click()
+    }
+    $('text'+i).onclick=()=>copy(false);
+    $('send'+i).onclick=()=>copy(true)
   }
   async function sync(e,off=false){
     const p=prop(e),meet=e.hangoutLink;
@@ -513,6 +583,7 @@ const Publishing=(()=>{
   function render(){
     $('events').innerHTML=events.map(card).join('')||'<article>ક્લાસ નથી.</article>';
     events.forEach((e,i)=>{
+      bindChannel(e,i);
       on('copy'+i,async()=>{if(!e.hangoutLink)fail('ફરી લોડ કરો.');await navigator.clipboard.writeText(e.hangoutLink);msg('Meet લિંક કૉપી કરી.')});
       $('edit'+i).onclick=()=>{set(e);$('topic').focus()};
       $('poster'+i).onclick=()=>{
