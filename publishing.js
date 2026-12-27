@@ -387,8 +387,13 @@ const Publishing=(()=>{
       chunk+=c;prev=style;i+=c.length
      }
      parts.push(run(chunk,prev));
+     // Draw decorative bullets on canvas even when the device lacks symbol fonts.
+     if(first&&L!==8&&/^(?:✽|✦|⏺[\uFE0E\uFE0F]?)$/u.test(word)){
+      parts.length=1;
+      parts[0].symbol=word[0];parts[0].w=parts[0].px*.86
+     }
      const space=run(' '),total=parts.reduce((sum,r)=>sum+r.w,0);
-     const marker=first&&L!==8&&/^(?:\(?[0-9૦-૯]+[.)।]|[•●▪◦○-])$/u.test(word);
+     const marker=first&&L!==8&&/^(?:\(?[0-9૦-૯]+[.)।]|[•●▪◦○✽✦-]|⏺[\uFE0E\uFE0F]?)$/u.test(word);
      first=false;
      if(used&&!runs.at(-1).label){
       const gap=runs.at(-1).math&&!/\s/.test(source[m.index-1])?0:space.w;
@@ -418,6 +423,23 @@ const Publishing=(()=>{
     const base=t+line.base;
     for(const r of line.runs){
      if(r.math){g.drawImage(r.math,x,base-r.up,r.w,r.height);x+=r.w;continue}
+     if(r.symbol){
+      g.save();g.translate(x+r.w/2,base-r.px*.36);g.scale(r.px,r.px);g.fillStyle=r.color;
+      if(r.symbol==='✽'){
+       for(let i=0;i<8;i++){
+        g.beginPath();g.ellipse(0,-.18,.066,.18,0,0,2*Math.PI);g.fill();g.rotate(Math.PI/4)
+       }
+      }else{
+       g.beginPath();
+       if(r.symbol==='⏺')g.arc(0,0,.29,0,2*Math.PI);
+       else{
+        g.moveTo(0,-.39);
+        for(let i=0;i<4;i++){g.quadraticCurveTo(.07,-.07,.39,0);g.rotate(Math.PI/2)}
+       }
+       g.fill()
+      }
+      g.restore();x+=r.w;continue
+     }
      if(r.label)rect(x,base-r.px,7,r.px+6,accent);
      text(r.s,x+(r.label?24:0),base,r.px,r.bold,r.color,r.w);
      if(b.under&&!r.label)rect(x,base+r.px*.18,r.w,3,r.color);
@@ -722,6 +744,9 @@ const Publishing=(()=>{
         <button data-point="○" aria-label="ખાલી વર્તુળ">○</button>
         <button data-point="•" aria-label="ભરેલું વર્તુળ">•</button>
         <button data-point="▪" aria-label="ચોરસ">▪</button>
+        <button data-point="⏺︎" aria-label="મોટું ગોળ બુલેટ">⏺︎</button>
+        <button data-point="✽" aria-label="ફૂલ">✽</button>
+        <button data-point="✦" aria-label="ચાર ખૂણાનો તારો">✦</button>
         <button data-point="">બુલેટ દૂર કરો</button>
        </div>
        <div>Enter દબાવી નવો મુદ્દો ઉમેરો. ખાલી મુદ્દા પર Enter દબાવી યાદી પૂરી કરો.</div>
@@ -783,7 +808,7 @@ const Publishing=(()=>{
       StudioMath.attach(area,(start,end,text)=>{
        mark();replaceText(start,end,text);area.focus();preview()
       });
-      const bullet=/^[ \t]*[○•▪●◦](?:[ \t]+|$)/;
+      const bullet=/^[ \t]*(?:[○•▪●◦✽✦]|⏺[\uFE0E\uFE0F]?)(?:[ \t]+|$)/;
       function replaceText(from,to,value){
        area.setRangeText(value,from,to,'end');
        if(b.styles)shiftStyles(area.value);
