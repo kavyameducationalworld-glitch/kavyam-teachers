@@ -1,17 +1,25 @@
 #master{--ink:#122747;--accent:#3f45a4;--line:#dee5f1;background:#f3f6fc;min-height:100vh;color:var(--ink);font:500 15px/1.5 "Noto Sans Gujarati",system-ui,sans-serif;display:grid;grid-template-columns:244px minmax(0,1fr)}
 #master *{box-sizing:border-box;min-width:0}
-#master aside{display:flex;flex-direction:column;background:linear-gradient(164deg,#101e40,#232252);color:white;padding:28px 15px;height:100vh;position:sticky;top:0;overflow:auto}
+#master aside{display:flex;flex-direction:column;background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23grain)' opacity='.37' d='M0 0h160v160H0z'/%3E%3C/svg%3E"),
+ radial-gradient(ellipse 105% 40% at 105% 104%,#ffad19 5%,#f79337 29%,transparent 80%),
+ radial-gradient(ellipse 125% 42% at 6% 106%,#ff165c 12%,#cf158d 48%,transparent 89%),
+ radial-gradient(ellipse 126% 55% at 103% 78%,#8863fa,#321693 53%,transparent 90%),
+ linear-gradient(158deg,#270044 35%,#290956 58%,#7620b2);
+ background-blend-mode:soft-light,normal,normal,normal,normal;
+ scrollbar-color:#ffffff75 transparent;scrollbar-width:thin;color:white;padding:28px 15px;height:100vh;position:sticky;top:0;overflow:auto}
 #master .brand{display:flex;gap:12px;align-items:center;padding:0 10px 28px;font:bold 25px Georgia}
 #master .brand b{background:#ffcf6d;color:#172449;display:grid;place-items:center;width:43px;height:43px;border-radius:14px}
 #master small{font:700 11px/1.6 system-ui;letter-spacing:1.4px;color:#50569e}
-#master aside small{display:block;font-size:9px;color:#d6defa}
-#master .account{margin-top:auto;padding:16px 4px;border-top:1px solid #ffffff30;font:500 11px/1.7 system-ui;color:#d6defa;overflow-wrap:anywhere}
+#master aside small{display:block;font-size:9px;color:#faf2ff}
+#master .account{margin-top:auto;padding:12px 9px;border:1px solid #ffffff42;border-radius:12px;background:#230536ad;font:500 11px/1.7 system-ui;color:#faf2ff;overflow-wrap:anywhere}
 #master button,#master a.link{display:inline-flex;align-items:center;justify-content:center;gap:9px;color:#353b94;background:#eef0fe;padding:10px 15px;font-weight:750;border-radius:11px;cursor:pointer;min-height:43px;transition:filter .16s}
 #master button:hover,#master a.link:hover{filter:brightness(.95)}
 #master svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
-#master nav button{width:100%;justify-content:flex-start;background:transparent;color:#dbe4ff;margin-bottom:6px;padding:13px 14px;gap:14px}
-#master nav button:hover{background:#ffffff18}
-#master nav button[aria-current=true]{background:#ffda89;color:#17244b}
+#master nav button{width:100%;justify-content:flex-start;background:#22053580;color:white;text-shadow:0 1px 3px #21003299;margin-bottom:6px;padding:13px 14px;gap:14px}
+#master nav button:hover{background:#290a4bbd;filter:none}
+#master nav button:focus-visible{outline:2px solid white;outline-offset:-2px}
+#master nav button[aria-current=true]{background:#ffda89;color:#330d4c;text-shadow:none}
 #master main{width:100%;max-width:1250px;margin:0 auto;padding:32px clamp(16px,3vw,50px)}
 #master header,#master .line,#master .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 #master header>div{margin-right:auto}
@@ -61,6 +69,7 @@
 #master aside{height:auto;z-index:5;padding:10px;overflow:visible}
 #master .brand,#master .account{display:none}
 #master nav{display:flex;overflow:auto;gap:6px}
+#master nav button:not([aria-current=true]){background:#20033594}
 #master nav button{flex:none;width:auto;margin:0;gap:6px;padding:8px 12px;font-size:14px}
 #master main{padding:18px 12px}
 }
