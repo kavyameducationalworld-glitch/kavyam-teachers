@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kavyam Educational World — Learn • Practice • Succeed</title>
+
+  <link rel="stylesheet" href="./home-base.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+
+
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: Georgia, 'Times New Roman', 'Liberation Serif', 'Noto Sans Gujarati', serif; }
+#top h2,#top h3,.site-tabs a,.yt-channel small {font-family: 'Times New Roman', Georgia, 'Liberation Serif', 'Noto Sans Gujarati', serif}
+#top .site-tabs a {font-size:16px}
+#top :is(#portals,#generators) h3{font-size:clamp(17px,1.7vw,21px);line-height:1.2}
+#top .free-strip{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 24px;background:linear-gradient(110deg,#99104f,#cf145e 53%,#a30b68);color:white;border-top:1px solid #ff90bd}
+.free-strip strong{font-size:clamp(24px,2.2vw,30px);line-height:1.2;white-space:nowrap;letter-spacing:.015em;text-shadow:0 2px 4px #69052d55}
+.free-strip p{font:700 17px/1.6 'Noto Sans Gujarati',sans-serif;flex:1;text-align:center;text-wrap:balance}
+.free-strip a{font-size:17px;line-height:1.25;font-weight:700;color:white;border:1px solid #ffffffaa;background:#78063675;padding:11px 17px;border-radius:24px;white-space:nowrap}
+.free-strip a:hover{background:#82073d}
+@media(max-width:920px){#top .free-strip{flex-direction:column;gap:10px;padding:18px 12px;text-align:center}.free-strip p{font-size:16px}.free-strip strong{white-space:normal}}
+  </style>
+<style>
+.yt-channel{display:flex;align-items:center;gap:22px;padding:24px;border-radius:20px;border:2px solid #fecaca;background:linear-gradient(110deg,#fff1f2,#fff 63%,#fff1f2);box-shadow:0 4px 14px #8813370a;color:#42101c;text-decoration:none;transition:border-color .2s,box-shadow .2s}
+.yt-channel:hover{border-color:#ef4444;box-shadow:0 6px 18px #9f12391a}
+.yt-mark{flex:none;width:84px;filter:drop-shadow(0 5px 6px #be123c24)}
+.yt-channel small{font:800 13px/1.3 Georgia,"Times New Roman","Noto Sans Gujarati",serif;color:#bc101d;letter-spacing:1.4px}
+.yt-channel h3{font:800 clamp(20px,2.1vw,28px)/1.2 Georgia,"Times New Roman","Noto Sans Gujarati",serif;margin:4px 0 8px;overflow-wrap:anywhere}
+.yt-channel p{font-size:14px;line-height:1.6;color:#543941}
+.yt-channel strong{margin-left:auto;flex:none;background:#c51020;color:#fff;border-radius:13px;padding:13px 20px;font-size:15px;text-align:center}
+@media(max-width:760px){.yt-channel{display:grid;grid-template-columns:50px 1fr;gap:12px;padding:16px}.yt-mark{width:50px}.yt-channel strong{grid-column:1/-1;width:100%}.yt-channel p{font-size:13px}}
+</style><style>
+.site-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.site-tabs a,.hub-notice{display:flex;justify-content:center;align-items:center;text-align:center;padding:12px 6px;background:#163875;color:white;font-weight:700;font-size:14px;line-height:1.4;border-radius:12px;overflow-wrap:anywhere}
+.site-tabs a:nth-child(4n+2){background:#00665c}.site-tabs a:nth-child(4n+3){background:#593798}.site-tabs a:nth-child(4n){background:#94401c}
+.site-tabs a:hover{filter:brightness(1.2)}.hub-notice{background:#fff1c8;color:#753700;margin-bottom:8px}
+.hub-photo{display:block}.site-tabs:empty,#top [hidden]{display:none!important}
+#top a:focus-visible{outline:3px solid #e98300;outline-offset:2px}
+@media(max-width:700px){.site-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><style>.yt-channel.wa{background:linear-gradient(110deg,#dcfce7,#f5fffa);border-color:#79dab1}.yt-channel.wa small,.yt-channel.wa h3{color:#065f46}.yt-channel.wa p{color:#124437}.yt-channel.wa strong{background:#057553}.yt-channel.wa:hover{border-color:#059669}</style><style>
+.yt-channel.wa{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,.65fr);overflow:visible;gap:16px}
+.wa .playQuiz{width:98px;height:98px;border:3px solid white;border-radius:50%;box-shadow:0 0 0 2px #ff93c6,0 5px 12px #b6095935;background:linear-gradient(145deg,#df1775,#ac0754);color:white;font: bold 17px/1.13 Georgia,'Noto Sans Gujarati',serif;display:grid;place-content:center;cursor:pointer;text-align:center;padding:0}
+.wa .playQuiz:hover,.wa .playQuiz[aria-expanded=true]{background:#a60750}
+.wa .playQuiz span{font:700 17px/1.35 'Noto Sans Gujarati',sans-serif;margin-top:3px}
+.wa .followLink{justify-self:end;text-decoration:none;display:flex;text-align:center}
+.wa .grades{position:absolute;z-index:8;right:12px;top:calc(100% - 10px);width:min(310px,95%);padding:14px;background:white;border-radius:16px;border:1px solid #92dfc0;box-shadow:0 8px 25px #064e3b35;color:#064e3b;text-align:center;font-weight:700}
+.wa .grades[hidden]{display:none}.wa .grades div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.wa .grades a{background:#057553;border-radius:10px;color:white;text-decoration:none;padding:12px 4px}.wa .grades a:hover{background:#004932}
+@media(max-width:900px){.yt-channel.wa{grid-template-columns:auto 1fr;gap:14px 10px;padding:16px}.wa .yt-mark{width:52px}.wa .playQuiz{width:84px;height:84px;font-size:15px}.wa .followLink{justify-self:stretch}.wa .followLink strong{width:100%;padding:12px 5px}.wa .grades{right:2.5%}}
+</style><style>
+#portals{grid-template-columns:1fr!important}
+#portals>div+div{display:none!important}
+#portals>div:first-child{background:radial-gradient(ellipse at 85% 0%,#50317a,transparent 55%),linear-gradient(120deg,#0b1939,#1e2858);border:1px solid #b89958;border-radius:22px;box-shadow:0 5px 14px #14214b24}
+#portals>div:first-child>div:first-child{align-items:center;flex-wrap:wrap;border-color:#ffffff35}
+#portals h3{font:bold clamp(18px,2.3vw,26px) Georgia,serif;color:#ffe5a0;letter-spacing:.04em}
+#portals h3+p{color:#edf2ff;font-size:14px;margin-top:4px}
+#portals .grid a p{color:#102958;font-size:15px;font-weight:800;margin-top:4px;line-height:1.35}
+#portals .grid a p:last-child{color:#473373;font-size:14px;font-weight:700}
+#portals a[data-link=teacherPortal]{background:linear-gradient(#ad1736,#790924);color:white;font-weight:800;font-size:16px;padding:11px 28px;border:1px solid #f7ae99;border-radius:14px;box-shadow:0 4px 10px #070d2f66}
+#portals .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+#portals .grid a{background:#f5f7ff;border:0;color:#16234b}
+#portals a:hover{filter:brightness(1.1);transform:translateY(-2px)}
+@media(max-width:640px){#portals .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#portals a[data-link=teacherPortal]{width:100%;text-align:center}}
+</style><style>
+/* Kavyam Home — channel and quiz cards */
+#top :is(.channels,#portals,#generators,#resources){font-family:Arial,'Noto Sans Gujarati',sans-serif;line-height:1.5}
+#top .channels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:18px;align-items:stretch}
+#top .channels:empty{display:none}
+#top .yt-channel{--brand:#b51d39;--ink:#36182b;--edge:#f2ccd3;--tint:#ffe7ec;display:grid;position:relative;isolation:isolate;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;gap:18px 12px;padding:24px;border:1px solid var(--edge);border-radius:22px;background:radial-gradient(ellipse at 100% 0,var(--tint),transparent 68%),white;box-shadow:0 7px 19px #1927460b;color:var(--ink);min-width:0}
+#top .yt-channel.wa{--brand:#026449;--ink:#0c3531;--edge:#acdcca;--tint:#d7f7ea;z-index:5}
+#top .yt-channel:before{content:'';pointer-events:none;position:absolute;inset:0 0 auto auto;border-top-right-radius:21px;width:90px;height:60px;background:radial-gradient(var(--brand) 1.15px,transparent 1.45px) 0 0/10px 10px;opacity:.12;mask-image:linear-gradient(220deg,black,transparent 80%)}
+#top .yt-mark{position:absolute;left:24px;top:24px;width:52px;height:52px;filter:drop-shadow(0 4px 5px #17243c18)}
+#top .yt-channel>div:not(.grades){grid-column:1/-1;min-width:0}
+#top .yt-channel small{display:block;font:700 14px/1.5 Arial,'Noto Sans Gujarati',sans-serif;letter-spacing:0;color:var(--brand);margin-left:68px}
+#top .yt-channel h3{margin:3px 0 0 68px;font:700 clamp(19px,2.1vw,24px)/1.2 Georgia,'Noto Sans Gujarati',serif;letter-spacing:-.025em;color:var(--ink)}
+#top .yt-channel p{font-size:15px;color:#36465a;line-height:1.6;margin-top:14px}
+#top .yt-channel strong,#top .wa .playQuiz{display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;margin:0;min-height:46px;width:100%;height:auto;padding:11px 8px;box-shadow:none;font:700 15px/1.45 Arial,'Noto Sans Gujarati',sans-serif;letter-spacing:0;color:white;background:var(--brand);transition:filter .2s}
+#top .yt-channel>strong{grid-column:1/-1}#top .yt-channel>strong:after{content:' ↗';font-size:17px}
+#top .wa .playQuiz{background:#14254c;color:#ffdf87}#top .wa .playQuiz:after{content:'▾';font-size:15px}#top .wa .playQuiz[aria-expanded=true]:after{transform:rotate(180deg)}
+#top .wa .followLink{justify-self:stretch;display:flex}#top .wa .grades{left:16px;right:auto;top:calc(100% - 14px);width:min(320px,calc(100% - 32px));box-shadow:0 12px 34px #0b243f35;border-color:#cad8ef;color:#172b51}#top .wa .grades a{background:#16335a}
+#top .channels :is(a,button):focus-visible,#top :is(#portals,#generators,#resources) a:focus-visible{outline:3px solid #dc8823;outline-offset:2px}
+#top .yt-channel:is(a:hover,a:focus-visible) strong,#top .wa :is(a:hover strong,button:hover){filter:brightness(1.15)}
+
+/* Teacher workspace */
+#top #portals>div:first-child{border-radius:23px;border:1px solid #b59455;padding:25px;background:radial-gradient(ellipse at 85% -20%,#423569,transparent 58%),linear-gradient(120deg,#091830,#182956 80%);box-shadow:0 10px 22px #0b1d4019}
+#portals>div:first-child>div:first-child{padding-bottom:18px;border-color:#f9e5af38;gap:16px}
+#portals>div:first-child>div:first-child>div{gap:15px}
+#portals>div:first-child>div:first-child>div>div:first-child{width:54px;height:54px;overflow:hidden;border:1px solid #f8ce7866;box-shadow:none;background:#ffce7917;border-radius:16px;font-size:0}
+#portals>div:first-child>div:first-child>div>div:first-child:before{content:'K';font:bold 32px/1 Georgia,serif;color:#ffdb85}
+#top #portals h3{font:700 clamp(19px,2.3vw,25px)/1.22 Georgia,'Noto Sans Gujarati',serif;letter-spacing:.025em;color:#ffe19c}
+#portals h3+p{font-size:15px;font-weight:500;line-height:1.5;color:#e0e8ff;margin-top:5px}
+#portals a[data-link=teacherPortal]{padding:13px 22px;border:0;border-radius:13px;font:700 15px/1.5 Arial,'Noto Sans Gujarati',sans-serif;letter-spacing:0;color:#182442;background:linear-gradient(110deg,#ffe191,#f9be39);box-shadow:0 5px 14px #04091833}
+#top #portals .grid{gap:11px;margin-top:18px}#top #portals .grid a{position:relative;display:flex;align-items:center;flex-direction:column;justify-content:center;padding:15px 6px;border-radius:15px;box-shadow:none;background:linear-gradient(130deg,#ffffff17,#ffffff0b);border:1px solid #c9d9ff30;overflow-wrap:anywhere}
+#top #portals .grid a:hover{background:#ffffff22;border-color:#ffd682a6}
+#top #portals .grid a div{font-size:23px;line-height:30px;margin-bottom:4px}#top #portals .grid a p{font:700 15px/1.35 Arial,'Noto Sans Gujarati',sans-serif;color:white}#top #portals .grid a p:last-child{font-size:13px;line-height:1.45;font-weight:500;color:#d0ddf7;margin-top:3px}
+
+/* Exam tools and study resources */
+#top #generators{grid-template-columns:repeat(auto-fit,minmax(min(100%,395px),1fr));gap:18px;align-items:stretch}
+#top #generators .pg-card{--line:#ffda89;--soft:#eae6ff;--rim:#7664b1;--base:#211950;--mid:#40308d;--light:#8854cc;isolation:isolate;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:18px;min-width:0;padding:24px;border-radius:22px;color:white;text-decoration:none;border:1px solid var(--rim);background:radial-gradient(ellipse at 105% 0%,var(--light),transparent 54%),linear-gradient(117deg,var(--base),var(--mid));box-shadow:0 7px 19px #101d4b1c;text-align:left}
+#top #generators .pg-card[data-link=unitTestGenerator]{--soft:#dbf9f5;--rim:#328782;--base:#073047;--mid:#07585d;--light:#0e9686}
+#generators .pg-card:before{content:'';position:absolute;right:-78px;top:-122px;width:210px;height:210px;border-radius:50%;border:1px solid #ffffff27;box-shadow:0 0 0 18px #ffffff09,0 0 0 36px #ffffff0c,0 0 0 54px #ffffff09;pointer-events:none;z-index:-1}
+#generators .pg-head{display:flex;align-items:center;gap:15px}
+#generators .pg-icon{display:grid;place-items:center;background:#ffffff12;border:1px solid #ffe9b55e;color:var(--line);border-radius:16px;width:58px;height:58px;flex:none;font-size:28px}
+#top #generators h3{font:700 clamp(18px,1.62vw,22px)/1.23 Georgia,serif;text-wrap:balance;color:#ffdf91;letter-spacing:.01em;margin:0}
+#top #generators p{color:var(--soft);margin:6px 0 0;font:500 15px/1.5 Arial,'Noto Sans Gujarati',sans-serif;text-wrap:pretty}
+#generators .pg-card ul{border-top:1px solid #ffffff35;padding:15px 0 0;margin:0;list-style:none;display:grid;gap:9px 12px;font:600 15px/1.5 Arial,'Noto Sans Gujarati',sans-serif}
+#generators [data-link=unitTestGenerator] ul{grid-template-columns:minmax(0,4fr) minmax(0,6fr)}
+#generators .pg-card li{display:flex;align-items:baseline;gap:8px;color:#fff}
+#generators .pg-card li:before{content:'✓';font:700 12px/19px Arial;color:#ffe397;text-align:center;width:19px;border-radius:50%;background:#ffffff1a;flex:none}
+#top #generators .pg-action{background:linear-gradient(110deg,#ffeba4,#ffc44a);color:#182449;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;margin-top:auto;min-height:48px;font:700 16px/1.5 Arial,'Noto Sans Gujarati',sans-serif;border-radius:13px;box-shadow:0 4px 11px #11152e2e}
+#generators .pg-action span{font:700 22px/1 Arial}
+#top #generators .pg-card:hover{border-color:#fed482;box-shadow:0 9px 25px #15284a30}
+#generators .pg-card:hover .pg-action span{transform:translateX(4px)}
+@media(prefers-reduced-motion:no-preference){#generators .pg-action span{transition:transform .18s ease}}
+@media(max-width:960px){#top #generators .pg-card{padding:20px;gap:16px}#generators .pg-head{gap:12px}#generators .pg-icon{width:48px;height:48px;border-radius:13px}#generators .pg-icon svg{width:30px;height:30px}#generators .pg-card ul{font-size:14px}}
+@media(max-width:510px){#top #generators .pg-card{padding:17px;gap:14px}#generators [data-link=unitTestGenerator] ul{grid-template-columns:1fr}#top #generators h3{font-size:17px}#top #generators p{font-size:14px}#generators .pg-head{gap:10px}#generators .pg-icon{width:43px;height:46px}#generators .pg-card ul{gap:7px;font-size:13px}#top #generators .pg-action{font-size:15px}}
+#top #resources{border-radius:20px;background:white;border:1px solid #d7e1f0;padding:20px;box-shadow:0 6px 18px #1021430b}
+#resources:before{content:'અભ્યાસ સામગ્રી';display:block;border-left:4px solid #e9ad33;padding:0 0 0 11px;color:#14254c;font-size:19px;font-weight:700;line-height:1.45;margin-bottom:15px}
+#top #resources .grid{gap:10px;grid-template-columns:repeat(6,minmax(0,1fr))}
+#resources .grid a{border-radius:14px;background:#f4f7fc;border:1px solid #e6ebf4;box-shadow:none;padding:15px 6px;overflow-wrap:anywhere}
+#resources .grid a:nth-child(3n+2){background:#fff8eb;border-color:#f5e7cd}
+#resources .grid a:nth-child(3n){background:#eff9f6;border-color:#dbeee9}
+#resources .grid a p{font-weight:700;color:#162b51;font-size:14px;line-height:1.4}
+#resources .grid a p:last-child{font-size:13px;color:#486078;line-height:1.4;margin-top:4px;font-weight:500}
+#resources .grid a:hover{border-color:#c6983b;box-shadow:0 6px 16px #13255212}
+@media(max-width:940px){#top #resources .grid{grid-template-columns:repeat(3,minmax(0,1fr))}#top #portals .grid{gap:8px}#top #portals .grid a p{font-size:14px}}
+@media(max-width:740px){#top #portals .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#top #portals>div:first-child{padding:17px}#portals a[data-link=teacherPortal]{text-align:center;width:100%}#top .yt-channel,#top .yt-channel.wa{padding:18px;gap:15px 9px}#top .yt-mark,#top .wa .yt-mark{left:18px;top:18px;width:42px;height:42px}#top .yt-channel :is(h3,small){margin-left:55px}#top .yt-channel h3{font-size:18px}#top .yt-channel p{font-size:14px}#top .wa .followLink strong,#top .wa .playQuiz{font-size:14px;padding:10px 4px}#top #resources{padding:16px}#top #portals .grid a{padding:12px 4px}#portals>div:first-child>div:first-child>div{gap:10px}}
+@media(max-width:540px){#top #resources .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#portals>div:first-child>div:first-child>div>div:first-child{width:43px;height:47px}#top .yt-channel :is(h3,p){overflow-wrap:anywhere}}
+@media(max-width:370px){#top .wa .followLink,#top .wa .playQuiz{grid-column:1/-1}#top #portals h3{font-size:17px}#portals h3+p{font-size:13px}}
+</style>
+<style>
+#top .kq-entry{display:flex;position:relative;isolation:isolate;overflow:hidden;align-items:center;gap:22px;padding:26px 32px 26px 22px;border-radius:23px;border:1px solid #7167c4;color:white;background:radial-gradient(ellipse at 100% 0%,#8f47c9,transparent 53%),linear-gradient(115deg,#101b51,#303092 55%,#552796);font:16px/1.5 Arial,'Noto Sans Gujarati',sans-serif;box-shadow:0 8px 22px #27257725;text-decoration:none;text-align:left}
+#top .kq-entry:before{content:'';position:absolute;z-index:-1;width:285px;height:285px;right:-50px;bottom:-184px;border:1px solid #ffffff30;box-shadow:0 0 0 23px #ffffff0a,0 0 0 46px #ffffff0a,0 0 0 69px #ffffff0a;border-radius:50%}
+#top .kq-entry:focus-visible{outline:3px solid #b25c00;outline-offset:3px}
+#top .kq-entry svg{width:132px;flex:none;height:auto}
+#top .kq-entry h2{font:700 clamp(26px,3.1vw,36px)/1.18 Georgia,serif;letter-spacing:-.02em;color:#fff;margin:5px 0 7px}
+#top .kq-entry h2 span{color:#ffdb82}
+#top .kq-entry p{color:#eef0ff;font-size:16px;line-height:1.55;margin:0;text-wrap:balance}
+#top .kq-entry small{display:block;color:#cfeaff;font-size:14px;font-weight:700}
+#top .kq-go{margin-left:auto;flex:none;padding:14px 23px;background:linear-gradient(110deg,#fff0b1,#ffc645);box-shadow:0 5px 14px #11074540;color:#201344;font-weight:bold;border-radius:13px;text-align:center;transition:transform .2s}
+#top .kq-entry:hover .kq-go{transform:translateY(-2px);background:#ffe598}
+@media(max-width:830px){#top .kq-entry{padding:21px;gap:14px}#top .kq-entry svg{width:88px}#top .kq-entry p{font-size:15px}#top .kq-go{padding:13px 16px}}
+@media(max-width:680px){#top .kq-entry{display:grid;grid-template-columns:1fr;justify-items:center;text-align:center;gap:9px;padding:15px 16px 19px}#top .kq-entry h2{font-size:clamp(21px,6vw,27px)}#top .kq-entry svg{width:89px}#top .kq-go{margin:5px 0 0;width:100%}}
+</style>
+<style>
+#top .kq-entry{cursor:pointer}#top .kq-go{border:0;cursor:pointer;font:700 16px/1.4 Arial,sans-serif}#top .kq-entry .gradeLink{display:inline-block;color:#dbefff;text-decoration:underline;text-underline-offset:4px;margin:8px 0 0;font-size:14px;font-weight:bold;position:relative;z-index:2}
+#kqChoices{position:absolute;z-index:9999;text-align:center;padding:15px 12px;width:min(330px,94%);border:1px solid #c8d5ec;background:white;box-shadow:0 9px 30px #0a1e4c47;color:#14294d;border-radius:16px;font:bold 16px/1.45 Arial,sans-serif}#kqChoices[hidden]{display:none}#kqChoices div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#kqChoices a,#top .wa .grades a{display:grid;align-content:center;gap:4px;padding:13px 4px;color:#fff;background:linear-gradient(125deg,#183e89,#6343b2);font:700 16px/1.4 Arial,sans-serif;border-radius:12px;text-decoration:none}#kqChoices a+a,#top .wa .grades a+a{background:linear-gradient(125deg,#aa174a,#c04421)}#kqChoices small,#top .wa .grades small{font:500 12px/1.45 Arial,sans-serif;color:white}#top .wa .grades a small,#kqChoices a small{display:block;grid-area:auto;justify-self:center;text-align:center;margin:0;padding:0;max-width:none;width:100%;white-space:normal}#top .wa .grades a{grid-template-columns:1fr;grid-auto-flow:row;text-align:center}#kqChoices a:hover,#top .wa .grades a:hover{filter:brightness(1.1)}
+</style>
+<style>
+body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display:none!important}
+#homeStatus{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;min-height:320px;text-align:center;background:linear-gradient(135deg,#270641,#263779);color:white;border-radius:18px;padding:24px;margin:16px auto;max-width:1120px;font:500 16px/1.5 system-ui,sans-serif}
+#homeStatus img{width:78px;height:78px;border-radius:50%;background:white}
+#homeStatus strong{font:bold clamp(20px,4vw,30px) Georgia;color:#ffdc8a}
+#retryHome{padding:9px 18px;border-radius:10px;background:#ffdc8a;color:#241645;font-weight:bold}
+.ready #homeStatus{min-height:0;padding:12px;flex-direction:row;flex-wrap:wrap}
+.ready #homeStatus :is(img,strong){display:none}
+</style></head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+
+
+
+  <div id="homeStatus" role="status" aria-live="polite">
+    <img src="https://kavyameducationalworld-glitch.github.io/kavyam-teachers/print-logo.png" alt="Kavyam" width="78" height="78">
+    <strong>Kavyam Educational World</strong>
+    <span id="homeMessage">માહિતી લોડ થઈ રહી છે…</span>
+    <button hidden id="retryHome">ફરી પ્રયાસ કરો</button>
+  </div>
+  <main id="top"  class="max-w-6xl mx-auto px-3.5 sm:px-4 py-5 space-y-5">
+
+    <!-- ========================================================= -->
+    <div id="bannerSlot" hidden></div>
+    <!-- 3. EXPANDED KAVYAM CLASSES SECTION (HIGHLIGHT + FREE BAR) -->
+    <!-- ========================================================= -->
+    <section class="rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white border-2 border-amber-400/70 shadow-xl overflow-hidden">
+      <!-- Top Header Row -->
+      <div class="p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500 via-amber-500 to-yellow-400 text-slate-950 font-extrabold text-3xl flex items-center justify-center shadow-lg shrink-0">
+              K
+            </div>
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-300 text-[11px] font-extrabold mb-1">
+                🎓 વિદ્યાર્થીઓ માટે ખાસ વિભાગ
+              </span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-white leading-tight">
+                Kavyam <span class="text-amber-300">Classes</span>
+              </h2>
+              <p class="text-xs sm:text-sm text-indigo-200 mt-0.5">
+                ધોરણ ૯ થી ૧૨ ના વિદ્યાર્થીઓ માટે સંપૂર્ણ બોર્ડ અને શાળા પરીક્ષાની તૈયારી
+              </p>
+            </div>
+          </div>
+
+          <a data-link="kavyamClasses" href="#" target="_blank" rel="noopener noreferrer"
+            class="shrink-0 w-full md:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-500 hover:from-amber-200 hover:to-amber-400 text-slate-950 font-extrabold text-sm text-center shadow-lg shadow-amber-500/25 transition active:scale-95">
+            ▶ Enter Kavyam Classes »
+          </a>
+        </div>
+
+        <!-- What Students Will Get (6 Highlight Cards) -->
+        <div>
+          <p class="text-xs font-extrabold text-amber-300 uppercase tracking-wider mb-3">
+            ✨ Kavyam Classes માં વિદ્યાર્થીઓને શું મળશે?
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5 flex items-start gap-3">
+              <span class="text-2xl shrink-0">🎥</span>
+              <div>
+                <p class="text-sm font-extrabold text-white">Chapter-wise Video Lectures</p>
+                <p class="text-xs text-indigo-200 mt-0.5">સરળ ગુજરાતી ભાષામાં પ્રકરણ મુજબ સમજૂતી સાથેના વિડીયો.</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5 flex items-start gap-3">
+              <span class="text-2xl shrink-0">📕</span>
+              <div>
+                <p class="text-sm font-extrabold text-white">PDF Notes &amp; Formula Sheets</p>
+                <p class="text-xs text-indigo-200 mt-0.5">રિવિઝન માટે તૈયાર નોટ્સ, સૂત્રો અને મહત્વની આકૃતિઓ.</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5 flex items-start gap-3">
+              <span class="text-2xl shrink-0">🧠</span>
+              <div>
+                <p class="text-sm font-extrabold text-white">Online MCQ Quizzes</p>
+                <p class="text-xs text-indigo-200 mt-0.5">તરત પરિણામ સાથે પ્રકરણ મુજબ પ્રેક્ટિસ ક્વિઝ.</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5 flex items-start gap-3">
+              <span class="text-2xl shrink-0">📄</span>
+              <div>
+                <p class="text-sm font-extrabold text-white">Board PYQ &amp; Blueprint IMP</p>
+                <p class="text-xs text-indigo-200 mt-0.5">બોર્ડના જૂના પ્રશ્નપત્રો અને પરીક્ષા માટે ખાસ IMP પ્રશ્નો.</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5 flex items-start gap-3">
+              <span class="text-2xl shrink-0">🗒️</span>
+              <div>
+                <p class="text-sm font-extrabold text-white">Worksheets &amp; Practice Papers</p>
+                <p class="text-xs text-indigo-200 mt-0.5">યુનિટ ટેસ્ટ અને બોર્ડ પેટર્ન મુજબ પ્રેક્ટિસ વર્કશીટ્સ.</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5 flex items-start gap-3">
+              <span class="text-2xl shrink-0">🎯</span>
+              <div>
+                <p class="text-sm font-extrabold text-white">Std 9–10 &amp; 11–12 Focus</p>
+                <p class="text-xs text-indigo-200 mt-0.5">ધો. 9–10 (ગણિત, વિજ્ઞાન) અને ધો. 11–12 (રસાયણવિજ્ઞાન).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Prominent "100% TOTALLY FREE" Highlight Strip -->
+      <div class="free-strip">
+        <strong>100% TOTALLY FREE</strong>
+        <p>તમામ વીડિયો, PDF નોટ્સ, ક્વિઝ અને પેપર બિલકુલ મફત — કોઈ ફી કે રજિસ્ટ્રેશન ચાર્જ નથી!</p>
+        <a data-link="kavyamClasses" href="#" target="_blank" rel="noopener noreferrer">Start Learning Free →</a>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 4. TEACHER PORTAL & CLASS TEACHER PORTAL (COLORFUL)       -->
+    <!-- ========================================================= -->
+    <div class="kq-entry">
+<svg aria-hidden="true" viewBox="0 0 144 112" fill="none"><circle cx="72" cy="56" r="50" stroke="#c3d8ff" stroke-dasharray="2 5" opacity=".65"/><ellipse cx="72" cy="56" rx="73" ry="23" transform="rotate(-26 72 56)" stroke="#87dbff" opacity=".65"/><circle cx="72" cy="56" r="38" fill="#4443a3" stroke="#a4b2ff"/><path d="M59 46c0-19 28-19 28-2 0 12-15 11-15 22" stroke="#ffdf80" stroke-width="8" stroke-linecap="round"/><circle cx="72" cy="79" r="4.8" fill="#ffdf80"/><path d="m24 14 2.5 8 8 2.5-8 2.5-2.5 8-2.5-8-8-2.5 8-2.5zm96 56 2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff"/><circle cx="118" cy="24" r="4" fill="#fe9bcd"/><circle cx="24" cy="88" r="4" fill="#75dcff"/></svg>
+<div><small>ધોરણ 9 થી 12 &nbsp; • &nbsp; GUJCET</small><h2>Kavyam <span>Quiz</span> Portal</h2><p>લાઇવ ક્વિઝ રમો અથવા અગાઉની ક્વિઝથી પ્રેક્ટિસ કરો.</p><a class="gradeLink" href="https://script.google.com/macros/s/AKfycbzN76ZImB2Qa62VAeqoqHAS7mpehjP0-BWGAPvUJRo6F214fvVWcjD3rxil8Xl1QkfH/exec?page=portal" target="_blank" rel="noopener noreferrer">ધોરણ પ્રમાણે ક્વિઝ જુઓ ↗</a></div>
+<button class="kq-go" type="button" aria-controls="kqChoices" aria-expanded="false">ક્વિઝ પસંદ કરો ▾</button></div>
+    <div class="channels"></div>
+    <section id="portals" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+      <!-- Card 1: TEACHER PORTAL (Blue - Indigo Gradient) -->
+      <div class="rounded-2xl bg-gradient-to-br from-sky-50 via-blue-50 to-indigo-100/90 border-2 border-indigo-200/80 shadow-sm hover:shadow-lg transition-all p-4 sm:p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3 border-b border-indigo-200/60 pb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center text-xl shrink-0">
+              👨‍🏫
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-indigo-950 tracking-wide">TEACHER PORTAL</h3>
+              <p class="text-xs text-indigo-700 font-bold">શિક્ષકો માટેનું ડિજિટલ કાર્યસ્થળ</p>
+            </div>
+          </div>
+          <a data-link="teacherPortal" href="#" target="_blank" rel="noopener noreferrer"
+            class="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-700 to-blue-600 hover:from-indigo-800 hover:to-blue-700 text-white text-xs font-extrabold shadow-md shadow-indigo-500/25 transition active:scale-95">
+            પોર્ટલ ખોલો →
+          </a>
+        </div>
+
+        <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 text-center">
+          <a data-link="teacherPortal" href="#" target="_blank" rel="noopener noreferrer"
+            class="p-2.5 rounded-xl bg-white/90 hover:bg-white border border-blue-200/80 hover:border-indigo-400 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition">
+            <div class="text-xl">📑</div>
+            <p class="text-[11px] font-extrabold text-slate-800 mt-1">Marksheet</p>
+            <p class="text-[10px] text-indigo-600 font-semibold">(માર્કશીટ)</p>
+          </a>
+          <a data-link="teacherPortal" href="#" target="_blank" rel="noopener noreferrer"
+            class="p-2.5 rounded-xl bg-white/90 hover:bg-white border border-blue-200/80 hover:border-indigo-400 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition">
+            <div class="text-xl">📜</div>
+            <p class="text-[11px] font-extrabold text-slate-800 mt-1">Paripatro</p>
+            <p class="text-[10px] text-indigo-600 font-semibold">(પરિપત્રો)</p>
+          </a>
+          <a data-link="teacherPortal" href="#" target="_blank" rel="noopener noreferrer"
+            class="p-2.5 rounded-xl bg-white/90 hover:bg-white border border-blue-200/80 hover:border-indigo-400 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition">
+            <div class="text-xl">📚</div>
+            <p class="text-[11px] font-extrabold text-slate-800 mt-1">Textbooks</p>
+            <p class="text-[10px] text-indigo-600 font-semibold">(પાઠ્યપુસ્તકો)</p>
+          </a>
+          <a data-link="teacherPortal" href="#" target="_blank" rel="noopener noreferrer"
+            class="p-2.5 rounded-xl bg-white/90 hover:bg-white border border-blue-200/80 hover:border-indigo-400 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition">
+            <div class="text-xl">📄</div>
+            <p class="text-[11px] font-extrabold text-slate-800 mt-1">Board Papers</p>
+            <p class="text-[10px] text-indigo-600 font-semibold">(બોર્ડ પેપર)</p>
+          </a>
+          <a data-link="teacherPortal" href="#" target="_blank" rel="noopener noreferrer"
+            class="p-2.5 rounded-xl bg-gradient-to-br from-amber-50 to-amber-100/90 hover:from-amber-100 hover:to-amber-200 border border-amber-300 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition col-span-2 sm:col-span-1">
+            <div class="text-xl">🏛️</div>
+            <p class="text-[11px] font-extrabold text-amber-950 mt-1">Govt. Duty</p>
+            <p class="text-[10px] text-amber-800 font-bold">(સરકારી ફરજ)</p>
+          </a>
+        </div>
+      </div>
+
+      <!-- Card 2: CLASS TEACHER PORTAL (Amber - Orange Gradient) -->
+      <div class="rounded-2xl bg-gradient-to-br from-amber-50 via-orange-50/90 to-yellow-100/80 border-2 border-amber-300/80 shadow-sm hover:shadow-lg transition-all p-4 sm:p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3 border-b border-amber-200/80 pb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-orange-500/25 flex items-center justify-center text-xl shrink-0">
+              👥
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-amber-950 tracking-wide">CLASS TEACHER PORTAL</h3>
+              <p class="text-xs text-orange-700 font-bold">વર્ગશિક્ષક માટેનું સંપૂર્ણ વ્યવસ્થાપન</p>
+            </div>
+          </div>
+          <a data-link="classTeacherPortal" href="#" target="_blank" rel="noopener noreferrer"
+            class="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-extrabold shadow-md shadow-orange-500/25 transition active:scale-95">
+            Open Portal →
+          </a>
+        </div>
+
+        <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 text-center">
+          <a data-link="classTeacherPortal" href="#" target="_blank" rel="noopener noreferrer"
+            class="p-2.5 rounded-xl bg-white/90 hover:bg-white border border-amber-200/90 hover:border-orange-400 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition">
+            <div class="text-xl">📋</div>
+            <p class="text-[11px] font-extrabold text-slate-800 mt-1">Varg Register</p>
+            <p class="text-[10px] text-orange-700 font-semibold">(વર્ગ રજીસ્ટર)</p>
+          </a>
+          <a data-link="classTeacherPortal" href="#" target="_blank" rel="noopener noreferrer"
+            class="p-2.5 rounded-xl bg-white/90 hover:bg-white border border-amber-200/90 hover:border-orange-400 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition">
+            <div class="text-xl">✅</div>
+            <p class="text-[11px] font-extrabold text-slate-800 mt-1">Daily Hajari</p>
+            <p class="text-[10px] text-orange-700 font-semibold">(દૈનિક હાજરી)</p>
+          </a>
+          <a data-link="classTeacherPortal" href="#" target="_blank" rel="noopener noreferrer"
+            class="p-2.5 rounded-xl bg-white/90 hover:bg-white border border-amber-200/90 hover:border-orange-400 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition">
+            <div class="text-xl">💬</div>
+            <p class="text-[11px] font-extrabold text-slate-800 mt-1">WhatsApp</p>
+            <p class="text-[10px] text-emerald-700 font-semibold">(વોટ્સએપ ગ્રુપ)</p>
+          </a>
+          <a data-link="classTeacherPortal" href="#" target="_blank" rel="noopener noreferrer"
+            class="p-2.5 rounded-xl bg-white/90 hover:bg-white border border-amber-200/90 hover:border-orange-400 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition">
+            <div class="text-xl">⚡</div>
+            <p class="text-[11px] font-extrabold text-slate-800 mt-1">SwiftChat</p>
+            <p class="text-[10px] text-orange-700 font-semibold">(VSK હાજરી)</p>
+          </a>
+          <a data-link="classTeacherPortal" href="#" target="_blank" rel="noopener noreferrer"
+            class="p-2.5 rounded-xl bg-white/90 hover:bg-white border border-amber-200/90 hover:border-orange-400 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition col-span-2 sm:col-span-1">
+            <div class="text-xl">🏆</div>
+            <p class="text-[11px] font-extrabold text-slate-800 mt-1">Class Result</p>
+            <p class="text-[10px] text-orange-700 font-semibold">(વર્ગ પરિણામ)</p>
+          </a>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 5. PAPER GENERATOR & UNIT TEST GENERATOR (COLORFUL)       -->
+    <!-- ========================================================= -->
+    <section id="generators" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+<a data-link="paperGenerator" href="#" target="_blank" rel="noopener noreferrer" class="pg-card">
+<header class="pg-head"><span class="pg-icon" aria-hidden="true" data-default-icon="📝"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12V9l-6-6H7a2 2 0 0 0-2 2v24a2 2 0 0 0 2 2h9M18 3v7h6m-14 5h9m-9 5h6m-6 5h3"/><path d="m17 30 1-5 11-11a2.4 2.4 0 0 1 3.5 3.5l-11 11L17 30Zm9.6-13.6 3.5 3.5"/></svg></span><div><h3>PAPER GENERATOR</h3><p>પરીક્ષાનું પ્રશ્નપત્ર સરળતાથી તૈયાર કરો</p></div></header>
+<ul><li>ધોરણ 9–10 · Maths, Science</li><li>ધોરણ 11–12 · Chemistry</li></ul>
+<span class="pg-action">પ્રશ્નપત્ર બનાવો <span aria-hidden="true">→</span></span></a>
+<a data-link="unitTestGenerator" href="#" target="_blank" rel="noopener noreferrer" class="pg-card">
+<header class="pg-head"><span class="pg-icon" aria-hidden="true" data-default-icon="📋"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="5.8" width="22" height="26" rx="3"/><rect x="13" y="3" width="10" height="5.5" rx="2" fill="#105b61"/><path d="m11.5 15 2 2 3.5-4m-5.5 10 2 2 3.5-4M20 15h5m-5 8h5"/></svg></span><div><h3>UNIT TEST PAPER GENERATOR</h3><p>યુનિટ ટેસ્ટ માટે પ્રશ્નપત્ર તરત બનાવો</p></div></header>
+<ul><li>મફત</li><li>વિષય મુજબ પ્રશ્નપત્ર</li><li>સરળ અને ઝડપી</li><li>પરીક્ષા આયોજનમાં ઉપયોગી</li></ul>
+<span class="pg-action">યુનિટ ટેસ્ટ બનાવો <span aria-hidden="true">→</span></span></a>
+</section>
+
+    <!-- ========================================================= -->
+    <!-- 6. STUDENT RESOURCES (6 DISTINCT ICONS — NO DUPLICATES)   -->
+    <!-- ========================================================= -->
+    <section id="resources" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-center">
+        <a data-link="videoLectures" href="#" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200/80 transition">
+          <div class="text-2xl">▶️</div>
+          <p class="text-xs font-extrabold text-slate-800 mt-1.5">Video Lectures</p>
+          <p class="text-[10px] text-slate-500">વિડીયો લેક્ચર્સ</p>
+        </a>
+        <a data-link="pdfNotes" href="#" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200/80 transition">
+          <div class="text-2xl">📕</div>
+          <p class="text-xs font-extrabold text-slate-800 mt-1.5">PDF Notes</p>
+          <p class="text-[10px] text-slate-500">પીડીએફ નોટ્સ</p>
+        </a>
+        <a data-link="quizzes" href="#" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200/80 transition">
+          <div class="text-2xl">❓</div>
+          <p class="text-xs font-extrabold text-slate-800 mt-1.5">Quizzes</p>
+          <p class="text-[10px] text-slate-500">ક્વિઝ</p>
+        </a>
+        <a data-link="worksheets" href="#" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200/80 transition">
+          <div class="text-2xl">🗒️</div>
+          <p class="text-xs font-extrabold text-slate-800 mt-1.5">Worksheets</p>
+          <p class="text-[10px] text-slate-500">વર્કશીટ્સ</p>
+        </a>
+        <a data-link="impQuestions" href="#" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200/80 transition">
+          <div class="text-2xl">💡</div>
+          <p class="text-xs font-extrabold text-slate-800 mt-1.5">Imp Questions</p>
+          <p class="text-[10px] text-slate-500">મહત્વના પ્રશ્નો</p>
+        </a>
+        <a data-link="blueprintImp" href="#" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200/80 transition">
+          <div class="text-2xl">⭐</div>
+          <p class="text-xs font-extrabold text-slate-800 mt-1.5">Blueprint &amp; IMP</p>
+          <p class="text-[10px] text-slate-500">બ્લુપ્રિન્ટ &amp; IMP</p>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- 8. SLIM FOOTER                                            -->
+  <!-- ========================================================= -->
+  <footer class="mt-6 bg-slate-950 text-white border-t border-amber-400/30">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 font-extrabold text-amber-300">
+        <span>📖</span>
+        <span>Kavyam Educational World</span>
+      </div>
+      <p class="text-slate-400 font-semibold">By: Manish Sir • Valsad, Gujarat</p>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- CENTRAL LINKS CONFIG (Fakt ahi tamari exact URLs muko)    -->
+  <!-- ========================================================= -->
+<script>
+    const SITE_LINKS = {
+      kavyamClasses:      "https://sites.google.com/view/kavyam-educational-world/kavyam-classes",
+      teacherPortal:      "https://kavyameducationalworld-glitch.github.io/kavyam-teachers/",
+      classTeacherPortal: "https://kavyameducationalworld-glitch.github.io/kavyam-teachers/",
+      paperGenerator:     "https://sites.google.com/view/kavyam-educational-world/paper-generator",
+      unitTestGenerator:  "https://sites.google.com/view/kavyam-educational-world/unit-test-paper-generator",
+      videoLectures:      "https://sites.google.com/view/kavyam-educational-world/kavyam-classes",
+      pdfNotes:           "https://sites.google.com/view/kavyam-educational-world/kavyam-classes",
+      quizzes:            "https://script.google.com/macros/s/AKfycbzN76ZImB2Qa62VAeqoqHAS7mpehjP0-BWGAPvUJRo6F214fvVWcjD3rxil8Xl1QkfH/exec?page=portal",
+      worksheets:         "https://sites.google.com/view/kavyam-educational-world/kavyam-classes",
+      impQuestions:       "https://sites.google.com/view/kavyam-educational-world/kavyam-classes",
+      blueprintImp:       "https://sites.google.com/view/kavyam-educational-world/kavyam-classes"
+    };
+
+    document.querySelectorAll("[data-link]").forEach(el => {
+      const key = el.getAttribute("data-link");
+      if (SITE_LINKS[key]) el.setAttribute("href", SITE_LINKS[key]);
+    });
+  </script>
+<template id="yt-template">
+<a class="yt-channel" target="_blank" rel="noopener noreferrer">
+<svg class="yt-mark" aria-hidden="true" viewBox="0 0 80 56"><rect width="80" height="56" rx="14" fill="#f00"/><path fill="white" d="M32 15L55 28L32 41Z"/></svg>
+<div><small>YouTube ચૅનલ</small><h3></h3><p></p></div>
+<strong>ચૅનલ જુઓ</strong>
+</a>
+</template>
+<script>
+(() => {
+  const one = (s, root=document) => root.querySelector(s);
+  const link = k => one('[data-link="'+k+'"]');
+  const classes = link('kavyamClasses').closest('section');
+  const root = {Classes:classes, Portals:one('#portals'),Generators:one('#generators'),Resources:one('#resources > div')};
+  const main = {kavyamClasses:classes,teacherPortal:root.Portals.children[0],classTeacherPortal:root.Portals.children[1],paperGenerator:link('paperGenerator'),unitTestGenerator:link('unitTestGenerator')};
+  const parent = {Teacher:'teacherPortal',ClassTeacher:'classTeacherPortal'};
+  for(const [name,id] of Object.entries(parent)) root[name]=one('.grid',main[id]);
+  const templates = Object.fromEntries(['Teacher','ClassTeacher','Resources'].map(n=>[n,root[n].firstElementChild.cloneNode(true)]));
+  const safe = value => {
+    try {const u=new URL(value);return u.protocol==='https:' && !u.username && !u.password ? u.href : ''} catch{return ''}
+  };
+  function render(data){
+    if(!Array.isArray(data)||!data.length) return;
+    const rows=data.filter(Array.isArray).map(row=>{
+      const [section,order,show,icon,title,sub,url,id]=row.map(v=>String(v??'').trim());
+      return {section:section||'Resources',order:Number(order)||0,on:/^(true|yes|1|on)$/i.test(show),icon,title,sub,url,id};
+    });
+    if(!rows.some(r=>Object.hasOwn(main,r.id)))return;
+    const mainUrls={};
+    for(const [id,el] of Object.entries(main)){
+      const r=rows.find(x=>x.id===id);
+      const href=safe(r?.url);
+      el.style.display=r?.on && href && r.title?'':'none';
+      if(!r||!href)continue;
+      mainUrls[id]=href;
+      el.style.order=r.order;
+      const title=one('h2,h3',el);
+      if(title.textContent.trim()!==r.title)title.textContent=r.title;
+      title.nextElementSibling.textContent=r.sub||'';
+      const mark=title.parentElement.previousElementSibling;
+      if(mark.dataset.defaultIcon && r.icon===mark.dataset.defaultIcon){if(!mark.firstElementChild&&mark._art)mark.replaceChildren(mark._art.cloneNode(true));}
+      else {if(mark.dataset.defaultIcon&&mark.firstElementChild)mark._art=mark.firstElementChild.cloneNode(true);mark.textContent=r.icon||'';}
+      if(el.matches('a'))el.href=href;
+      el.querySelectorAll('a[data-link]').forEach(a=>a.href=href);
+    }
+    for(const n of ['Resources','Teacher','ClassTeacher'])root[n].replaceChildren();
+    for(const r of rows.sort((a,b)=>a.order-b.order)){
+      if(!r.on||!r.title||Object.hasOwn(main,r.id))continue;
+      const n=Object.hasOwn(templates,r.section)?r.section:'Resources';
+      const href=r.url?safe(r.url):mainUrls[parent[n]];
+      if(!href)continue;
+      const a=templates[n].cloneNode(true);
+      a.removeAttribute('data-link');
+      if(n==='Resources'&&(/^(quiz|quizzes)$/i.test(String(r.id))||/^(quiz|quizzes|ક્વિઝ)$/i.test(r.title.trim()))){a.setAttribute('data-quiz-picker','');a.setAttribute('aria-expanded','false');a.href='https://script.google.com/macros/s/AKfycbzN76ZImB2Qa62VAeqoqHAS7mpehjP0-BWGAPvUJRo6F214fvVWcjD3rxil8Xl1QkfH/exec?page=portal';}
+      if(!a.hasAttribute('data-quiz-picker'))a.href=href;
+      a.children[0].textContent=r.icon||'🔗';
+      a.children[1].textContent=r.title;
+      a.children[2].textContent=r.sub||'';
+      if(n==='ClassTeacher'){a.href=mainUrls.teacherPortal||href;root.Teacher.append(a)}else root[n].append(a);
+    }
+    main.classTeacherPortal.style.display='none';
+    one('h3',main.teacherPortal).nextElementSibling.textContent='વિષય શિક્ષક અને વર્ગશિક્ષક માટે એક જ લૉગિન';
+    one('#resources').hidden=!root.Resources.children.length;
+    for(const n of ['Portals','Generators']) root[n].hidden=![...root[n].children].some(c=>c.style.display!=='none');
+  }
+
+    const mainPage=one('#top'), hero=one('#bannerSlot');
+  const nav=document.createElement('nav'), notes=document.createElement('div');
+  nav.className='site-tabs';
+  nav.setAttribute('aria-label','મુખ્ય મેનુ');
+  hero.after(nav,notes);
+  function display(rows,photos,ready){
+    if(!Array.isArray(rows)||!rows.some(r=>r[7]==='kavyamClasses'))return;
+
+    const channel=rows.find(r=>r[7]==='youtube-channel');
+    document.querySelectorAll('.yt-channel').forEach(a=>a.remove());
+    if(channel && /^(true|1|yes|on)$/i.test(channel[2]) && safe(channel[6]) && channel[4]){
+      const card=one('#yt-template').content.firstElementChild.cloneNode(true);
+      card.href=safe(channel[6]);
+      one('h3',card).textContent=channel[4];
+      one('p',card).textContent=channel[5]||'';
+      one('.channels').append(card);
+    }
+    const w=rows.find(r=>r[7]==='whatsapp-channel');
+    if(w && /^(true|1|yes|on)$/i.test(w[2]) && safe(w[6])){
+      const a=one('#yt-template').content.firstElementChild.cloneNode(true);
+      a.classList.add('wa');a.href=safe(w[6]);one('small',a).textContent='WhatsApp ચૅનલ';one('h3',a).textContent=w[4];one('p',a).textContent=w[5];one('strong',a).textContent='ચૅનલ ફૉલો કરો ↗';
+      one('svg',a).outerHTML='<svg class="yt-mark" aria-hidden="true" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#05855c"/><path d="M13 52l3-11a20 20 0 1 1 8 8Z" fill="none" stroke="white" stroke-width="3"/><path fill="white" d="M23 20q-7 6 3 17t17 4l1-4-8-4-3 4q-6-3-7-7l3-3-3-7Z"/></svg>';
+      const panel=document.createElement('section');panel.className=a.className;
+      const follow=a.cloneNode(false);follow.className='followLink';follow.append(one('strong',a));
+      const play=document.createElement('button');play.className='playQuiz';play.type='button';play.setAttribute('aria-expanded','false');play.setAttribute('aria-controls','quizGrades');play.setAttribute('aria-label','Online Quiz રમો');play.textContent='Online Quiz રમો';
+      const grades=document.createElement('div');grades.id='quizGrades';grades.className='grades';grades.hidden=true;grades.textContent='ક્વિઝ પસંદ કરો';const grid=document.createElement('div');grades.append(grid);
+      grid.innerHTML='<a target="_blank" rel="noopener noreferrer" href="https://script.google.com/macros/s/AKfycbzN76ZImB2Qa62VAeqoqHAS7mpehjP0-BWGAPvUJRo6F214fvVWcjD3rxil8Xl1QkfH/exec?page=old">Old Quiz<small>અગાઉની ક્વિઝ</small></a><a target="_blank" rel="noopener noreferrer" href="https://script.google.com/macros/s/AKfycbzN76ZImB2Qa62VAeqoqHAS7mpehjP0-BWGAPvUJRo6F214fvVWcjD3rxil8Xl1QkfH/exec?page=live">Live Quiz<small>વિદ્યાર્થી નોંધણી</small></a>';
+      function toggle(open){grades.hidden=!open;if(open)grades.scrollIntoView({block:'nearest',inline:'nearest'});play.setAttribute('aria-expanded',String(open));}
+      play.onclick=()=>toggle(grades.hidden);grades.onclick=()=>toggle(false);panel.onkeydown=e=>{if(e.key==='Escape'){toggle(false);play.focus()}};
+      document.addEventListener('click',function outside(e){if(!panel.isConnected)document.removeEventListener('click',outside);else if(!panel.contains(e.target))toggle(false)});
+      panel.append(...a.children,play,follow,grades);one('.channels').append(panel);
+    }
+    render(rows.filter(r=>r[7]!=='whatsapp-channel' && r[7]!=='youtube-channel' && !['Banner','Top','Notice'].includes(r[0])));
+    nav.replaceChildren();notes.replaceChildren();
+    document.querySelectorAll('.hub-photo').forEach(el=>el.remove());
+
+    const enabled=rows.filter(r=>/^(true|1|on|yes)$/i.test(String(r[2]).trim())).sort((a,b)=>Number(a[1])-Number(b[1]));
+    for(const [section,order,show,icon,title,sub,url,key] of enabled){
+      if(!['Banner','Top','Notice'].includes(section))continue;
+      const href=safe(url), el=document.createElement(href?'a':'div');
+      if(href){el.href=href;el.target='_blank';el.rel='noopener noreferrer'}
+      if(section==='Top'){if(href && title){el.textContent=[icon,title].filter(Boolean).join(' ');nav.append(el)}}
+      if(section==='Notice'&&title){el.className='hub-notice';el.textContent=[icon,title,sub].filter(Boolean).join(' ');notes.append(el)}
+      if(section==='Banner'){
+        const src=photoURL(photos[key]);
+        if(!src||(key==='home'&&!ready))continue;
+        el.className='hub-photo';
+        const img=key==='home'?ready:new Image();
+        img.alt=title||key;img.style.cssText='display:block;width:100%;height:auto;border-radius:16px';
+        img.onerror=()=>el.remove();
+        el.append(img);
+        if(key==='contact')mainPage.append(el);else hero.before(el);
+        if(key!=='home')img.src=src;
+      }
+    }
+  }
+  const base='https://docs.google.com/spreadsheets/d/1nJWU1LbWoh7D6Pa8gDtan9jkgyTKa59-Es7X6sJ-8Ho/gviz/tq';
+  const cacheKey='kavyam.home.v2';
+  const status=one('#homeStatus'),message=one('#homeMessage'),retry=one('#retryHome');
+  let busy=false,shown='',serial=0,checked=0,failed=false;
+  const valid=rows=>Array.isArray(rows)&&rows.every(Array.isArray)&&rows.some(r=>r[7]==='kavyamClasses');
+  function readCache(){
+    try{
+      const saved=JSON.parse(localStorage.getItem(cacheKey));
+      if(valid(saved?.menu)&&saved.photos&&typeof saved.photos==='object')return saved
+    }catch{}
+    return null
+  }
+  let last=readCache();
+  function query(sheet,range,filter=''){
+    return new Promise(resolve=>{
+      const id='kavyamData'+(++serial),script=document.createElement('script');
+      const timer=setTimeout(()=>finish(null),8000);
+      function finish(rows){
+        clearTimeout(timer);delete window[id];script.remove();resolve(rows)
+      }
+      window[id]=data=>{
+        try{
+          if(data?.status!=='ok'||!Array.isArray(data.table?.rows))return finish(null);
+          finish(data.table.rows.map(({c})=>c.map(cell=>cell?.v??'')))
+        }catch{finish(null)}
+      };
+      script.onerror=()=>finish(null);
+      script.src=base+'?'+new URLSearchParams({sheet,range,headers:'1',tqx:'responseHandler:'+id,tq:filter||'select A,B,C',t:Date.now()});
+      document.head.append(script)
+    })
+  }
+  function photoURL(raw){
+    const url=safe(raw);if(!url)return '';
+    const id=url.match(/(?:\/d\/|[?&]id=)([\w-]{15,})/);
+    return id?'https://drive.google.com/thumbnail?id='+id[1]+'&sz=w1800':url
+  }
+  async function show(snapshot,isFresh){
+    const signature=JSON.stringify(snapshot);
+    if(signature!==shown||failed){
+      const hasHome=snapshot.menu.some(r=>r[0]==='Banner'&&r[7]==='home'&&/^(true|1|on|yes)$/i.test(String(r[2]).trim()));
+      const url=hasHome&&photoURL(snapshot.photos.home);
+      let ready=null;
+      if(url){
+        const img=new Image();
+        ready=await new Promise(resolve=>{
+          const timer=setTimeout(()=>resolve(null),4500);
+          img.onload=()=>{clearTimeout(timer);resolve(img)};
+          img.onerror=()=>{clearTimeout(timer);resolve(null)};
+          img.src=url
+        });
+      }
+      failed=!!url&&!ready;
+      display(snapshot.menu,snapshot.photos,ready);
+      shown=signature;
+    }
+    mainPage.dataset.menu=isFresh?'dashboard':'cache';
+    document.body.classList.add('ready');
+    status.hidden=isFresh&&!failed;
+    retry.hidden=false;
+    message.textContent=!isFresh?'હાલ છેલ્લી સાચવેલી માહિતી દેખાય છે.':'બેનર લોડ થયું નથી.';
+  }
+  async function refresh(){
+    if(busy)return;
+    busy=true;checked=Date.now();retry.disabled=true;
+    if(!shown){retry.hidden=true;message.textContent='માહિતી લોડ થઈ રહી છે…'}
+    try{
+      const [rows,banners]=await Promise.all([query('Home_Menu','A1:H','select * where A is not null'),query('Banners','A1:C')]);
+      const fresh=valid(rows)&&!!banners;
+      const photos=banners?Object.fromEntries(banners.filter(r=>r[0]&&safe(r[2])).map(r=>[r[0],r[2]])):last?.photos||{};
+      const menu=valid(rows)?rows:last?.menu;
+      if(!menu)throw Error('menu');
+      const snapshot={menu,photos};
+      await show(snapshot,fresh);
+      last=snapshot;
+      if(fresh)try{localStorage.setItem(cacheKey,JSON.stringify(snapshot))}catch{}
+    }catch{
+      status.hidden=false;retry.hidden=false;
+      message.textContent='માહિતી મળી નથી. ઇન્ટરનેટ તપાસીને ફરી પ્રયાસ કરો.';
+    }finally{retry.disabled=false;busy=false}
+  }
+  retry.onclick=refresh;
+  window.addEventListener('online',refresh);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>30000)refresh()});
+  setInterval(()=>{if(!document.hidden)refresh()},120000);
+  refresh();
+
+})();
+
+</script>
+<div id="kqChoices" role="group" aria-label="ક્વિઝ પસંદ કરો" hidden>ક્વિઝ પસંદ કરો<div><a target="_blank" rel="noopener noreferrer" href="https://script.google.com/macros/s/AKfycbzN76ZImB2Qa62VAeqoqHAS7mpehjP0-BWGAPvUJRo6F214fvVWcjD3rxil8Xl1QkfH/exec?page=old">Old Quiz<small>અગાઉની ક્વિઝ</small></a><a target="_blank" rel="noopener noreferrer" href="https://script.google.com/macros/s/AKfycbzN76ZImB2Qa62VAeqoqHAS7mpehjP0-BWGAPvUJRo6F214fvVWcjD3rxil8Xl1QkfH/exec?page=live">Live Quiz<small>વિદ્યાર્થી નોંધણી</small></a></div></div>
+<script>
+(()=>{
+ const pick=document.getElementById('kqChoices');let owner;
+ function close(){pick.hidden=true;if(owner)owner.setAttribute('aria-expanded','false')}
+ function position(){if(!owner||pick.hidden)return;const r=owner.getBoundingClientRect();const x=Math.max(4,Math.min(document.documentElement.clientWidth-pick.offsetWidth-4,r.left+r.width/2-pick.offsetWidth/2));pick.style.left=x+'px';pick.style.top=(window.scrollY+r.bottom+6)+'px'}
+ document.addEventListener('click',e=>{
+  if(e.target.closest('.gradeLink')){close();return}
+  const source=e.target.closest('.kq-entry')?document.querySelector('.kq-go'):e.target.closest('#resources a[data-link="quizzes"],#resources a[data-quiz-picker]');
+  if(!source){close();return}
+  e.preventDefault();const same=source===owner&&!pick.hidden;close();if(same)return;
+  owner=source;owner.setAttribute('aria-expanded','true');owner.setAttribute('aria-controls','kqChoices');pick.hidden=false;position();pick.scrollIntoView({block:"nearest",inline:"nearest"});if(e.detail===0)pick.querySelector('a').focus({preventScroll:true});
+ });
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pick.hidden){close();owner.focus({preventScroll:true})}});
+ window.addEventListener('resize',position);
+})();
+</script>
+</body>
+</html>
