@@ -315,7 +315,6 @@ function renderResourceFiltersAndLists() {
   populateSelectOptions("tbStdFilter", resTextbooks.map(x => x.Std), "બધા ધોરણ");
   populateSelectOptions("tbSubFilter", resTextbooks.map(x => x.Subject), "બધા વિષયો");
   populateSelectOptions("bpStdFilter", resBoardPapers.map(x => x.Std), "બધા ધોરણ");
-  populateSelectOptions("bpSubFilter", resBoardPapers.map(x => x.Subject), "બધા વિષયો");
   renderTextbooksList();
   renderBoardPapersList();
 }
@@ -383,18 +382,53 @@ function renderBoardPapersList() {
   const box = document.getElementById("boardPapersListBox");
   if (!box) return;
   const std = document.getElementById("bpStdFilter")?.value || "";
+  const papers = resBoardPapers.filter(x => !std || x.Std === std);
+  populateSelectOptions("bpSubFilter", papers.map(x => x.Subject), "બધા વિષયો");
   const sub = document.getElementById("bpSubFilter")?.value || "";
 
-  const filtered = resBoardPapers.filter(x =>
-    (!std || x.Std === std) && (!sub || x.Subject === sub)
-  );
+  const filtered = papers.filter(x => !sub || x.Subject === sub);
 
   if (!filtered.length) {
     box.innerHTML = `<p class="text-xs text-slate-400 text-center py-6 md:col-span-2">કોઈ બોર્ડ પ્રશ્નપત્ર મળ્યું નથી.</p>`;
     return;
   }
 
-  renderPdfItems(box,filtered,true);
+  const previous = box.querySelector('details[open]');
+  const previousSubject = previous?.querySelector('details[open]')?.dataset.subject;
+  box.replaceChildren();
+  function group(parent, label, items) {
+    const section = document.createElement('details');
+    section.innerHTML = '<summary><span></span><small></small><i aria-hidden="true"></i></summary>';
+    section.querySelector('span').textContent = label;
+    section.querySelector('small').textContent = items.length + ' પેપર';
+    section.querySelector('summary').onclick = () => {
+      if (!section.open) for (const other of parent.children) other.open = false;
+    };
+    parent.append(section);
+    return section;
+  }
+  const grades = [...new Set(filtered.map(x => x.Std))].sort((a,b) => a.localeCompare(b,'en',{numeric:true}));
+  for (const grade of grades) {
+    const rows = filtered.filter(x => x.Std === grade);
+    const section = group(box, 'ધોરણ ' + (grade || '–'), rows);
+    section.dataset.std = grade;
+    const sameGrade = previous?.dataset.std === grade;
+    section.open = !!std || sameGrade || (!!sub && grades.length === 1);
+    const subjects = document.createElement('div');
+    subjects.className = 'bp-subjects';
+    section.append(subjects);
+    for (const subject of new Set(rows.map(x => x.Subject))) {
+      const items = rows.filter(x => x.Subject === subject)
+        .sort((a,b) => (parseInt(b.Year,10)||0) - (parseInt(a.Year,10)||0));
+      const category = group(subjects, subject || 'અન્ય', items);
+      category.dataset.subject = subject;
+      category.open = !!sub || (sameGrade && previousSubject === subject);
+      const list = document.createElement('div');
+      list.className = 'tb-books';
+      renderPdfItems(list, items, true);
+      category.append(list);
+    }
+  }
 }
 
 function renderPdfItems(box,items,board) {
