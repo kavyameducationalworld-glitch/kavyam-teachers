@@ -35,6 +35,26 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+    @media screen {
+      .res-summary-page .res-summary-stats-grid {
+        container-type: inline-size;
+        grid-template-columns: repeat(3, minmax(min-content, 1fr));
+      }
+      @container (max-width: 540px) {
+        .res-summary-stats-grid > table {
+          grid-column: 1 / -1;
+          height: auto;
+          table-layout: fixed;
+          font-size: 12px;
+        }
+        .res-summary-stats-grid > table :is(th, td):last-child { width: 36%; }
+        .res-summary-stats-grid > table :is(th, td) { padding: 6px; overflow-wrap: anywhere; }
+      }
+    }
+    @media screen and (max-width: 639px) {
+      .res-summary-page .res-summary-stats-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    }
+
     @media print {
       body * { visibility: hidden; }
       body:has(> #classPaper) > :not(#classPaper):not(.portalBrand) {display:none!important}
