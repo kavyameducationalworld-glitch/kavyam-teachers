@@ -420,16 +420,28 @@ const Publishing=(()=>{
      indent=label.w+52;
      add({...label,label:true,w:indent});inline=false
     }
+    // Tokens retain source offsets. Measure the actual gap instead of inferring one space.
+    let previousEnd=0;
+    function spacing(value){
+     return run(value.replace(/\t/g,'    ').replace(/\s/g,' '))
+    }
+    function placeGap(gap,itemWidth,display=false){
+     if(used&&!runs.at(-1).label&&(display||used+gap.w+itemWidth>width)){
+      flush();return
+     }
+     // Keep explicit indentation without pushing the first word outside the column.
+     if(!used||runs.at(-1).label)gap.w=Math.min(gap.w,Math.max(0,width-used-itemWidth));
+     if(gap.w)add(gap)
+    }
     for(const m of StudioMath.tokens(source,L===9)){
+     const leading=m.formula?m[0].match(/^[ \t]*/)[0]:'';
+     const gap=spacing(source.slice(previousEnd,m.index)+leading);
+     previousEnd=m.index+m[0].length;
      if(m.formula){
       const style=b.styles?.[offset+m.index]||{},px=size(style.size??b.size);
       const shape=model.math.get(m.formula,style.color||b.color);
       if(shape){
-       const before=source[m.index-1],space=run(' ');
-       const gap=before&&/\s/.test(before)&&used&&!runs.at(-1).label?space.w:0;
-       if(used&&(!runs[0].label||runs.length>1)&&
-         (m.formula.display||used+gap+shape.w*px>width))flush();
-       if(used&&gap)add(space);
+       placeGap(gap,shape.w*px,m.formula.display);
        const scale=Math.min(px,Math.max(1,width-used)/shape.w,(room-120)/shape.h);
        add({math:shape.img,w:shape.w*scale,height:shape.h*scale,up:shape.up*scale,px:scale});
        first=false;
@@ -453,13 +465,10 @@ const Publishing=(()=>{
       parts.length=1;
       parts[0].symbol=word[0];parts[0].w=parts[0].px*.86
      }
-     const space=run(' '),total=parts.reduce((sum,r)=>sum+r.w,0);
+     const total=parts.reduce((sum,r)=>sum+r.w,0);
      const marker=first&&L!==8&&/^(?:\(?[0-9૦-૯]+[.)।]|[•●▪◦○✽✦-]|⏺[\uFE0E\uFE0F]?)$/u.test(word);
      first=false;
-     if(used&&!runs.at(-1).label){
-      const gap=runs.at(-1).math&&!/\s/.test(source[m.index-1])?0:space.w;
-      if(used+gap+total>width)flush();else if(gap)add(space)
-     }
+     placeGap(gap,total);
      for(const r of parts){
       if(used+r.w<=width){add(r);continue}
       let piece='';
@@ -474,7 +483,11 @@ const Publishing=(()=>{
       }
       if(piece)add({...r,s:piece,w:g.measureText(piece).width})
      }
-     if(marker&&total+space.w+indent<column-120)nextPoint=total+space.w
+     if(marker){
+      const after=spacing(source.slice(previousEnd).match(/^[^\S\n]*/)[0]);
+      const hanging=gap.w+total+after.w;
+      if(hanging+indent<column-120)nextPoint=hanging
+     }
     }
     if(runs.length||source.endsWith('\n'))flush();
     return out
