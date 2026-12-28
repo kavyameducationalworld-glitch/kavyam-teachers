@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="gu"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Photo &amp; Signature Maker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fc;color:#172c50;font:14px/1.55 system-ui,sans-serif}
+header{padding:16px;background:linear-gradient(115deg,#17275e,#433391);color:white}
+h2,p{margin:3px 0}fieldset{border:0;min-width:0;padding:10px;margin:0}
+section,details{padding:13px;border:1px solid #d9e1f2;border-radius:14px;background:white;margin-bottom:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}label{flex:1 1 110px;min-width:0;font-weight:600}
+input,button,select{font:inherit;padding:8px;border-radius:8px;border:1px solid #bfcee8;background:white;color:inherit;max-width:100%;min-height:40px}
+input,select{width:100%;display:block}button,summary{cursor:pointer;font-weight:700}button:disabled{opacity:.5}.go{background:#006858;color:white;border-color:transparent}
+small{display:block;color:#43597c;margin:6px 0}#status{position:sticky;top:0;background:#fff1ce;color:#64380b;padding:8px 14px;z-index:1;overflow-wrap:anywhere}#status:empty{display:none}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(145px,100%),1fr));gap:8px}
+#cards button{padding:7px;overflow:hidden}#cards img,dialog img{display:block;width:100%;height:120px;object-fit:contain;background:#eef2f8;margin:4px 0}
+#cards .skip{opacity:.55;border:2px dashed #925056}#cards .warn{border:2px solid #ca7600}
+dialog{border:0;border-radius:16px;width:min(94%,480px);color:inherit}dialog::backdrop{background:#101835aa}dialog img{height:24vh}
+input[type=range]{padding:0}input[type=checkbox]{display:inline;width:auto;min-height:0}#sheet{width:100%;max-width:540px;display:block;margin:auto}
+</style>
+<header><h2>Photo &amp; Signature Maker</h2>સ્કેનની પ્રક્રિયા આ ઉપકરણ પર જ થાય છે. મૂળ ફાઇલ બદલાતી નથી.</header>
+<div id="status" role="status"></div>
+<fieldset id="main">
+<section>
+<div class="row">
+<label>ધોરણ<select id="std"><option>10</option><option>12</option></select></label>
+<label>પત્રક<select id="kind"><option value="photo">ફોટા · 4 × 6</option><option value="sign">સહી · 3 × 9</option></select></label>
+<label>પહેલો રોલ નં.<input type="number" id="first" min="1" max="99999" value="1"></label>
+<label>વિદ્યાર્થી સંખ્યા<input id="count" type="number" min="1" max="500" value="80"></label>
+<button id="template">ખાલી A4 PDF મેળવો</button>
+</div>
+<small>ફોટા અને સહી માટે અલગ પત્રક વાપરો. નંબર ડાબેથી જમણે ગણાય છે. છેલ્લાં ખાલી ખાનાં છોડવા કુલ સંખ્યા આપો.</small>
+</section>
+<section>
+<div class="row">
+<label>સ્કેનની ગોઠવણી<select id="pattern"><option value="sample">જૂના નમૂના મુજબ</option><option value="new">અહીંથી લીધેલી A4 PDF</option></select></label>
+<label style="flex-basis:220px">સ્કેન પસંદ કરો · PDF / JPG / PNG<input id="files" type="file" multiple accept=".pdf,image/jpeg,image/png,image/webp"></label>
+</div>
+<small>સીધું, આખું પાનું સ્કેન કરો. એકથી વધુ ફાઇલ હોય તો ફાઇલના નામના ક્રમે ગોઠવાશે. રોલ નંબર લખાણમાંથી વાંચવામાં આવતો નથી.</small>
+<div class="row">
+<label>પહોળાઈ (px)<input id="width" type="number" min="50" max="1600" value="300"></label>
+<label>ઊંચાઈ (px)<input id="height" type="number" min="40" max="1600" value="300"></label>
+<button class="go" id="process">Auto Crop</button>
+</div>
+<small>JPG • 5–50 KB. પિક્સેલનાં માપ નમૂના પ્રમાણે છે. બોર્ડની સૂચના મુજબ બદલો. ગોઠવણી બદલ્યા પછી ફરી Auto Crop કરો.</small>
+</section>
+<div hidden id="review">
+<section class="row">
+<label>પાનું<select id="page"></select></label>
+<label>આ પાનાનો પહેલો રોલ<input type="number" id="start" min="1" max="99999"></label>
+<button id="renumber">ક્રમ બદલો</button>
+<button id="zip" class="go">Download All ZIP</button>
+<button id="clear">સ્કેન દૂર કરો</button>
+</section>
+<details><summary>મૂળ સ્કેન અને કાપવાની સીમા</summary><canvas id="sheet"></canvas></details>
+<section><strong id="info"></strong><small>ચિત્ર પર ક્લિક કરીને સુધારો કે ખાનું છોડો. દરેક પાનું તપાસો. ટૅબ છોડતાં પહેલાં ZIP સાચવો.</small><div id="cards"></div></section>
+</div>
+</fieldset>
+<dialog id="edit">
+<strong id="title"></strong><img id="crop" alt="પસંદ કરેલી ફાઇલ"><small id="size"></small>
+<div class="row"><label>રોલ નં.<input type="number" min="1" max="99999" id="roll"></label>
+<label><input type="checkbox" id="omit"> ZIPમાં ન લેવું</label></div>
+<label>ડાબે / જમણે<input id="x" type="range" min="-70" max="70"></label>
+<label>ઉપર / નીચે<input id="y" type="range" min="-70" max="70"></label>
+<label>ઝૂમ<input id="zoom" type="range" min="65" max="250"></label>
+<div class="row"><button id="undo">મૂળ ગોઠવણી</button><button id="cancel">રદ</button><button class="go" id="save">સુધારો રાખો</button></div>
+</dialog>
+<script src="vendor/jszip.min.js"></script><script src="vendor/pdf-lib.min.js"></script><script type="module" src="board-maker.js"></script>
+</html>

@@ -9,6 +9,8 @@ const RegisterDesk = (() => {
   const collator = new Intl.Collator('en-IN',{numeric:true,sensitivity:'base'});
   let tab=0, filter='', group='category', query='', chosen='', printable=false;
   function reset(){
+    $('boardMaker')?.remove();
+    $('registerOutput').hidden=false;
     BulkStudents.reset();
     tab=0; filter=query=chosen=''; group='category'; printable=false;
     ['registerOutput','registerFilters','registerTabs','regTableCount'].forEach(id=>$(id).replaceChildren());
@@ -109,10 +111,39 @@ const RegisterDesk = (() => {
     });
     $('registerFilters').replaceChildren();
     const out=$('registerOutput');out.replaceChildren();
+    out.hidden=false;
+    $('boardMaker')?.remove();
     printable=false; $('registerPrint').disabled=true;
     $('registerPrint').hidden=false;
     if(tab===4)return BulkStudents.render();
-    if(tab===3)return board(list);
+    if(tab===3){
+      board(list);
+      const tools=$('registerFilters');
+      const buttons=['Board Form Details','Photo & Signature Maker'].map((label,i)=>{
+        const b=document.createElement('button');
+        b.type='button';b.textContent=label;
+        b.onclick=()=>{
+          let frame=$('boardMaker');
+          if(i&&!frame){
+            frame=document.createElement('iframe');
+            frame.id='boardMaker';frame.title=label;
+            frame.style.cssText='width:100%;height:82vh;border:0;display:block';
+            frame.src='./board-maker.html?std='+(String(appData.teacher.std)==='12'?'12':'10');
+            out.after(frame)
+          }
+          if(frame)frame.hidden=!i;
+          out.hidden=!!i;
+          $('registerPrint').hidden=!!i;
+          buttons.forEach((el,j)=>{
+            el.setAttribute('aria-pressed',String(i===j));
+            el.style.background=i===j?'#3730a3':'#edf2ff';
+            el.style.color=i===j?'white':'#243863'
+          })
+        };
+        tools.append(b);return b
+      });
+      buttons[0].click();return
+    }
     if(!list.length){out.textContent='વિદ્યાર્થી યાદીમાં વિદ્યાર્થી ઉમેરો.';return}
     printable=true;$('registerPrint').disabled=false;
     if(tab===0){
