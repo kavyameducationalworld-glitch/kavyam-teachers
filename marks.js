@@ -292,14 +292,14 @@ function renderClassRegularEntry(sub) {
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <input type="text" inputmode="numeric" maxlength="2" value="${thVal}"
+                <input type="text" ${markEntryAttrs(thMax)} maxlength="2" value="${thVal}"
                   data-sid="${s.id}" data-part="th" data-idx="${idx * 2}" data-thkey="${thKey}" data-prkey="${prKey}" data-totkey="${fieldKey}"
-                  oninput="onClassSplitChange(this)" data-limit="${thMax}" data-max="${max}" placeholder="Th/${thMax}"
+                  oninput="onClassSplitChange(this,event)" data-limit="${thMax}" data-max="${max}" placeholder="Th/${thMax}"
                   class="mk-split-inp w-12 h-10 text-center rounded-xl border-2 border-slate-200 focus:border-indigo-500 font-extrabold text-xs outline-none">
                 <span class="text-slate-400 font-bold">+</span>
-                <input type="text" inputmode="numeric" maxlength="2" value="${prVal}"
+                <input type="text" ${markEntryAttrs(prMax)} maxlength="2" value="${prVal}"
                   data-sid="${s.id}" data-part="pr" data-idx="${idx * 2 + 1}" data-thkey="${thKey}" data-prkey="${prKey}" data-totkey="${fieldKey}"
-                  oninput="onClassSplitChange(this)" data-limit="${prMax}" data-max="${max}" placeholder="Pr/${prMax}"
+                  oninput="onClassSplitChange(this,event)" data-limit="${prMax}" data-max="${max}" placeholder="Pr/${prMax}"
                   class="mk-split-inp w-12 h-10 text-center rounded-xl border-2 border-slate-200 focus:border-indigo-500 font-extrabold text-xs outline-none">
                 <span id="mkTot-${s.id}" class="w-9 h-10 rounded-xl bg-indigo-50 text-indigo-900 flex items-center justify-center text-xs font-extrabold">${totVal || "–"}</span>
                 <button type="button" id="mkAbBtn-${s.id}" onclick="toggleClassSplitAB(this)" data-sid="${s.id}" data-thkey="${thKey}" data-prkey="${prKey}" data-totkey="${fieldKey}"
@@ -326,9 +326,9 @@ function renderClassRegularEntry(sub) {
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <input type="text" inputmode="numeric" maxlength="${max === 100 ? 3 : 2}" value="${val}"
+              <input type="text" ${markEntryAttrs(max)} maxlength="${max === 100 ? 3 : 2}" value="${val}"
                 data-sid="${s.id}" data-idx="${idx}" data-max="${max}" data-key="${fieldKey}"
-                oninput="onClassMarkChange(this)" placeholder="/${max}"
+                oninput="onClassMarkChange(this,event)" placeholder="/${max}"
                 class="mk-reg-inp w-14 h-10 text-center rounded-xl border-2 border-slate-200 focus:border-indigo-500 font-extrabold text-sm outline-none">
               <button type="button" onclick="toggleClassMarkAB(this)" data-sid="${s.id}" data-key="${fieldKey}"
                 class="px-2 h-10 rounded-xl text-[11px] font-extrabold border ${val === "AB" ? "bg-rose-600 text-white border-rose-600" : "bg-slate-100 text-slate-600 border-slate-200"}">
@@ -352,7 +352,47 @@ function renderClassRegularEntry(sub) {
   else updateClassRegCounter(max);
 }
 
-function onClassSplitChange(inp) {
+// Keep the same input nodes during entry so mobile keyboards stay open.
+function markEntryAttrs(limit) {
+  return `inputmode="numeric" enterkeyhint="next" autocomplete="off" data-mark-limit="${limit}"
+    onfocus="this.select()" onkeydown="markEntryKey(event,this)"`;
+}
+
+function moveMarkCell(inp, direction = 1) {
+  const grid = inp.closest("table, #mkClassWorkspace");
+  if (!grid) return;
+  const cells = Array.from(grid.querySelectorAll("input[data-mark-limit]:enabled"));
+  const next = cells[cells.indexOf(inp) + direction];
+  if (next) { next.focus(); next.select(); }
+  else if (direction > 0) inp.blur();
+}
+
+function markEntryValid(inp) {
+  const v = inp.value.trim().toUpperCase();
+  return !v || v === "AB" || (/^\d{1,3}$/.test(v) && Number(v) <= Number(inp.dataset.markLimit));
+}
+
+function markEntryKey(event, inp) {
+  if (event.isComposing || event.key !== "Enter") return;
+  event.preventDefault();
+  if (!markEntryValid(inp)) { inp.select(); return; }
+  moveMarkCell(inp, event.shiftKey ? -1 : 1);
+}
+
+function advanceMarkEntry(inp, event) {
+  if (!event || event.isComposing || event.inputType?.startsWith("delete") || document.activeElement !== inp) return;
+  const v = inp.value.trim().toUpperCase(), limit = Number(inp.dataset.markLimit);
+  if (!markEntryValid(inp)) {
+    if (v !== "A") { inp.select(); showToast(`0 થી ${limit} અથવા AB લખો`, "⚠️"); }
+    return;
+  }
+  // 10 is still a possible prefix of 100. Accept 07 for a single-digit score.
+  if (v === "AB" || (v && (limit < 10 || v.length >= 2) && !(limit === 100 && v === "10"))) {
+    moveMarkCell(inp);
+  }
+}
+
+function onClassSplitChange(inp,event) {
   let v = inp.value.trim().toUpperCase();
   if (v !== "" && v !== "AB") {
     if (!/^\d+$/.test(v) || Number(v) > Number(inp.dataset.limit)) {
@@ -396,11 +436,7 @@ function onClassSplitChange(inp) {
   }
   updateClassSplitCounter();
 
-  if (/^\d{2}$/.test(v)) {
-    const all = Array.from(document.querySelectorAll(".mk-split-inp"));
-    const next = all[Number(inp.dataset.idx) + 1];
-    if (next) { next.focus(); next.select(); }
-  }
+  advanceMarkEntry(inp,event);
 }
 
 function toggleClassSplitAB(btn) {
@@ -431,7 +467,7 @@ function updateClassSplitCounter() {
   if (el) el.textContent = `કુલ ${cards.length} • ભરેલ ${filled} • પાસ ${pass} • નાપાસ ${fail} • AB ${ab} • બાકી ${pending}`;
 }
 
-function onClassMarkChange(inp) {
+function onClassMarkChange(inp,event) {
   const max = Number(inp.dataset.max);
   let v = inp.value.trim().toUpperCase();
   if (v !== "" && v !== "AB") {
@@ -452,11 +488,7 @@ function onClassMarkChange(inp) {
   }
   updateClassRegCounter(max);
 
-  if (/^\d{2}$/.test(v) && !(max === 100 && v === "10")) {
-    const all = Array.from(document.querySelectorAll(".mk-reg-inp"));
-    const next = all[Number(inp.dataset.idx) + 1];
-    if (next) { next.focus(); next.select(); }
-  }
+  advanceMarkEntry(inp,event);
 }
 
 function toggleClassMarkAB(btn) {
@@ -1097,6 +1129,7 @@ function renderSubjectBookEntry(book) {
       </div>
     </div>
 
+    <p class="text-xs text-slate-600">બે અંક લખતાં કર્સર આગળ જશે. એક અંક માટે 07 લખો અથવા 7 પછી Enter દબાવો.</p>
     <details id="sbExcelDetails" class="bg-white rounded-2xl p-3 border border-indigo-200 text-xs">
       <summary class="font-extrabold text-indigo-800 cursor-pointer">📋 Excel માંથી ગુણ પેસ્ટ કરો (${book.n} રોલ નં.)</summary>
       <div class="mt-2 space-y-2">
@@ -1126,10 +1159,10 @@ function renderSubjectBookEntry(book) {
               <tr class="${isLeft ? "bg-slate-100 text-slate-400" : fail ? "bg-rose-50/50" : ""}">
                 <td class="py-1.5 px-2 font-extrabold">${i + 1}</td>
                 ${limits ? `
-                  <td class="py-1.5 px-1"><input ${isLeft ? "disabled" : ""} value="${row[0] || ""}" maxlength="2" onchange="setSbVal('${book.id}','${t.title}',${i},0,this.value)" class="w-12 text-center rounded-lg border border-slate-300 py-1 font-bold"></td>
-                  <td class="py-1.5 px-1"><input ${isLeft ? "disabled" : ""} value="${row[1] || ""}" maxlength="2" onchange="setSbVal('${book.id}','${t.title}',${i},1,this.value)" class="w-12 text-center rounded-lg border border-slate-300 py-1 font-bold"></td>
+                  <td class="py-1.5 px-1"><input ${markEntryAttrs(limits[0])} oninput="advanceMarkEntry(this,event)" ${isLeft ? "disabled" : ""} value="${row[0] || ""}" maxlength="2" onchange="setSbVal('${book.id}','${t.title}',${i},0,this.value,this)" class="w-12 text-center rounded-lg border border-slate-300 py-1 font-bold"></td>
+                  <td class="py-1.5 px-1"><input ${markEntryAttrs(limits[1])} oninput="advanceMarkEntry(this,event)" ${isLeft ? "disabled" : ""} value="${row[1] || ""}" maxlength="2" onchange="setSbVal('${book.id}','${t.title}',${i},1,this.value,this)" class="w-12 text-center rounded-lg border border-slate-300 py-1 font-bold"></td>
                   <td class="py-1.5 px-2 font-extrabold">${isLeft ? "–" : (tot || "–")}</td>` : `
-                  <td class="py-1.5 px-1"><input ${isLeft ? "disabled" : ""} value="${row[0] || ""}" maxlength="${t.max === 100 ? 3 : 2}" onchange="setSbVal('${book.id}','${t.title}',${i},0,this.value)" class="w-16 text-center rounded-lg border border-slate-300 py-1 font-extrabold"></td>`}
+                  <td class="py-1.5 px-1"><input ${markEntryAttrs(t.max)} oninput="advanceMarkEntry(this,event)" ${isLeft ? "disabled" : ""} value="${row[0] || ""}" maxlength="${t.max === 100 ? 3 : 2}" onchange="setSbVal('${book.id}','${t.title}',${i},0,this.value,this)" class="w-16 text-center rounded-lg border border-slate-300 py-1 font-extrabold"></td>`}
                 <td class="py-1.5 px-2 font-extrabold ${fail ? "text-rose-600" : "text-emerald-700"}">${grade || "–"}</td>
                 <td class="py-1.5 px-2 space-x-1">
                   <button type="button" ${isLeft ? "disabled" : ""} onclick="setSbVal('${book.id}','${t.title}',${i},0,'${row[0] === "AB" ? "" : "AB"}')" class="px-2 py-1 rounded-lg text-[10px] font-bold ${row[0] === "AB" ? "bg-rose-600 text-white" : "bg-slate-100 text-slate-700"}">AB</button>
@@ -1291,7 +1324,7 @@ function updateSubjectBookMax(bookId, title, val) {
   if (t && n >= 1 && n <= 100) { t.max = n; renderSubjectBookUI(); }
 }
 
-function setSbVal(bookId, title, idx, part, val) {
+function setSbVal(bookId, title, idx, part, val, inp) {
   const b = ensureMarksStore().subjectBooks.find(x => x.id === bookId);
   const t = b?.tests.find(x => x.title === title);
   if (!t) return;
@@ -1299,11 +1332,26 @@ function setSbVal(bookId, title, idx, part, val) {
   const v = String(val || "").trim().toUpperCase();
   if (v !== "" && v !== "AB" && (!/^\d{1,3}$/.test(v) || Number(v) > lim)) {
     showToast(`0 થી ${lim} અથવા AB લખો`, "⚠️");
-    renderSubjectBookUI();
+    if (inp) inp.value = t.rows[idx][part];
     return;
   }
-  t.rows[idx][part] = v === "AB" ? "AB" : (v === "" ? "" : String(Number(v)));
-  renderSubjectBookUI();
+  const row = t.rows[idx];
+  row[part] = v === "AB" ? "AB" : (v === "" ? "" : String(Number(v)));
+  if (!inp) { renderSubjectBookUI(); return; }
+  inp.value = row[part];
+  const tr = inp.closest("tr"), total = sbRowTotal(t,row), fail = mkIsFail(total,t.max);
+  if (t.split) tr.cells[3].textContent = total || "–";
+  const grade = tr.cells[tr.cells.length - 2];
+  grade.textContent = mkCalcGrade(total,t.max) || "–";
+  grade.classList.toggle("text-rose-600",fail);
+  grade.classList.toggle("text-emerald-700",!fail);
+  tr.classList.toggle("bg-rose-50/50",fail);
+  if (part === 0) {
+    const ab = tr.querySelector("button");
+    ab.onclick = () => setSbVal(bookId,title,idx,0,row[0] === "AB" ? "" : "AB");
+    ab.className = "px-2 py-1 rounded-lg text-[10px] font-bold " +
+      (row[0] === "AB" ? "bg-rose-600 text-white" : "bg-slate-100 text-slate-700");
+  }
 }
 
 function toggleSbLeft(bookId, title, idx) {
