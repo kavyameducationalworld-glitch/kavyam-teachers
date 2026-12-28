@@ -32,6 +32,23 @@
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior-y: none;
     }
+    #textbooksListBox {display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+    #textbooksListBox details {border:1px solid #dce3f1;border-radius:14px;overflow:hidden}
+    #textbooksListBox summary {display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:14px 18px;color:white;font-size:16px;font-weight:800;background:linear-gradient(112deg,#233d8c,#4162bd)}
+    #textbooksListBox summary::-webkit-details-marker {display:none}
+    #textbooksListBox [data-std="10"] summary {background:linear-gradient(112deg,#07544d,#087e77)}
+    #textbooksListBox [data-std="11"] summary {background:linear-gradient(112deg,#562780,#8246ad)}
+    #textbooksListBox [data-std="12"] summary {background:linear-gradient(112deg,#882345,#b23f50)}
+    #textbooksListBox summary small {margin-left:auto;padding:3px 10px;background:#ffffff24;border-radius:20px;font-size:12px}
+    #textbooksListBox summary i {width:9px;height:9px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 3px 4px}
+    #textbooksListBox [open] summary i {transform:rotate(225deg);margin-bottom:-4px}
+    .tb-content {padding:10px}
+    .tb-medium {display:grid;grid-template-columns:1fr 1fr;background:#eef2fa;padding:4px;border-radius:12px;gap:4px;margin-bottom:10px}
+    .tb-medium button {border-radius:9px;min-height:42px;font-size:13px;font-weight:700;color:#384563}
+    .tb-medium [aria-pressed=true] {background:white;color:#312e81;box-shadow:0 1px 5px #16345e25}
+    .tb-books {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px;overflow-wrap:anywhere}
+    .tb-books>p {font-size:13px;text-align:center;padding:18px;color:#475569}
+    @media(prefers-reduced-motion:no-preference){.tb-content{animation:bookOpen .2s ease-out} @keyframes bookOpen{from{opacity:0;transform:translateY(-4px)}}}
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -651,7 +668,7 @@
                 <option value="">બધા વિષયો</option>
               </select>
             </div>
-            <div id="textbooksListBox" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div id="textbooksListBox">
               <p class="text-xs text-slate-400 text-center py-4 md:col-span-2">લોડ થઈ રહ્યું છે...</p>
             </div>
           </div>
@@ -1550,7 +1567,7 @@ const isLocked = isCurrentDateLocked();
   <script src="./admin.js?v=design1"></script>
   <script src="./results.js?v=brand1"></script>
   <script src="./govt-duty.js?v=brand2"></script>
-  <script src="./resources.js?v=register1"></script>
+  <script src="./resources.js?v=medium1"></script>
   <script src="./bulk.js?v=1"></script>
   <script src="./register.js?v=maker1"></script>
 </body>
