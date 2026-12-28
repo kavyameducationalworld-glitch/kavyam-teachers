@@ -232,6 +232,64 @@ const Publishing=(()=>{
   const tx=(await openDB()).transaction('projects','readwrite'),store=tx.objectStore('projects');
   return new Promise((ok,no)=>{const r=store[method](...args);tx.oncomplete=()=>ok(r.result);tx.onabort=()=>no(tx.error||Error('Draft સાચવી શકાયો નથી.'))})
  }
+ // Feed clipboard and direct-link images through the normal file import and draft path.
+ function imageSources(input,area=null){
+  const box=document.createElement('div');
+  box.innerHTML='<div class="row"><button type="button">Paste Image</button><input type="url" style="flex:1;min-width:145px" aria-label="Image URL" placeholder="Image URL · https://…"><button type="button">URL પરથી ઉમેરો</button></div><small role="status">Copy Image કર્યા પછી આ બૉક્સમાં Ctrl+V કરો અથવા ચિત્રની સીધી લિંક આપો.</small>';
+  input.after(box);
+  const [paste,add]=box.querySelectorAll('button'),url=box.querySelector('input'),note=box.querySelector('small');
+  const types=['image/png','image/jpeg','image/webp'];
+  const hint='ચિત્ર મળ્યું નથી. Copy Image કરી અહીં Ctrl+V કરો અથવા ફાઇલ પસંદ કરો.';
+  function report(text){note.textContent=text;note.style.color='#a11942'}
+  async function insert(file){
+   if(!box.isConnected)return;
+   if(!file||!types.includes(file.type))return report('PNG, JPG અથવા WebP ચિત્ર આપો.');
+   if(file.size>15*1024*1024)return report('15 MB સુધીનું ચિત્ર આપો.');
+   if(area&&input.closest('.pics').hidden){
+    const layout=input.closest('.block').querySelector('[data-k=layout]');
+    layout.value='2';layout.dispatchEvent(new Event('input'))
+   }
+   const transfer=new DataTransfer();
+   transfer.items.add(new File([file],'Image-'+Date.now()+'.'+file.type.split('/')[1],{type:file.type}));
+   input.files=transfer.files;
+   note.textContent='';url.value='';
+   await input.onchange({target:input})
+  }
+  function receive(e){
+   const data=e.clipboardData;
+   if(!data||e.target===area&&data.getData('text/plain').trim()&&!/^https?:\/\/\S+$/.test(data.getData('text/plain').trim()))return;
+   const file=Array.from(data.files).find(f=>f.type.startsWith('image/'));
+   if(!file)return;
+   e.preventDefault();e.stopImmediatePropagation();insert(file)
+  }
+  url.addEventListener('paste',receive);
+  area?.addEventListener('paste',receive,true);
+  paste.onclick=async()=>{
+   url.focus();
+   try{
+    for(const item of await navigator.clipboard.read()){
+     const type=types.find(t=>item.types.includes(t));
+     if(type)return await insert(await item.getType(type))
+    }
+    report(hint)
+   }catch{report(hint)}
+  };
+  add.onclick=async()=>{
+   let link;
+   try{link=new URL(url.value)}catch{}
+   if(!link||link.protocol!=='https:'||link.username||link.password)return report('ચિત્રની સીધી https:// લિંક આપો.');
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+   add.disabled=true;note.style.color='';note.textContent='ચિત્ર લોડ થાય છે…';
+   try{
+    const response=await fetch(link,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+    if(!response.ok||!types.includes(response.headers.get('content-type')?.split(';')[0]))throw Error();
+    if(Number(response.headers.get('content-length'))>15*1024*1024)return report('15 MB સુધીનું ચિત્ર આપો.');
+    await insert(await response.blob())
+   }catch{report('લિંક પરથી ચિત્ર ખૂલ્યું નથી. '+hint)}
+   finally{clearTimeout(timer);add.disabled=false}
+  };
+  url.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add.click()}};
+ }
  async function imageFrom(file){
    if(!['image/jpeg','image/png','image/webp'].includes(file.type))fail('PNG, JPG અથવા WebP પસંદ કરો.');
    const img=new Image();img.src=URL.createObjectURL(file);
@@ -647,6 +705,7 @@ const Publishing=(()=>{
    p.getContext('2d').drawImage(c,0,0)
   }
   const designer=design?createDesigner({$,v,on,msg,root,local,field,btn,select,paint,imageFrom,preview,current:()=>index,refresh,wide}):null;
+  if(design)imageSources($('floatFile'));
   const textBlock=()=>({...block(1),size:wide?48:40});
   if(design){
    blocks=[textBlock()];
@@ -826,6 +885,7 @@ const Publishing=(()=>{
       d.querySelector('small').textContent=b.files.map(f=>f.name).join(', ')||'PNG / JPG / WebP';
       d.querySelector('input[type=file]').onchange=async e=>{
        const stamp=version,files=Array.from(e.target.files);if(!files.length)return;
+       if(b.layout===5&&files.length===1&&b.files.length===1)files.unshift(b.files[0]);
        loadingImages++;try{
         const imgs=await Promise.all(files.map(imageFrom));if(stamp!==version)return;mark();
         const count=b.layout===5?2:1;
@@ -834,6 +894,7 @@ const Publishing=(()=>{
        }catch(e){msg(e.message,true)}finally{loadingImages--}
       };
       const area=d.querySelector('textarea');
+      if(design)imageSources(pics.querySelector('input[type=file]'),area);
       StudioMath.attach(area,(start,end,text)=>{
        mark();replaceText(start,end,text);area.focus();preview()
       });
