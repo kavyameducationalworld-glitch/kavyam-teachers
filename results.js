@@ -214,7 +214,9 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
     const eligible = ss.every(s => (s.mark ?? 0) >= 25);
     const a = eligible ? Math.min(15, Math.max(0, Math.round(pct - 33))) : 0;
     const g = eligible ? 10 : 0;
-    passed = missing <= a + g;
+    result.average = pct;
+    result.entitlement = a + g;
+    passed = missing <= result.entitlement;
     let left = a;
     for (const s of ss) {
       s.ach = passed ? Math.min(left, s.need || 0) : 0;

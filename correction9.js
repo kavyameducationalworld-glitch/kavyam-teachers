@@ -69,7 +69,9 @@ function openCorrection9(studentId) {
     if(!r)return 'ગુણ તપાસો';
     if(r.total==null)return r.status==='Absent'?'ગેરહાજર':'ગુણ બાકી';
     return [r.status,r.total+'/'+r.max,r.grade,'પ્રમોશન '+r.promotion].join(' · ')+'\n'+
-      'ખૂટતા '+r.missing+' · સિદ્ધિ '+r.achievement+'/'+r.allowed+' · કૃપા '+r.grace+'/'+r.allowedGrace;
+      'સરેરાશ '+r.total+' ÷ '+(r.max/100)+' = '+r.average.toFixed(2)+' · ખૂટતા ગુણ '+r.missing+'\n'+
+      'મળવાપાત્ર ગુણ '+r.allowed+' સિદ્ધિ + '+r.allowedGrace+' કૃપા = '+r.entitlement+'\n'+
+      'વપરાયેલા ગુણ '+r.achievement+' સિદ્ધિ + '+r.grace+' કૃપા = '+(r.achievement+r.grace);
   }
   function update(){
     draft={...saved[student.id]};invalid=dirty=false;
