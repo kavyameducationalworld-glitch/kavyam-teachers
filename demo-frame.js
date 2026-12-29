@@ -96,6 +96,17 @@ function escapeNoticeHtml(value){
       return trades.length===1&&trades[0].name===s.vocationalTrade;
     }).length);
     const finalMax=(6+Number(voc))*100;
+    if(nine){
+      const preview=values=>computeStudentResult(top,subs,final,values);
+      const maths=values=>preview(values).subjects.find(x=>x.id==='MATHS').mark;
+      check('Correction • ગણિત પ્રથમ 50ને બદલે 0 • 150/200',75,maths({'First / MATHS':'0'}));
+      check('Correction • ગણિત પ્રથમ 1 • 151/200',76,maths({'First / MATHS':'1'}));
+      check('Correction • સુધારો દૂર કર્યા પછી મૂળ ગુણ',100,maths({}));
+      const extra=subs.find(x=>x.kind!=='core'&&x.match(top));
+      const revised=preview({['Annual / '+extra.id]:'10'});
+      check('Correction • '+extra.name+' 10 + 20, ગ્રેસ પહેલાં',30,revised.subjects.find(x=>x.id===extra.id).mark);
+      check('Correction • '+extra.name+'ના સુધારાથી મુખ્ય કુલ',voc?630:600,revised.total);
+    }
     for(const exam of ['First','Second',final]){
       const max=exam===final?finalMax:nine?300:finalMax*.8;
       const r=result(top,exam);

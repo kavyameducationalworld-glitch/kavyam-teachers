@@ -1,0 +1,33 @@
+#correction9{margin:auto;padding:0;width:min(980px,96vw);max-width:96vw;max-height:94dvh;border-radius:16px;color:#162c49;background:white;font:600 14px/1.55 "Noto Sans Gujarati",sans-serif}
+#correction9[open]{display:flex;flex-direction:column}
+#correction9::backdrop{background:#101b37a8}
+#correction9 :is(header,footer,.c9row){display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#correction9 header{background:#123958;color:white;padding:10px 16px;justify-content:space-between;font-size:16px}
+#correction9 section{padding:14px;overflow:auto}
+#correction9 button,#correction9 select{background:#eaf0fb;color:#193b62;padding:8px 12px;border-radius:8px;max-width:100%;font-weight:bold}
+#correction9 select{flex:1;min-width:160px}
+#correction9 button:disabled{opacity:.45}
+#correction9 p{font-size:13px;margin:10px 0;color:#496282}
+#correction9 [data-preview]{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+#correction9 [data-preview] div{white-space:pre-line;padding:10px;background:#eef3fb;border-radius:10px;overflow-wrap:anywhere}
+#correction9 [data-preview] div+div{background:#dcf8f1;color:#075a4d}
+#correction9 .c9scroll{overflow:auto;border:1px solid #dae4ef;border-radius:10px}
+#correction9 table{width:100%;text-align:center;font-size:13px;white-space:nowrap}
+#correction9 :is(th,td){padding:5px;border-bottom:1px solid #e4eaf4}
+#correction9 tr>:first-child{position:sticky;left:0;background:#f5f8fc;text-align:left;max-width:108px;white-space:normal;overflow-wrap:anywhere}
+#correction9 thead tr th{background:#244563;color:white}
+#correction9 td:nth-child(7){background:#effbf7;color:#086458}
+#correction9 td input{width:38px;border:1px solid #b4c5da;border-radius:5px;padding:5px 0;text-align:center;font-size:16px}
+#correction9 td input:not(:placeholder-shown){background:#ffefbd}
+#correction9 td input[aria-invalid=true]{background:#ffd2da;border-color:#be123c}
+#correction9 td button{padding:7px 5px;margin-left:2px;font-size:12px}
+#correction9 footer{padding:10px 14px;border-top:1px solid #dae4ef;justify-content:flex-end}
+#correction9 footer span{margin-right:auto;color:#92400e}
+#correction9 [data-save]{background:#087064;color:white}
+@media(max-width:620px){
+ #correction9 section{padding:8px}
+ #correction9 [data-preview] div{font-size:12px;padding:6px}
+ #correction9 select{order:-1;flex-basis:100%}
+ #correction9 :is(button,label){font-size:12px;padding:7px}
+ #correction9 footer{padding:7px}
+}

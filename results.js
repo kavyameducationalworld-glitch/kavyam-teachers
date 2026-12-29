@@ -80,7 +80,7 @@ function studentSubjectLabel(s,sub) {
     SANSKRIT:"સંસ્કૃત (17)",MATHS:s.mathsType==="Standard"?"ગણિત Standard (12)":"ગણિત Basic (18)",
     SCIENCE:"વિજ્ઞાન (11)", SOCIAL_SCIENCE:"સામાજિક વિજ્ઞાન (10)", P_T:"PT (40)",COMPUTER:"Computer (24)",MUSIC:"Music (38)",DRAWING:"Drawing (37)"})[sub.id] || sub.name;
 }
-function computeStudentResult(student, allSubs, exam) {
+function computeStudentResult(student, allSubs, exam, previewOverrides) {
   const std = String(appData.teacher.std || "10");
   const nine = std === "9";
   const annual = nine && exam === "Annual";
@@ -88,7 +88,7 @@ function computeStudentResult(student, allSubs, exam) {
   const isFinal = annual || board;
 
   const store = ensureResultStore();
-  const overrides = store.overrides[student.id] || {};
+  const overrides = previewOverrides ?? store.overrides[student.id] ?? {};
   const boardGraceList = store.boardGrace[student.id] || [];
 
   const blank = v => v == null || v === "";
@@ -127,7 +127,8 @@ function computeStudentResult(student, allSubs, exam) {
     if (sub.kind==="trade" && (!nine || annual)) {
       const th = getStudentMarkVal(student.id,exam+" Theory / "+sub.id);
       const pr = getStudentMarkVal(student.id,exam+" Practical / "+sub.id);
-      if (th!=="" || pr!=="") o.name += " · Th "+(th||"–")+"/"+(nine?40:50)+" + Pr "+(pr||"–")+"/"+(nine?40:30);
+      if (annual && Object.hasOwn(overrides,"Annual / "+sub.id)) o.name += " · સુધારેલ કુલ";
+      else if (th!=="" || pr!=="") o.name += " · Th "+(th||"–")+"/"+(nine?40:50)+" + Pr "+(pr||"–")+"/"+(nine?40:30);
     }
 
     if (!isFinal) {
@@ -308,6 +309,7 @@ function renderResultModuleUI() {
               ${examLabels[ex]}
             </button>`).join("")}
         </div>
+        ${nine ? '<button onclick="openCorrection9(resSelectedStudentId)" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold min-h-[40px]">✎ Correction Window</button>' : ''}
         <button onclick="printResultRegister()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold min-h-[40px]">
           🖨️ પરિણામ Print / PDF
         </button>
@@ -764,56 +766,8 @@ function renderSingleStudentResult(student, r, allSubs) {
   `;
 }
 
-function renderStd9CorrectionPanel(student, r) {
-  const ov = ensureResultStore().overrides[student.id] || {};
-  return `
-    <details class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 text-xs no-print">
-      <summary class="font-extrabold text-amber-950 cursor-pointer">✏️ ધો. ૯ ગુણ સુધારણા (અંતિમ પરિણામ માટે)</summary>
-      <p class="text-[11px] text-amber-800 mt-1 mb-2">માત્ર જે ગુણ બદલવા હોય તે જ લખો; ખાલી રાખશો તો મૂળ ગુણ ગણાશે.</p>
-      <div class="overflow-x-auto">
-        <table class="w-full text-[11px] text-center bg-white rounded-xl overflow-hidden border">
-          <thead class="bg-amber-100 font-bold">
-            <tr><th class="py-1.5 px-2 text-left">વિષય</th><th>પ્રથમ /50</th><th>બીજી /50</th><th>વાર્ષિક /80</th><th>આંતરિક /20</th></tr>
-          </thead>
-          <tbody>
-            ${r.subjects.map(s => `
-              <tr class="border-t">
-                <td class="py-1 px-2 text-left font-bold">${s.name}</td>
-                ${["First", "Second", "Annual", "Internal"].map(ex => {
-                  if (s.kind !== "core" && (ex === "First" || ex === "Second")) return `<td>–</td>`;
-                  const k = `${ex} / ${s.id}`;
-                  const orig = getStudentMarkVal(student.id, k);
-                  const cur = Object.prototype.hasOwnProperty.call(ov, k) ? ov[k] : "";
-                  return `<td class="p-1"><input data-k="${k}" value="${cur}" placeholder="${orig || "–"}" maxlength="2" class="res-ov-inp w-12 text-center rounded border border-amber-300 py-0.5 font-bold"></td>`;
-                }).join("")}
-              </tr>`).join("")}
-          </tbody>
-        </table>
-      </div>
-      <div class="flex flex-wrap gap-2 mt-3">
-        <button onclick="saveStd9Corrections('${student.id}')" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-extrabold">💾 સુધારો Drive માં સેવ કરો</button>
-        <button onclick="resetStd9Corrections('${student.id}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-extrabold">↺ મૂળ ગુણ પાછા લાવો</button>
-      </div>
-    </details>
-  `;
-}
-
-async function saveStd9Corrections(studentId) {
-  const map = {};
-  document.querySelectorAll(".res-ov-inp").forEach(inp => {
-    const v = inp.value.trim().toUpperCase();
-    if (v !== "") map[inp.dataset.k] = v;
-  });
-  ensureResultStore().overrides[studentId] = map;
-  renderResultModuleUI();
-  await syncWithDrive(true);
-}
-
-async function resetStd9Corrections(studentId) {
-  if (!confirm("બધા સુધારા કાઢીને મૂળ ગુણ પાછા લાવવા છે?")) return;
-  delete ensureResultStore().overrides[studentId];
-  renderResultModuleUI();
-  await syncWithDrive(true);
+function renderStd9CorrectionPanel() {
+  return '<button class="no-print bg-teal-700 rounded-xl text-white p-3 font-bold" onclick="openCorrection9(resSelectedStudentId)">✎ ગુણ સુધારણા · Correction Window</button>';
 }
 
 async function toggleBoardGrace(studentId, subId, val) {
