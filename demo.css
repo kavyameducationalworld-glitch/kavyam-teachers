@@ -1,0 +1,21 @@
+#master .demoHome{max-width:960px;margin:auto;padding:20px;background:white;border:1px solid #dee5f1;border-radius:18px}
+.demoHome p{margin:10px 0 18px;color:#46516a;line-height:1.7}
+#master #demoGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
+#master #demoGrid button{background:#f5f8ff;color:#193865;border:1px solid #d9e3fa;border-left:5px solid #11675f;display:grid;gap:5px;text-align:left;padding:16px;border-radius:12px}
+#master #demoGrid button:nth-child(n+5){background:#fff9ef;border-left-color:#bd6206}
+#master #demoGrid button:hover{border-color:#4556ad}
+#master #demoGrid small{font-size:13px;color:#445370}
+#master #demoRun,.demoBar button{background:#343993;color:white;border-radius:9px;padding:9px 14px;font-weight:700}
+#demoPanel{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;background:white}
+#demoPanel iframe{width:100%;flex:1;min-height:0;border:0}
+.demoBar{padding:8px 12px;background:#31144f;color:white;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;border-bottom:3px solid #fbbf24}
+.demoBar strong{color:#ffe18b}
+.demoBar span{flex:1;min-width:130px}
+.demoBar button{background:#096b61;border:1px solid #ffffff55}
+.demoBar button+button{background:#502d68}
+.demoBar button:last-child{background:#952048}
+.demoBar button:disabled{opacity:.55}
+@media(max-width:660px){.demoBar{padding:6px;gap:4px;font-size:12px}.demoBar strong{flex:1 0 50%}.demoBar button{padding:8px 4px;flex:auto;font-size:11px}}
+.demoSenior #registerTabs button:is(:nth-child(2),:nth-child(4),:nth-child(5)),
+.demoSenior #studentMasterForm>details:nth-of-type(2),
+.demoSenior [onclick="openClassSettingsModal()"]{display:none!important}

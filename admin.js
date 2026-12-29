@@ -6,10 +6,11 @@ const Master=(()=>{
  const root=document.getElementById('master');
  const $=id=>document.getElementById(id);
  const html=v=>escapeNoticeHtml(String(v??'')).replace(/'/g,'&#39;');
- const nav={home:'ડૅશબોર્ડ',schools:'શાળાઓ',teachers:'શિક્ષકો',today:'આજના લૉગિન',notices:'નોટિસ',quiz:'ઓનલાઇન ક્વિઝ',manage:'વેબસાઇટ અને સામગ્રી',pdf:'PDF Manager',studio:'Image Studio',live:'Live Class',ppt:'PPT Studio'};
+ const nav={home:'ડૅશબોર્ડ',schools:'શાળાઓ',teachers:'શિક્ષકો',today:'આજના લૉગિન',notices:'નોટિસ',quiz:'ઓનલાઇન ક્વિઝ',manage:'વેબસાઇટ અને સામગ્રી',pdf:'PDF Manager',studio:'Image Studio',live:'Live Class',ppt:'PPT Studio',demo:'Testing & Demo'};
  const paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M2 9l10-6 10 6H2z M5 12v6m5-6v6m5-6v6m4-6v6M2 21h20','M4 21v-2a5 5 0 015-5h2a5 5 0 015 5v2M6 7a4 4 0 108 0 4 4 0 10-8 0M17 5q5 4 0 7m1 3q4 1 3 6','M12 3a9 9 0 100 18 9 9 0 100-18M12 7v5l4 2','M3 9h5l12-5v16L8 15H3z M7 15l2 6h3l-2-5','M5 3h14v18H5zM8 8l1 1 2-3m2 2h3m-8 7 1 1 2-3m2 2h3','M3 5h18v15H3zM3 10h18M9 10v10'];
  paths.push('M5 3h10l4 4v14H5z M12 17V8m-4 4 4-4 4 4','M3 3h18v18H3z M3 17l6-6 5 5 3-3 4 4 M15 8h1','M3 6h12v12H3z M15 10l6-4v12l-6-4');
  paths.push('M3 4h18v12H3z M12 16v5m-5 0 5-5 5 5M8 12l3-4 3 3 2-2');
+ paths.push("M8 3h8 M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3 M7 14h10");
  const icon=k=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[Object.keys(nav).indexOf(k)]}"/></svg>`;
  const books=['1DlOAwHwvAINunjyh3Fa3WHDeu8d4L3w7JFoKY5U9EQE','1nJWU1LbWoh7D6Pa8gDtan9jkgyTKa59-Es7X6sJ-8Ho','1nJWU1LbWoh7D6Pa8gDtan9jkgyTKa59-Es7X6sJ-8Ho','1t8aMsMD2mhmZgZFHlGpLzQ-K7mZ0zuo7X1pBv5b4y3M'];
  const sheet=(b,g,label,range='')=>`<a class="link" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/${books[b]}/edit#gid=${g}${range?'&amp;range='+range:''}">${html(label)} <span>↗</span></a>`;
@@ -20,6 +21,7 @@ const Master=(()=>{
  const empty=t=>`<p class="empty">${html(t)}</p>`;
  const go=(k,title=nav[k])=>`<button data-go="${k}">${icon(k)}${title}</button>`;
  function clear(){
+   if(typeof PortalDemo!=="undefined")PortalDemo.close();
    Publishing.clear();epoch++;clearTimeout(timer);root.replaceChildren();root.hidden=true;root.inert=false;
    data=null;rows=[];loading=writing=false;school=draft=pending=lastRead='';
  }
@@ -63,6 +65,7 @@ const Master=(()=>{
    root.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===tab)));
    $('mInfo').textContent=loading?'માહિતી મેળવી રહ્યા છીએ…':data?portalDay(data.today)+'   ·   છેલ્લું અપડેટ '+lastRead+' IST':'શિક્ષકોની માહિતી મળી નથી. ફરી તાજું કરો અથવા લૉગિન તપાસો.';
    const body=$('mBody');
+   if(tab==="demo")return PortalDemo.dashboard(body,verify);
    if(['pdf','studio','live','ppt'].includes(tab))return Publishing.show(tab,body);
    if(tab==='quiz')return quiz(body);
    if(tab==='manage')return manage(body);
