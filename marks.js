@@ -217,7 +217,11 @@ function renderClassMarksUI() {
               ${visibleSubs.map(s => `<option value="${s.id}" ${s.id === mkSubjectId ? "selected" : ""}>${s.name} (${s.students.length} વિદ્યાર્થી)</option>`).join("")}
             </select>
           </div>` : `
-          <div class="sm:col-span-2">
+          <nav class="sm:col-span-2 grid grid-cols-2 gap-1 p-1 rounded-xl bg-indigo-50" aria-label="બોર્ડ પરીક્ષા">
+            <button type="button" aria-controls="mkBoardEntry" data-board-tab="entry">માર્ક એન્ટ્રી</button>
+            <button type="button" aria-controls="mkBoardOrder" data-board-tab="order">વિષય ક્રમ</button>
+          </nav>
+          <div class="sm:col-span-2" id="mkBoardPicker">
             <label class="block text-[11px] font-bold text-slate-500 mb-1">વિદ્યાર્થી પસંદ કરો (બોર્ડ ગુણ એન્ટ્રી)</label>
             <select onchange="mkBoardStudentId=this.value;renderClassMarksUI()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold min-h-[42px]">
               ${activeStudents.map(s => `<option value="${s.id}" ${s.id === mkBoardStudentId ? "selected" : ""}>રોલ ${s.roll} • ${s.name} (GR: ${s.grNo || "-"})</option>`).join("")}
@@ -374,14 +378,15 @@ function moveMarkCell(inp, direction = 1) {
   const grid = inp.closest("table, #mkClassWorkspace");
   if (!grid) return;
   const cells = Array.from(grid.querySelectorAll("input[data-mark-limit]:enabled"));
-  const next = cells[cells.indexOf(inp) + direction];
+  const lane = inp.dataset.lane ? cells.filter(cell=>cell.dataset.lane===inp.dataset.lane) : cells;
+  const next = lane[lane.indexOf(inp) + direction];
   if (next) { next.focus(); next.select(); }
   else if (direction > 0) inp.blur();
 }
 
 function markEntryValid(inp) {
   const v = inp.value.trim().toUpperCase();
-  return !v || v === "AB" || (/^\d{1,3}$/.test(v) && Number(v) <= Number(inp.dataset.markLimit));
+  return !v || (v === "AB" && inp.dataset.lane!=="revised") || (/^\d{1,3}$/.test(v) && Number(v) <= Number(inp.dataset.markLimit));
 }
 
 function markEntryKey(event, inp) {
@@ -712,24 +717,180 @@ async function saveInternalTotalsAndSync(subId) {
 }
 
 // --- 1C. Std 10 Board Exam Entry ---
-function setTradeBoard(el,sid,id,part,limit) {
-  const v=el.value.trim().toUpperCase();
-  if (v!=="" && v!=="AB" && (!/^\d+$/.test(v)||Number(v)>limit)) {
-    showToast("મહત્તમ ગુણ "+limit,"⚠️"); renderClassMarksUI(); return;
+// Only the six core subjects move. Electives and vocational trades keep
+// their register positions and marks remain keyed by stable subject IDs.
+function boardGroup(s) {
+  return (s.mathsType==="Standard"?"Standard":"Basic")+" · "+(s.thirdLang==="સંસ્કૃત"?"સંસ્કૃત":"હિન્દી");
+}
+
+function boardSubjects(s,allSubs,order=appData.classSettings?.boardOrders?.[boardGroup(s)]) {
+  function rank(sub){
+    const fallback=subjectSlot(s,sub);
+    if(sub.kind!=="core"||!Array.isArray(order))return fallback;
+    const i=order.indexOf(sub.id);
+    return i<0||i>=6?fallback:i+1;
   }
-  setStudentMarkVal(sid,"Board "+part+" / "+id,v);
-  const [a,b]=["Theory","Practical"].map(p=>getStudentMarkVal(sid,"Board "+p+" / "+id));
-  setStudentMarkVal(sid,"Board / "+id,[a,b].includes("")?"":[a,b].includes("AB")?"AB":Number(a)+Number(b));
-  renderClassMarksUI();
+  return allSubs.filter(sub=>sub.match(s)).sort((a,b)=>rank(a)-rank(b))
+    .map(sub=>({...sub,name:studentSubjectLabel(s,sub)}));
+}
+
+function setupBoardOrder(panel,student,allSubs) {
+  const settings=appData.classSettings;
+  const grid=panel.querySelector('[data-orders]');
+  const drafts={};
+  const core=allSubs.filter(sub=>sub.kind==='core');
+  for(const mathsType of ['Basic','Standard']){
+    for(const thirdLang of ['હિન્દી','સંસ્કૃત']){
+      const sample={mathsType,thirdLang,firstLang:student.firstLang};
+      const key=boardGroup(sample);
+      const subjects=boardSubjects(sample,core,null);
+      const original=subjects.map(s=>s.id);
+      let order=boardSubjects(sample,core).map(s=>s.id);
+      const card=document.createElement('div');
+      card.className='overflow-hidden rounded-xl border border-slate-200';
+      card.innerHTML=`
+        <table class="w-full text-sm text-left">
+          <caption class="text-left py-2 px-3 text-white font-extrabold ${mathsType==='Basic'?'bg-indigo-800':'bg-teal-800'}">${key}</caption>
+          <thead class="bg-slate-100 text-xs"><tr><th class="p-2">ક્રમ</th><th>વિષય</th><th class="text-center">ફેરફાર</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <button type="button" class="w-full py-2.5 bg-slate-50 text-indigo-800 font-bold">મૂળ ક્રમ</button>`;
+      const body=card.querySelector('tbody');
+      function draw(){
+        body.replaceChildren();
+        order.forEach((id,i)=>{
+          const sub=subjects.find(s=>s.id===id);
+          const row=body.insertRow();
+          row.className='border-b border-slate-100';
+          const number=row.insertCell();
+          number.textContent=i+1;
+          number.className='w-10 text-center text-slate-500';
+          const label=row.insertCell();
+          label.className='font-bold';
+          label.textContent=['GUJARATI','ENGLISH'].includes(id)?(id==='GUJARATI'?'ગુજરાતી':'English'):sub.name;
+          const controls=row.insertCell();
+          controls.className='w-24 text-center whitespace-nowrap py-0.5';
+          for(const step of [-1,1]){
+            const btn=document.createElement('button'),j=i+step;
+            btn.type='button';
+            btn.className='rounded-lg bg-indigo-50 text-indigo-800 font-bold text-lg w-11 h-11 disabled:opacity-30';
+            btn.textContent=step<0?'↑':'↓';
+            btn.setAttribute('aria-label',label.textContent+(step<0?' ઉપર':' નીચે'));
+            btn.disabled=j<0||j>=order.length;
+            btn.onclick=()=>{
+              [order[i],order[j]]=[order[j],order[i]];
+              drafts[key]=order;
+              draw();
+              const buttons=body.rows[j].querySelectorAll('button');
+              const target=buttons[step<0?0:1];
+              (target.disabled?buttons[step<0?1:0]:target).focus({preventScroll:true});
+            };
+            controls.append(btn);
+          }
+        });
+      }
+      card.querySelector('button').onclick=()=>{
+        order=original.slice();
+        drafts[key]=null;
+        draw();
+      };
+      draw();
+      grid.append(card);
+    }
+  }
+  panel.querySelector('[data-save]').onclick=async()=>{
+    if(appData.classSettings!==settings)return;
+    const next={...settings.boardOrders};
+    for(const [key,order] of Object.entries(drafts)){
+      if(order)next[key]=order;else delete next[key];
+    }
+    settings.boardOrders=next;
+    const module=panel.closest('#marksModuleBody');
+    module.inert=true;
+    try{
+      const ok=await syncWithDrive(true);
+      if(panel.isConnected&&appData.classSettings===settings){
+        if(ok)renderClassMarksUI();
+        else panel.querySelector('[role=status]').textContent='Driveમાં સેવ બાકી છે. ફરી સેવ કરો.';
+      }
+    }finally{module.inert=false}
+  };
+}
+
+function boardInput(part,limit){
+  const revised=part==='Revised';
+  return `<input type="text" maxlength="2" ${markEntryAttrs(limit)} data-lane="${revised?'revised':'board'}"
+    data-part="${part}" placeholder="${revised?'Rev':'/'+limit}" aria-label="${part} / ${limit}"
+    class="w-14 text-center rounded-lg border ${revised?'border-amber-300 bg-amber-50':'border-slate-300'} py-2 font-bold text-base">`;
+}
+
+function bindBoardInputs(ws,student,subs){
+  const sid=student.id;
+  const rows=[...ws.querySelectorAll('#mkBoardEntry tbody tr')];
+  function totals(){
+    let total=0,max=0;
+    rows.forEach((row,i)=>{
+      const sub=subs[i];
+      if(sub.kind==='opt')return;
+      const read=part=>getStudentMarkVal(sid,part+' / '+sub.id);
+      const bd=read('Board'),rev=read('Revised'),internal=rev!==''?rev:read('Internal');
+      if(sub.kind==='trade')row.querySelector('[data-combined]').textContent=bd||'–';
+      let sum='–',grade='–';
+      if(bd==='AB')sum=grade='AB';
+      else if(bd!==''&&internal!==''){
+        sum=Number(bd)+Number(internal);
+        grade=sub.kind!=='trade'&&Number(bd)<26&&sum>20?'E1':mkCalcGrade(sum,100);
+        total+=sum;max+=100;
+      }
+      row.cells[4].textContent=sum;
+      row.cells[5].textContent=grade;
+      row.cells[5].className='py-2 px-2 font-extrabold '+(['E1','E2','AB'].includes(grade)?'text-rose-600':'text-emerald-700');
+    });
+    ws.querySelector('[data-grand]').textContent=max?total+' / '+max+' ('+(100*total/max).toFixed(2)+'%)':'–';
+  }
+  rows.forEach((row,i)=>{
+    const sub=subs[i];
+    for(const input of row.querySelectorAll('input[data-lane]')){
+      const part=input.dataset.part,key=part+' / '+sub.id;
+      const restore=()=>{input.value=getStudentMarkVal(sid,key)};
+      restore();
+      input.setAttribute('aria-label',sub.name+' '+input.getAttribute('aria-label'));
+      let prior;
+      input.onfocus=()=>{prior=getStudentMarkVal(sid,key);input.select()};
+      input.onblur=()=>{if(!markEntryValid(input))restore()};
+      input.oninput=event=>{
+        if(event.isComposing)return;
+        const value=input.value.trim().toUpperCase();
+        const valid=markEntryValid(input);
+        if(!valid){
+          if(value!=='A'||part==='Revised'){
+            input.value=prior??getStudentMarkVal(sid,key);
+            input.select();
+            showToast('ગુણ 0 થી '+input.dataset.markLimit+' સુધી લખો','⚠️');
+          }else return;
+        }
+        setStudentMarkVal(sid,key,input.value.trim().toUpperCase());
+        if(sub.kind==='trade'&&part!=='Revised'){
+          const [a,b]=['Theory','Practical'].map(p=>getStudentMarkVal(sid,'Board '+p+' / '+sub.id));
+          setStudentMarkVal(sid,'Board / '+sub.id,[a,b].includes('')?'':[a,b].includes('AB')?'AB':Number(a)+Number(b));
+        }
+        totals();
+        if(valid)advanceMarkEntry(input,event);
+      };
+      const absent=input.nextElementSibling;
+      if(absent?.matches('[data-absent]'))absent.onclick=()=>{
+        input.focus();input.value='AB';input.dispatchEvent(new Event('input'));
+      };
+    }
+  });
+  totals();
 }
 function renderClassBoardEntry(student, allSubs) {
   const ws = document.getElementById("mkClassWorkspace");
   if (!student) return;
-  const studentSubs = allSubs.filter(s => s.match(student)).sort((a,b)=>subjectSlot(student,a)-subjectSlot(student,b)).map(sub=>({...sub,name:studentSubjectLabel(student,sub)}));
+  const studentSubs = boardSubjects(student,allSubs);
   const seatPrefix = appData.classSettings?.seatPrefix || "";
   const seatNo = appData.classSettings?.seatNos?.[student.id] || "";
-
-  let grandTotal = 0, grandMax = 0;
 
   const rowsHtml = studentSubs.map(sub => {
     if (sub.kind === "opt") {
@@ -751,48 +912,37 @@ function renderClassBoardEntry(student, allSubs) {
         </tr>`;
     }
 
-    const bd = getStudentMarkVal(student.id, `Board / ${sub.id}`);
-    const intr = getStudentMarkVal(student.id, `Internal / ${sub.id}`);
-    const rev = getStudentMarkVal(student.id, `Revised / ${sub.id}`);
-    const effInt = rev !== "" ? rev : intr;
-    let tot = "–", grade = "–";
-    if (bd === "AB") { tot = "AB"; grade = "AB"; }
-    else if (bd !== "" && effInt !== "") {
-      const sum = Number(bd) + Number(effInt);
-      tot = String(sum);
-      grade = sub.kind !== "trade" && Number(bd) < 26 && sum > 20 ? "E1" : mkCalcGrade(sum, 100);
-      grandTotal += sum;
-      grandMax += 100;
-    }
-
+    const intr=getStudentMarkVal(student.id,'Internal / '+sub.id);
+    const entry=(part,limit)=>boardInput(part,limit)+'<button type="button" data-absent class="ml-1 py-2 px-1 text-xs text-indigo-800 font-bold" aria-label="ગેરહાજર">AB</button>';
     return `
       <tr>
         <td class="py-2 px-3 text-left font-bold text-slate-800">${sub.name}</td>
         <td class="py-2 px-1.5">
-          ${sub.kind === "trade" ? ["Theory","Practical"].map((part,i)=>{
-            const limit=i?30:50;
-            return `<label>${part}/${limit}<input class="w-14 border rounded-lg p-1" maxlength="2" value="${getStudentMarkVal(student.id,"Board "+part+" / "+sub.id)}" onchange="setTradeBoard(this,'${student.id}','${sub.id}','${part}',${limit})"></label>`;
-          }).join(" ") + " = "+(bd || "–") : `<input type="text" maxlength="2" value="${bd}" placeholder="/80"
-            onchange="setStudentMarkVal('${student.id}','Board / ${sub.id}',this.value.trim().toUpperCase());renderClassMarksUI()"
-            class="w-14 text-center rounded-lg border border-slate-300 py-1 font-extrabold text-xs">`}
+          ${sub.kind==="trade"?`<div>Theory ${entry('Board Theory',50)}</div><div>Practical ${entry('Board Practical',30)}</div> = <span data-combined></span>`:entry('Board',80)}
         </td>
         <td class="py-2 px-1.5 font-bold text-slate-600">${intr || "–"}</td>
-        <td class="py-2 px-1.5">
-          <input type="number" min="0" max="20" value="${rev}" placeholder="Rev"
-            onchange="if(this.validity.valid)setStudentMarkVal('${student.id}','Revised / ${sub.id}',this.value.trim());renderClassMarksUI()"
-            class="w-14 text-center rounded-lg border border-amber-300 bg-amber-50/40 py-1 font-bold text-xs">
-        </td>
-        <td class="py-2 px-2 font-extrabold text-indigo-800">${tot}</td>
-        <td class="py-2 px-2 font-extrabold ${["E1", "E2", "AB"].includes(grade) ? "text-rose-600" : "text-emerald-700"}">${grade}</td>
+        <td class="py-2 px-1.5">${boardInput('Revised',20)}</td>
+        <td class="py-2 px-2 font-extrabold text-indigo-800"></td>
+        <td></td>
       </tr>`;
   }).join("");
 
   ws.innerHTML = `
+    <section hidden id="mkBoardOrder" class="bg-white rounded-2xl border border-indigo-200 p-3 text-sm">
+      <h3 class="font-bold text-indigo-800">બોર્ડ માર્કશીટ પ્રમાણે વિષય ક્રમ</h3>
+      <p class="my-2 text-xs">↑ ↓ વડે છ મુખ્ય વિષયોનો ક્રમ ગોઠવો. વૈકલ્પિક વિષય અને ટ્રેડનો ક્રમ યથાવત્ રહેશે.</p>
+      <div data-orders class="grid grid-cols-1 lg:grid-cols-2 gap-3 my-3"></div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-save class="p-3 bg-indigo-700 text-white font-bold rounded-xl">વિષય ક્રમ સેવ કરો</button><span role="status" class="text-amber-800"></span>
+      </div>
+    </section>
+    <section id="mkBoardEntry" class="space-y-3">
     <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-amber-950">
       <span>🏆 રોલ ${student.roll} • ${student.name} ${seatNo ? `• Seat: ${seatPrefix}${seatNo}` : ""}</span>
-      <span>કુલ: ${grandMax ? `${grandTotal} / ${grandMax} (${((grandTotal * 100) / grandMax).toFixed(2)}%)` : "–"}</span>
+      <span>કુલ: <span data-grand></span></span>
     </div>
 
+    <p class="text-xs text-slate-600">બે અંક પછી આગળનો વિષય ખુલશે. એક અંક માટે 07 અથવા 7 પછી Next દબાવો. ગેરહાજર માટે AB દબાવો.</p>
     <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
       <table class="w-full text-xs text-center whitespace-nowrap">
         <thead class="bg-indigo-900 text-white">
@@ -812,7 +962,23 @@ function renderClassBoardEntry(student, allSubs) {
     <button onclick="saveMarksToDrive()" class="w-full sm:w-auto sm:px-8 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm shadow-md min-h-[48px]">
       💾 બોર્ડ ગુણ Drive માં સેવ કરો
     </button>
+    </section>
   `;
+  const buttons=document.querySelectorAll('#marksModuleBody [data-board-tab]');
+  function switchBoardTab(key){
+    const panel=ws.querySelector('#mkBoardOrder');
+    if(key==='order'&&!panel.querySelector('table'))setupBoardOrder(panel,student,allSubs);
+    document.getElementById('mkBoardPicker').hidden=key!=='entry';
+    for(const btn of buttons){
+      const active=btn.dataset.boardTab===key;
+      btn.setAttribute('aria-pressed',String(active));
+      btn.className='py-3 rounded-lg font-bold text-sm '+(active?'bg-indigo-700 text-white':'text-indigo-800');
+      document.getElementById(btn.getAttribute('aria-controls')).hidden=!active;
+    }
+  }
+  buttons.forEach(btn=>btn.onclick=()=>switchBoardTab(btn.dataset.boardTab));
+  switchBoardTab('entry');
+  bindBoardInputs(ws,student,studentSubs);
 }
 
 async function saveMarksToDrive() {
