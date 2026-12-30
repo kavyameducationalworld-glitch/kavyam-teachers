@@ -57,6 +57,7 @@ window.PrivateProfile=(()=>{
       if(!live(s))return;
       if(data!==null&&!validRecords(data))throw Error();
       s.saved=data??fresh();
+      s.edit={};
       s.data=structuredClone(s.saved);
       s.files.clear();
       s.dirty.clear();
@@ -158,11 +159,15 @@ window.PrivateProfile=(()=>{
     URL.revokeObjectURL(url);
     s.urls.delete(url);
   }
-  async function openFile(s,ref,download){
+  async function openFile(s,ref,download,legacy=false){
     if(!live(s)||s.busy)return;
     s.busy=host.inert=true;
     try{
-      const blob=await s.drive.certificate(ref);
+      let blob;
+      if(legacy){
+        if(!/^data:(image\/(jpeg|png)|application\/pdf);base64,/i.test(ref.dataUrl))throw Error();
+        blob=await (await fetch(ref.dataUrl)).blob();
+      }else blob=await s.drive.certificate(ref);
       if(!live(s))return;
       const url=URL.createObjectURL(blob);
       s.urls.add(url);
@@ -215,6 +220,93 @@ window.PrivateProfile=(()=>{
       button(panel,'પસંદગી રદ કરો',()=>{s.files.delete(row);render(s)});
     }
   }
+  function recordTable(s,items,legacy=false){
+    const key=s.tab;
+    const headings={
+      education:['ક્રમ','લાયકાત','બોર્ડ / યુનિવર્સિટી','વિષય','વર્ષ','ટકા'],
+      jobs:['ક્રમ','School','Joining Date','Leaving Date','Experience'],
+      awards:['ક્રમ','સિદ્ધિ','તારીખ','સંસ્થા','પ્રમાણપત્ર']
+    }[key];
+    const scroll=node(host,'div',null,'pp-scroll');
+    scroll.tabIndex=0;
+    const table=node(scroll,'table',null,'pp-'+key+'-table');
+    table.setAttribute('aria-label',legacy?'જૂની સિદ્ધિઓ':tabs[key]);
+    const head=table.createTHead().insertRow();
+    for(const label of headings)node(head,'th',label).scope='col';
+    const body=table.createTBody();
+    if(!items.length)node(body.insertRow(),'td','હજુ કોઈ નોંધ નથી.','pp-empty').colSpan=headings.length;
+    const today=todayISO();
+    function duration(rows){
+      try{return experienceDays(rows,today)+' દિવસ'}
+      catch{return 'તારીખ તપાસો'}
+    }
+    items.forEach((r,i)=>{
+      const tr=body.insertRow();
+      node(tr,'td',i+1);
+      const title=node(tr,'td');
+      const label=key==='jobs'?r.school:key==='education'?(r.kind==='Custom'?r.custom:r.kind):r.description;
+      if(legacy)title.textContent=label;
+      else{
+        const edit=button(title,label||'સુધારો',()=>{s.edit[key]=i;render(s)},'pp-edit');
+        edit.title='સુધારો';
+      }
+      const cell=value=>node(tr,'td',value===0?'0':value||'–');
+      if(key==='education'){
+        [r.board,r.subject,r.year,r.percent].forEach(cell);
+      }else if(key==='jobs'){
+        cell(portalDay(r.join));
+        cell(r.current?'હાલમાં કાર્યરત':portalDay(r.leave));
+        cell(duration([r]));
+      }else{
+        cell(portalDay(r.date));cell(r.issuer);
+        const actions=node(tr,'td');
+        if(legacy&&r.scan){
+          button(actions,'જુઓ',()=>openFile(s,r.scan,false,true));
+          button(actions,'ડાઉનલોડ',()=>openFile(s,r.scan,true,true));
+        }else if(r.certificate){
+          button(actions,'જુઓ',()=>openFile(s,r.certificate,false));
+          button(actions,'ડાઉનલોડ',()=>openFile(s,r.certificate,true));
+        }else actions.textContent='–';
+      }
+    });
+    if(key==='jobs'&&items.length){
+      const footer=table.createTFoot().insertRow();
+      node(footer,'th','કુલ અનુભવ').colSpan=4;
+      node(footer,'td',duration(items),'pp-total-days');
+    }
+  }
+  function listing(s){
+    const key=s.tab,rows=s.data[key];
+    recordTable(s,rows);
+    if(key==='awards'){
+      const old=(appData.govtDuties||[]).filter(r=>r.category==='achievement').map(r=>({
+        description:[r.title,r.level,r.rank,r.venue].filter(Boolean).join(' · ')||'સિદ્ધિ',
+        date:r.fromDate,issuer:r.organiser,scan:r.certScan?.dataUrl?r.certScan:null
+      }));
+      if(old.length){
+        node(host,'small','જૂની સિદ્ધિઓ / એવોર્ડ • ફક્ત વાંચવા માટે');
+        recordTable(s,old,true);
+      }
+    }
+    const bar=node(host,'div',null,'pp-actions');
+    node(bar,'small',rows.length?'સુધારવા માટે નોંધના નામ પર ક્લિક કરો.':'');
+    button(bar,'+ '+tabs[key]+' ઉમેરો',()=>{
+      s.edit[key]=rows.length;
+      rows.push(key==='education'?{kind:'Post Graduate'}:key==='jobs'?{subjects:[]}:{});changed(s);render(s);
+      host.querySelector('article input,article select,article textarea')?.focus();
+    },'pp-add');
+    s.status=node(host,'p','','pp-status');
+    s.status.setAttribute('role','status');
+  }
+  function cancelEdit(s,nextTab=s.tab){
+    const key=s.tab;
+    s.data[key]=structuredClone(s.saved[key]);
+    if(key==='awards')s.files.clear();
+    delete s.edit[key];
+    s.dirty.delete(key);
+    s.tab=nextTab;
+    render(s);
+  }
   function render(s){
     if(!live(s))return;
     host.replaceChildren();
@@ -227,9 +319,16 @@ window.PrivateProfile=(()=>{
     const nav=node(host,'nav');
     nav.setAttribute('aria-label','ખાનગી વિગતો');
     for(const [key,title] of Object.entries(tabs)){
-      const b=button(nav,title+(s.dirty.has(key)?' •':''),()=>{s.tab=key;render(s)});
+      const b=button(nav,title+(s.dirty.has(key)?' •':''),()=>{
+        if(s.edit[s.tab]!==undefined){
+          if(s.dirty.has(s.tab)&&!confirm('સેવ કર્યા વગર ફોર્મ બંધ કરવું છે?'))return;
+          return cancelEdit(s,key);
+        }
+        s.tab=key;render(s);
+      });
       b.dataset.tab=key;b.setAttribute('aria-pressed',String(s.tab===key));
     }
+    if(s.edit[s.tab]===undefined)return listing(s);
     const form=node(host,'form');
     form.autocomplete='off';
     form.oninput=e=>{if(e.target.type!=='file')changed(s)};
@@ -241,12 +340,13 @@ window.PrivateProfile=(()=>{
     }
     if(!rows.length)node(form,'p','નવી નોંધ ઉમેરવા નીચેનું બટન વાપરો.');
     rows.forEach((row,i)=>{
+      if(i!==s.edit[key])return;
       const card=node(form,'article');
       const head=node(card,'div',null,'pp-actions');
       node(head,'strong',key==='education'?row.kind:tabs[key]+' '+(i+1));
-      if(key!=='education'||i>=4)button(head,key==='awards'?'આખી સિદ્ધિ કાઢો':'નોંધ કાઢો',()=>{
-        if(!confirm('આ નોંધ કાઢવી છે? સેવ કર્યા પછી ફેરફાર લાગુ થશે.'))return;
-        rows.splice(i,1);s.files.delete(row);changed(s);render(s);
+      if(i<s.saved[key].length&&(key!=='education'||i>=4))button(head,key==='awards'?'આખી સિદ્ધિ કાઢો':'નોંધ કાઢો',()=>{
+        if(!confirm('આ નોંધ કાયમ માટે કાઢવી છે?'))return;
+        persist(s,form,i);
       },'pp-delete');
       const grid=node(card,'div',null,'pp-grid');
       if(key==='education')education(s,grid,row,i);
@@ -254,10 +354,7 @@ window.PrivateProfile=(()=>{
       if(key==='awards')achievement(s,grid,row);
     });
     const actions=node(form,'div',null,'pp-actions');
-    button(actions,'+ '+tabs[key]+' ઉમેરો',()=>{
-      rows.push(key==='education'?{kind:'Post Graduate'}:key==='jobs'?{subjects:[]}:{});changed(s);render(s);
-      host.querySelector('article:last-of-type input,article:last-of-type select,article:last-of-type textarea')?.focus();
-    },'pp-add');
+    button(actions,'રદ કરો',()=>cancelEdit(s),'pp-cancel');
     const save=node(actions,'button',tabs[key]+' સેવ કરો','pp-save');
     save.type='submit';
     s.status=node(form,'p',s.dirty.has(key)?'સેવ કરવાનું બાકી છે.':'','pp-status');
@@ -283,8 +380,8 @@ window.PrivateProfile=(()=>{
     return true;
   }
   const certificates=rows=>rows.map(r=>r.certificate).filter(Boolean);
-  async function persist(s,form){
-    if(!live(s)||s.busy||!validate(form,s))return;
+  async function persist(s,form,removeIndex=null){
+    if(!live(s)||s.busy||(removeIndex===null&&!validate(form,s)))return;
     const key=s.tab;
     const uploaded=[];
     s.busy=host.inert=true;
@@ -292,8 +389,9 @@ window.PrivateProfile=(()=>{
     try{
       // Save only this tab. Do not commit incomplete drafts from other tabs.
       const next=structuredClone(s.saved);
-      next[key]=structuredClone(s.data[key]);
-      if(key==='awards'){
+      if(removeIndex!==null)next[key].splice(removeIndex,1);
+      else next[key]=structuredClone(s.data[key]);
+      if(key==='awards'&&removeIndex===null){
         for(const [i,row] of s.data.awards.entries()){
           const file=s.files.get(row);
           if(file){
@@ -310,6 +408,7 @@ window.PrivateProfile=(()=>{
       s.saved=next;
       s.data[key]=structuredClone(next[key]);
       if(key==='awards')s.files.clear();
+      delete s.edit[key];
       s.dirty.delete(key);
       render(s);
       s.status.textContent='Driveમાં સેવ થયું.';

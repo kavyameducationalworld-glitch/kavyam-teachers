@@ -93,8 +93,17 @@ def save():
     root.locator('.pp-save').click()
     expect(root.locator('.pp-status')).to_have_text('Driveમાં સેવ થયું.')
     p.wait_for_function('()=>!document.querySelector("#privateProfile").inert')
+def edit(i=0):
+    root.locator('.pp-edit').nth(i).click()
+def remove():
+    root.locator('.pp-delete').first.click()
+    expect(root.locator('form')).to_have_count(0)
+    p.wait_for_function('()=>!document.querySelector("#privateProfile").inert')
 def field(name):return root.locator('[name='+name+']').last
-def add():root.locator('.pp-add').click()
+def add():
+    root.locator('.pp-add').click()
+    expect(root.locator('form article')).to_have_count(1)
+    expect(root.locator('table')).to_have_count(0)
 def logout():
     p.evaluate('logoutUser()')
     expect(root).to_be_hidden()
@@ -106,11 +115,11 @@ def image(ext):
     Image.new('RGB',(40,40),'teal').save(b,format={'jpg':'JPEG'}.get(ext,ext.upper()))
     return dict(name='test.'+ext,mimeType='application/pdf' if ext=='pdf' else 'image/'+('jpeg' if ext=='jpg' else ext),buffer=b.getvalue())
 def pick(f):
+    if root.locator(".pp-add").count():edit()
     root.locator('[type=file]').set_input_files(f)
     p.wait_for_function('()=>!document.querySelector("#privateProfile").inert')
 def shot(name):
     if os.getenv('SHOTS'):
-        save()
         p.set_viewport_size(dict(width=p.viewport_size['width'],height=1900))
         root.evaluate('x=>x.scrollIntoView({block:"center"})')
         p.wait_for_timeout(350)
@@ -118,12 +127,14 @@ def shot(name):
 p.evaluate('PrivateProfile.mount()')
 assert not requests and not root.is_visible()
 login('A')
-expect(root.locator('article')).to_have_count(4)
+expect(root.locator('.pp-edit')).to_have_count(4)
+edit()
 assert not root.locator('.pp-delete').count() and root.locator('nav button').count()==3
 root.locator('[name=percent]').first.fill('0')
-root.locator('[name=percent]').nth(1).fill('72.50')
+
 root.locator('[name=year]').first.fill('2011')
-add();field('board').fill('Fake Test University')
+save();edit(1);field('percent').fill('72.50');save()
+add();field('board').fill('Fake Test University');save()
 add();field('kind').select_option('Custom')
 for name,value in [('custom',''),('year','3000'),('percent','101')]:
     field(name).fill(value)
@@ -136,12 +147,13 @@ assert requests.count(('A','create',private))==1
 assert not master
 assert 'PrivateSample' not in p.evaluate('JSON.stringify(localStorage)')
 root.locator('button').first.click()
-expect(root.locator('article')).to_have_count(6)
-assert field('custom').input_value()=='PrivateSample'
-assert root.locator('[name=percent]').nth(1).input_value()=='72.50'
-root.locator('.pp-delete').first.click()
-save()
-assert len(filedata(private)['records']['education'])==5 and field('custom').input_value()=='PrivateSample'
+expect(root.locator('.pp-edit')).to_have_count(6)
+expect(root.locator('table')).to_contain_text('PrivateSample')
+expect(root.locator('table')).to_contain_text('72.50')
+edit(4);remove()
+assert len(filedata(private)['records']['education'])==5
+expect(root.locator('table')).to_contain_text('PrivateSample')
+shot('education')
 print('Education, validation, refresh, duplicate click OK')
 tab('jobs');add()
 field('school').fill('Sample Academy')
@@ -154,27 +166,39 @@ field('join').fill('2024-01-01')
 field('leave').fill('2023-12-01')
 assert not field('leave').evaluate('x=>x.validity.valid')
 field('leave').fill('2024-01-31')
-add();field('school').fill('Sample Two');field('join').fill('2024-01-04');field('leave').fill('2024-01-15')
+save();add();field('school').fill('Sample Two');field('join').fill('2024-01-04');field('leave').fill('2024-01-15')
 assert '31' in root.locator('.pp-total').inner_text()
 field('current').check()
 assert field('leave').is_disabled() and not field('leave').input_value()
 save()
-root.locator('.pp-delete').last.click()
-assert '31' in root.locator('.pp-total').inner_text()
+expect(root.locator('table')).to_contain_text('હાલમાં કાર્યરત')
+edit(1);remove()
+assert '31' in root.locator('tfoot').inner_text()
+edit()
 field('custom').fill('Test robotics')
 save()
 root.locator('button').first.click()
-expect(field('custom')).to_have_value('Test robotics')
+edit();expect(field('custom')).to_have_value('Test robotics')
 assert root.locator('.pp-subjects :checked').count()==3 and field('section').input_value()=='Both'
+root.locator('.pp-cancel').click()
+add();field('school').fill('Demo School');field('join').fill('2024-02-01');field('current').check();save()
 for width in [360,390,768,1280]:
     p.set_viewport_size(dict(width=width,height=900))
-    tab('education');tab('awards');tab('jobs')
+    for key in ['education','awards','jobs']:
+        tab(key)
+        assert root.locator('table').count()==1 and not root.locator('form').count()
+        assert root.evaluate("el=>el.querySelector('.pp-add').getBoundingClientRect().top>=el.querySelector('table').getBoundingClientRect().bottom")
+        assert root.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+    assert root.locator('.pp-scroll').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+    assert root.locator('thead th').all_inner_texts()==['ક્રમ','School','Joining Date','Leaving Date','Experience']
+    edit()
     field('section').select_option('Both')
     field('join').click()
     p.keyboard.press('Escape')
     root.locator('[value=Maths]').uncheck();root.locator('[value=Maths]').check()
     assert root.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
     assert root.locator('.pp-save').is_enabled()
+    root.locator('.pp-cancel').click()
     if width in (390,1280):shot('private-'+str(width))
 print('Jobs, overlap, responsive OK')
 tab('awards');add()
@@ -197,8 +221,8 @@ for ext in ['pdf','jpg','jpeg','png']:
     pick(sample);save()
     view(ext);close_view();download(sample)
     assert sum(m['name'].startswith('certificate-') for m,b in files['A'].values())==1
-    root.get_by_text('પ્રમાણપત્ર કાઢો',exact=True).click();save()
-    assert field('description').input_value()=='PrivateAchievement'
+    edit();root.get_by_text('પ્રમાણપત્ર કાઢો',exact=True).click();save()
+    expect(root.locator('table')).to_contain_text('PrivateAchievement')
     assert not any(m['name'].startswith('certificate-') for m,b in files['A'].values())
     pick(sample);save()
 print('All file operations OK')
@@ -218,14 +242,17 @@ for fault in ['upload','patch']:
     faults.clear()
     download(large)
     root.locator('button').first.click()
-    expect(field('description')).to_have_value('PrivateAchievement')
+    expect(root.locator('table').first).to_contain_text('PrivateAchievement')
     download(large)
 add();field('description').fill('Delete this only');save()
-root.get_by_text('આખી સિદ્ધિ કાઢો',exact=True).last.click();save()
+edit(1);remove();shot('awards')
 assert len(filedata(private)['records']['awards'])==1
 assert sum(m['name'].startswith('certificate-') for m,b in files['A'].values())==1
 assert not master
 assert 'PrivateAchievement' not in p.evaluate("JSON.stringify(appData)")
+p.evaluate("appData.govtDuties=[{id:'sample',category:'achievement',title:'Example Award',fromDate:'2023-02-05'}]")
+tab('awards')
+expect(root.locator('table').last).to_contain_text('Example Award')
 p.fill('#tName','Sample Teacher')
 p.fill('#tSchool','Example School')
 p.evaluate('saveTeacherProfile()')
@@ -235,6 +262,9 @@ print('File boundaries, failed replacements and payload separation OK')
 for t in ['register','teachers','vargMarksheet','result','anyaMarksheet','govtduty','circulars','textbook','boardpaper','profile']:
     p.click('#sideBtn-'+t)
     assert p.evaluate('activeMainTab')==t
+    if t=='govtduty':
+        assert not p.locator('#view-govtduty').get_by_text('સિદ્ધિઓ',exact=False).count()
+        assert p.evaluate("DUTY_TABS.length===6 && appData.govtDuties[0].title==='Example Award'")
     if t=='register':
         p.click('#subBtn-attendance')
         expect(p.locator('#subView-attendance')).to_be_visible()
@@ -247,14 +277,14 @@ def unlock():
     p.evaluate("switchMainTab('profile')")
 unlock()
 tab('awards')
-expect(field('description')).to_have_value('PrivateAchievement')
+expect(root.locator('table').first).to_contain_text('PrivateAchievement')
 view('png')
 ref=filedata(private)['records']['awards'][0]['certificate']['id']
 p.evaluate('TeacherPin.lock()')
 expect(root).to_be_hidden()
 assert not p.locator('.pp-preview').count()
 login('B');tab('awards')
-assert not root.locator('article').count()
+assert not root.locator('.pp-edit').count()
 assert not p.evaluate("(id)=>[document.body.innerHTML,JSON.stringify(appData)].some(x=>x.includes('PrivateAchievement')||x.includes(id))",ref)
 logout()
 faults.add('delay')
@@ -267,7 +297,7 @@ login('B')
 try:delayed[0].fulfill(json={'files':[{'id':ref}]},headers={'Access-Control-Allow-Origin':'*'})
 except Exception as exc:print('Delayed request aborted',type(exc).__name__)
 tab('awards');p.wait_for_timeout(300)
-assert not root.locator('article').count() and not p.locator('.pp-preview').count()
+assert not root.locator('.pp-edit').count() and not p.locator('.pp-preview').count()
 logout()
 faults.add('load')
 unlock()
@@ -275,7 +305,7 @@ expect(root).to_contain_text('સેવ બંધ')
 assert not root.locator('form').count()
 faults.clear()
 root.locator('button').click()
-expect(field('custom')).to_have_value('PrivateSample')
+expect(root.locator('table')).to_contain_text('PrivateSample')
 print('Reload, logout, PIN lock, delayed response, second account and load failure OK')
 # Old class records must return after a section switch.
 p.evaluate("appData.students.push(normalizeStudentRecord({id:'test',roll:1,firstName:'Example',surname:'Student'}))")
@@ -289,12 +319,12 @@ for role,div,year in [('Class Teacher','B','2027-28'),('Subject Teacher','','202
     expect(root).to_be_hidden()
     print('Reopening',role,div)
     login('A')
-    expect(field('custom')).to_have_value('PrivateSample')
+    expect(root.locator('table')).to_contain_text('PrivateSample')
     assert p.evaluate("appData.teacher.role")==role
     assert root.locator('nav button').count()==3
     if div:assert p.evaluate("appData.students.length")==int(div=='A')
     tab('awards')
-    expect(field('description')).to_have_value('PrivateAchievement')
+    expect(root.locator('table').first).to_contain_text('PrivateAchievement')
 assert all(set(json.loads(v))=={'email','name','school','udise','mobile','role','year','std','stream','medium','div'} for v in master)
 assert all('Private' not in str(v) and 'certificate' not in str(v) for v in master)
 logout()
