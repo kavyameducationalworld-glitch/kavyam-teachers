@@ -388,20 +388,31 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
   });
 
   const subStats = subsList.map(sub => {
-    let p = 0, f = 0, tot = 0;
-    const gMap = {};
-    gradesOrder.forEach(g => { gMap[g] = 0; });
-    computed.forEach(r => {
-      const sObj = r.subjects.find(x => x.id === sub.id);
-      if (!sObj) return;
-      const isAbsent = sObj.mark === "AB" || sObj.mark == null || (resExam === "Board" && sObj.kind === "opt" && !sObj.th && !sObj.pr);
-      if (isAbsent) return;
-      tot++;
-      if (sObj.fail) f++; else p++;
-      if (gMap[sObj.grade] !== undefined) gMap[sObj.grade]++;
-    });
+    const elective = resExam === "Board" && sub.kind === "opt";
+    const gradeCounts = () => Object.fromEntries(gradesOrder.map(g => [g, 0]));
+    const gMap = gradeCounts(), practical = elective ? gradeCounts() : null;
+    let p = 0, f = 0, absentCount = 0, pendingCount = 0;
+    for (const r of computed) {
+      const subject = r.subjects.find(x => x.id === sub.id);
+      if (!subject) continue;
+      if (elective) {
+        // Board electives have two grades and no numeric mark. Count the
+        // student once, keeping the two grade distributions independent.
+        const { th, pr } = subject;
+        if (th === "AB" || pr === "AB") { absentCount++; continue; }
+        if (!gradesOrder.includes(th) || !gradesOrder.includes(pr)) { pendingCount++; continue; }
+        gMap[th]++;
+        practical[pr]++;
+      } else {
+        if (subject.mark === "AB" || subject.mark == null) continue;
+        if (gradesOrder.includes(subject.grade)) gMap[subject.grade]++;
+      }
+      if (subject.fail) f++; else p++;
+    }
+    const tot = p + f;
     const pct = tot ? ((p * 100) / tot).toFixed(2) + "%" : "";
-    return { sub, p, f, tot, pct, gMap };
+    const note = [absentCount && `AB ${absentCount}`, pendingCount && `બાકી ${pendingCount}`].filter(Boolean).join(" · ");
+    return { sub, p, f, tot, pct, gMap, practical, note };
   });
 
   const top5 = [...computed]
@@ -413,7 +424,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
   const maxOutOf = computed.find(r => r.max)?.max || (6 + (t.stream==="Vocational" && (String(t.std)==="10" || finalExam) ? 1:0)) * (finalExam?100:String(t.std)==="9"?50:80);
 
   return `
-    <div class="res-summary-page bg-white rounded-2xl border-2 border-slate-800 p-3 space-y-2.5 text-[11px]">
+    <div class="res-summary-page ${resExam === "Board" ? "res-board-summary" : ""} bg-white rounded-2xl border-2 border-slate-800 p-3 space-y-2.5 text-[11px]">
       <div class="res-sum-header text-center border-b-2 border-slate-800 pb-1.5">
         <h2 class="text-sm md:text-base font-extrabold uppercase text-slate-950">${t.school || "BAI AVABAI HIGH SCHOOL, VALSAD"}</h2>
         <p class="text-xs font-extrabold text-indigo-950">${examTitle} • Class Teacher: ${t.name || ""} • STD &amp; Div: ${t.std || "10"}-${t.div || ""}</p>
@@ -435,7 +446,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
             <tbody>
               ${subStats.map(st => `
                 <tr>
-                  <td class="border border-slate-700 px-1.5 py-0.5 text-left font-bold">${resShortSubLabel(st.sub)}</td>
+                  <td class="border border-slate-700 px-1.5 py-0.5 text-left font-bold">${resShortSubLabel(st.sub)}${st.note ? ` <small>(${st.note})</small>` : ""}</td>
                   <td class="border border-slate-700 px-1 py-0.5">${st.p}</td>
                   <td class="border border-slate-700 px-1 py-0.5">${st.f}</td>
                   <td class="border border-slate-700 px-1 py-0.5 font-bold">${st.tot}</td>
@@ -511,14 +522,14 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
             <thead>
               <tr class="bg-slate-100 font-extrabold">
                 <th class="border border-slate-700 px-1 py-1">Grade</th>
-                ${subsList.map(sub => `<th class="border border-slate-700 px-1 py-1">${resShortSubLabel(sub)}</th>`).join("")}
+                ${subStats.map(st => `<th class="border border-slate-700 px-1 py-1">${resShortSubLabel(st.sub)}${st.practical ? "<br>Th/Pr" : ""}</th>`).join("")}
               </tr>
             </thead>
             <tbody>
               ${gradesOrder.map(g => `
                 <tr>
                   <td class="border border-slate-700 px-1 py-0.5 font-bold">${g}</td>
-                  ${subStats.map(st => `<td class="border border-slate-700 px-1 py-0.5">${st.gMap[g]}</td>`).join("")}
+                  ${subStats.map(st => `<td class="border border-slate-700 px-1 py-0.5">${st.practical ? `${st.gMap[g]}/${st.practical[g]}` : st.gMap[g]}</td>`).join("")}
                 </tr>`).join("")}
               <tr class="bg-slate-100 font-extrabold">
                 <td class="border border-slate-700 px-1 py-0.5">Total</td>
@@ -1322,6 +1333,7 @@ function printAllSubjectsInternal() {
   vertical-align: middle;
   text-align: center;
 }
+        .res-board-summary :is(th,td) { padding: 3px; line-height: 1.35; }
         .res-summary-page .res-wrap-name {
           text-align: left !important;
           white-space: normal !important;
