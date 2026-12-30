@@ -220,7 +220,13 @@ window.PrivateProfile=(()=>{
       button(panel,'પસંદગી રદ કરો',()=>{s.files.delete(row);render(s)});
     }
   }
-  function recordTable(s,items,legacy=false){
+  function duration(rows,today){
+    try{
+      const units=['Year','Month','Day'];
+      return experienceDays.parts(rows,today).map((n,i)=>n+'\u00a0'+units[i]+(n===1?'':'s')).join(' ');
+    }catch{return 'તારીખ તપાસો'}
+  }
+  function recordTable(s,items,today,legacy=false){
     const key=s.tab;
     const headings={
       education:['ક્રમ','લાયકાત','બોર્ડ / યુનિવર્સિટી','વિષય','વર્ષ','ટકા'],
@@ -235,11 +241,6 @@ window.PrivateProfile=(()=>{
     for(const label of headings)node(head,'th',label).scope='col';
     const body=table.createTBody();
     if(!items.length)node(body.insertRow(),'td','હજુ કોઈ નોંધ નથી.','pp-empty').colSpan=headings.length;
-    const today=todayISO();
-    function duration(rows){
-      try{return experienceDays(rows,today)+' દિવસ'}
-      catch{return 'તારીખ તપાસો'}
-    }
     items.forEach((r,i)=>{
       const tr=body.insertRow();
       node(tr,'td',i+1);
@@ -256,7 +257,7 @@ window.PrivateProfile=(()=>{
       }else if(key==='jobs'){
         cell(portalDay(r.join));
         cell(r.current?'હાલમાં કાર્યરત':portalDay(r.leave));
-        cell(duration([r]));
+        cell(duration([r],today));
       }else{
         cell(portalDay(r.date));cell(r.issuer);
         const actions=node(tr,'td');
@@ -272,20 +273,18 @@ window.PrivateProfile=(()=>{
     if(key==='jobs'&&items.length){
       const footer=table.createTFoot().insertRow();
       node(footer,'th','કુલ અનુભવ').colSpan=4;
-      node(footer,'td',duration(items),'pp-total-days');
+      node(footer,'td',duration(items,today),'pp-total-days');
     }
   }
   function listing(s){
+    const today=todayISO();
     const key=s.tab,rows=s.data[key];
     if(key==='jobs'){
       const banner=node(host,'div',null,'pp-experience');
       node(banner,'span','My Experience');
-      try{
-        const [y,m,d]=experienceDays.parts(rows,todayISO());
-        node(banner,'strong',y+' Year'+(y===1?'':'s')+' '+m+' Month'+(m===1?'':'s')+' '+d+' Day'+(d===1?'':'s'));
-      }catch{node(banner,'strong','તારીખ તપાસો')}
+      node(banner,'strong',duration(rows,today));
     }
-    recordTable(s,rows);
+    recordTable(s,rows,today);
     if(key==='awards'){
       const old=(appData.govtDuties||[]).filter(r=>r.category==='achievement').map(r=>({
         description:[r.title,r.level,r.rank,r.venue].filter(Boolean).join(' · ')||'સિદ્ધિ',
@@ -293,7 +292,7 @@ window.PrivateProfile=(()=>{
       }));
       if(old.length){
         node(host,'small','જૂની સિદ્ધિઓ / એવોર્ડ • ફક્ત વાંચવા માટે');
-        recordTable(s,old,true);
+        recordTable(s,old,today,true);
       }
     }
     const bar=node(host,'div',null,'pp-actions');
