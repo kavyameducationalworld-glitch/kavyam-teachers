@@ -16,7 +16,7 @@ const Publishing=(()=>{
  async function connect(mode){
    const id=session;check(id);
    if(auth?.until>Date.now()+60000&&auth.mode===mode)return;
-   const perms={upload:'drive.file',publish:'drive.file spreadsheets',meet:'calendar.events.owned spreadsheets'};
+   const perms={updates:'spreadsheets',upload:'drive.file',publish:'drive.file spreadsheets',meet:'calendar.events.owned spreadsheets'};
    const scope='openid email '+perms[mode].split(' ').map(s=>api+'auth/'+s).join(' ');
    const t=await new Promise((ok,no)=>{
     const stop=()=>no(Error('Google પરવાનગી મળી નથી. Popup અને Google Cloudમાં API તપાસો.'));
@@ -113,7 +113,7 @@ const Publishing=(()=>{
       finally{if(sid===session)busy=false;$('content').disabled=false;if($('note').textContent)$('note').scrollIntoView({block:'nearest'})}
     }}
     const log=(url,name)=>$('links').insertAdjacentHTML('afterbegin','<div>'+link(url,name)+'</div>');
-    host.poster=({pdf:pdfPanel,studio:studioPanel,live:livePanel,generator:studioPanel,ppt:studioPanel})[tab]({$,v,msg,on,log,root,tab});
+    host.poster=({daily:dailyPanel,pdf:pdfPanel,studio:studioPanel,live:livePanel,generator:studioPanel,ppt:studioPanel})[tab]({$,v,msg,on,log,root,tab});
     if(tab==='pdf'||tab==='generator'){
      $('content').insertAdjacentHTML('afterbegin',`<div class="row">${btn('managerView','PDF Manager',tab==='pdf'?'primary':'')}${btn('generatorView','PDF Generator',tab==='generator'?'primary':'')}</div>`);
      $('managerView').onclick=()=>show('pdf',body);
@@ -126,6 +126,92 @@ const Publishing=(()=>{
 
 
  const topics=['9_Maths','9_Science','10_Maths','10_Science','11_Chemistry','12_Chemistry','GUJCET','Board_Papers','Extra Content'];
+ function dailyPanel({$,v,msg,on}){
+  const book='1nJWU1LbWoh7D6Pa8gDtan9jkgyTKa59-Es7X6sJ-8Ho', name='Education Updates';
+  const categories=['Exam','Application','Admission','Result','Scholarship','Research','Internship','Competition','Circular','Other'];
+  const headers=["Title","Category","Publish Date","Last Date","Status","Show on Home","Details · વિગત","Official URL","Apply URL"];
+  const states=['Draft','Published','Archived'];
+  const iso=ms=>new Date(ms).toISOString().slice(0,10);
+  const today=()=>iso(Date.now()+19800000);
+  const day=n=>typeof n==='number'?iso((n-25569)*86400000):'';
+  const num=s=>s?Date.parse(s+'T00:00:00Z')/86400000+25569:'';
+  const url=id=>{
+   const s=v(id);if(!s)return '';
+   try{const u=new URL(s);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch{}
+   fail('લિંક https:// થી શરૂ થવી જોઈએ.');
+  };
+  const form=['headline','kind','start','end','state','home','detail','source','apply'];
+  let list=[],index=0,before='',dirty=false;
+  $('content').innerHTML=`<article style="background:linear-gradient(115deg,#f3faff,#dcf1ff)">
+   <h2>Education Updates</h2>
+   <div class="row">${btn('load','Google Sheet જોડો','primary')}
+    <a href="./education-updates.html" target="_blank" rel="noopener">વિદ્યાર્થીનું પેજ ↗</a>
+    ${link('https://docs.google.com/spreadsheets/d/'+book+'/edit#gid=1262730','શીટ ખોલો')}</div>
+   <small>અપડેટ ઉમેરવા કે સુધારવા માટે Adminના Google એકાઉન્ટથી શીટ જોડો.</small>
+   <label>અપડેટ પસંદ કરો<select id="pick" disabled><option>નવી અપડેટ</option></select></label></article>
+   <article id="edit" hidden>
+    ${field('headline','શીર્ષક *')}
+    <div class="grid">${select('kind','વિભાગ',categories)}${select('state','સ્થિતિ',states)}
+     ${field('start','પ્રકાશન તારીખ *','','date')}${field('end','છેલ્લી તારીખ','','date')}</div>
+    <label class="row"><input type="checkbox" style="width:20px;height:20px;margin:0" id="home">હોમપેજ પર બતાવો</label>
+    <small>હોમપેજ પર પસંદ કરેલી અપડેટ્સમાંથી હાલની સૌથી નવી ૩ Published અપડેટ્સ દેખાશે.</small>
+    <label>વિગત<textarea id="detail" rows="5"></textarea></label>
+    <div class="grid">${field('source','સત્તાવાર લિંક','','url')}${field('apply','અરજીની લિંક','','url')}</div>
+    <small>Draft અને Archived અપડેટ્સ વિદ્યાર્થીઓના પેજ પર દેખાતી નથી. શીટમાં ખાનગી માહિતી લખશો નહીં.</small>
+    <div class="row">${btn('save','સાચવો','green')}${btn('newEntry','+ નવી અપડેટ')}</div></article>`;
+  function free(r){return r.every((x,i)=>x===''||x==null||(i===5&&x===false))}
+  const signature=r=>JSON.stringify(headers.map((_,i)=>r?.[i]??''));
+  async function rows(){
+   await connect('updates');
+   const rs=await read(book,name,'A1:I');
+   if(signature(rs[0])!==signature(headers))fail('શીટના કૉલમ બદલાયા છે. શીટ તપાસો.');
+   return rs;
+  }
+  function reset(i){
+   const r=list[i]||[];
+   index=i;before=signature(r);dirty=false;
+   $('pick').value=String(i);
+   $('headline').value=i?r[0]:'';
+   $('kind').value=String(i?categories.indexOf(r[1]):0);
+   $('start').value=i?day(r[2]):today();$('end').value=i?day(r[3]):'';
+   $('state').value=String(i?states.indexOf(r[4]):0);
+   $('home').checked=!!i&&r[5]===true;
+   for(let j=6;j<9;j++)$(form[j]).value=i?r[j]??'':'';
+   $('save').disabled=!!i&&(r.some(x=>typeof x==='string'&&x.startsWith('='))||!day(r[2])||(!!r[3]&&!day(r[3])));
+   msg($('save').disabled?'ફૉર્મ્યુલા અથવા તારીખ તપાસવા માટે શીટ ખોલો.':'',$('save').disabled);
+  }
+  function display(rs,i){
+   list=rs;const pick=$('pick');pick.options.length=0;
+   pick.add(new Option('+ નવી અપડેટ','0'));
+   rs.map((r,k)=>({r,k})).filter(({r,k})=>k&&r[0])
+    .sort((a,b)=>b.r[2]-a.r[2]||b.k-a.k)
+    .forEach(({r,k})=>pick.add(new Option('['+r[4]+'] '+r[0],String(k))));
+   pick.disabled=false;$('edit').hidden=false;$('load').textContent='શીટ ફરી વાંચો';reset(i);
+  }
+  const discard=()=>!dirty||confirm('સાચવ્યા વગરના ફેરફારો છોડવા છે?');
+  $('edit').oninput=()=>{dirty=true;msg('')};
+  $('pick').onchange=()=>{if(discard())reset(+$('pick').value);else $('pick').value=String(index)};
+  $('newEntry').onclick=()=>{if(discard()){reset(0);$('headline').focus()}};
+  on('load',async()=>{if(discard())display(await rows(),0)});
+  on('save',async()=>{
+   const title=v('headline'),a=v('start'),b=v('end'),state=states[$('state').selectedIndex],category=categories[$('kind').selectedIndex];
+   if(!title||title.startsWith('=')||!category||!state||!a||!Number.isFinite(num(a)))fail('શીર્ષક, વિભાગ, સ્થિતિ અને પ્રકાશન તારીખ તપાસો.');
+   if(b&&b<a)fail('છેલ્લી તારીખ પ્રકાશન પહેલાંની ન હોઈ શકે.');
+   if(v('detail').startsWith('='))fail('વિગતની શરૂઆતમાં = ન મૂકો.');
+   const row=[title,category,num(a),num(b),state,$('home').checked,v('detail'),url('source'),url('apply')];
+   const rs=await rows();
+   if(index&&before!==signature(rs[index]))fail('આ અપડેટમાં બીજો ફેરફાર થયો છે. શીટ ફરી વાંચો.');
+   if(rs.some((r,i)=>i&&i!==index&&String(r[0]||'').trim()===title))fail('આ શીર્ષક પહેલેથી છે. અલગ શીર્ષક લખો.');
+   let i=index||rs.findIndex((r,j)=>j>0&&free(r));if(i<0)i=rs.length;
+   const n=i+1;
+   await put(book,name,'A'+n+':I'+n,row);
+   const saved=await read(book,name,'A1:I');
+   if(signature(saved[i])!==signature(row))fail('સેવની ખાતરી થઈ નથી. ફરી સેવ કરતાં પહેલાં શીટ તપાસો.');
+   display(saved,i);
+   msg('સાચવ્યું ✓  '+state+(state==='Published'?(a>today()?' · પ્રકાશન તારીખે દેખાશે.':b&&b<today()?' · છેલ્લી તારીખ પસાર થઈ ગઈ છે.':' · પેજ પર દેખાવામાં થોડો સમય લાગી શકે છે.'):''));
+  });
+ }
+
  function pdfPanel({$,v,msg,on,log}){
   $('content').innerHTML=`<article><h2>Kavyam Classes · PDF Manager</h2>
    <p>વિષય પસંદ કરીને શીટ ખોલો. ખાલી અને ભરેલી જગ્યાઓ સાથે દેખાશે.</p>

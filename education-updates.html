@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Education Updates | Kavyam Classes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f6fc;color:#172546;font:16px/1.52 Arial,"Noto Sans Gujarati",sans-serif}
+main{width:min(900px,calc(100% - 28px));margin:20px auto}
+a{color:#254691}a:hover{text-decoration:underline}
+.home{display:inline-block;margin-bottom:17px;color:#173261;font-weight:700;text-decoration:none}
+section{border:1px solid #d6e1ef;border-radius:19px;background:white;box-shadow:0 5px 18px #1f346508;overflow:hidden}
+header,.filters,summary,.links,footer{display:flex;align-items:center;gap:12px}
+header{background:linear-gradient(110deg,#162e68,#41398c 60%,#68389b);padding:20px;justify-content:space-between;color:white}
+h1{font:bold 26px/1.2 Georgia,serif;margin:0 0 4px}
+header small{display:block;color:#e6eafa;font-size:14px}
+header a,.links a,button{display:inline-block;text-decoration:none;font-weight:700;background:#ffe390;color:#172546;padding:10px 14px;border:0;border-radius:10px;font-size:15px;cursor:pointer}
+header a{white-space:nowrap}
+.filters{padding:14px 18px;gap:10px}
+input,select{border:1px solid #b9c8da;background:white;color:inherit;font:inherit;border-radius:10px;padding:10px;min-height:45px}
+input{min-width:0;flex:1}select{max-width:45%}
+details{border-top:1px solid #dce4ed;--accent:#265aba}
+details.deadline{--accent:#974109}
+summary{list-style:none;cursor:pointer;padding:15px 20px;min-height:64px}
+summary::-webkit-details-marker{display:none}
+summary:hover,details[open] summary{background:#f5f9ff}
+summary:after{content:'›';color:var(--accent);font:bold 26px/1 Arial;margin-left:auto}
+details[open] summary:after{transform:rotate(90deg)}
+.copy{flex:1;border-left:4px solid var(--accent);padding-left:13px;overflow-wrap:anywhere}
+.copy small{display:block;color:var(--accent);font-weight:700;font-size:13px;margin-bottom:5px}
+.copy strong{font-size:16px}
+.due{background:#fff1db;color:#843304;font-size:14px;font-weight:bold;padding:5px 10px;border-radius:8px}
+.content{padding:0 36px 20px;color:#20395d;background:#f5f9ff;overflow-wrap:anywhere}
+p{margin:0 0 14px;white-space:pre-line;line-height:1.75}
+.links,footer{flex-wrap:wrap}.links a:first-child{background:#203f82;color:white}
+#status{padding:16px 20px;border-top:1px solid #dce4ed}
+#status button{margin-left:10px}
+footer{padding:20px 4px;color:#50627b;font-size:15px}
+:focus-visible{outline:3px solid #f49e22;outline-offset:-3px}
+@media(max-width:600px){
+main{margin:14px auto;width:calc(100% - 20px)}
+header{gap:10px;padding:16px 12px;flex-wrap:wrap}h1{font-size:22px}header a{font-size:14px;padding:10px}
+header small{font-size:13px}.filters{padding:12px 10px;gap:7px}
+select{max-width:40%}summary{position:relative;flex-wrap:wrap;padding:13px 30px 13px 12px;gap:6px}
+summary:after{position:absolute;right:11px;top:calc(50% - 14px)}
+.copy{flex-basis:100%;padding-left:10px}.due{margin-left:14px}.content{padding:0 16px 16px 26px}
+}
+</style>
+</head>
+<body>
+<main>
+<a class="home" href="https://sites.google.com/view/kavyam-educational-world/home">Kavyam Educational World</a>
+<section aria-labelledby="title">
+<header><div><h1 id="title">Education Updates</h1><small>પરીક્ષા, પ્રવેશ અને શિષ્યવૃત્તિ</small></div><a href="https://sites.google.com/view/kavyam-educational-world/kavyam-classes">Kavyam Classes ↗</a></header>
+<div class="filters"><input type="search" id="query" aria-label="અપડેટ શોધો" placeholder="અપડેટ શોધો…"><select id="category" aria-label="વિભાગ"><option value="">બધા વિભાગ</option></select></div>
+<div id="status" role="status">અપડેટ્સ લોડ થઈ રહી છે…</div><div id="updates"></div>
+</section>
+<footer>સત્તાવાર વેબસાઇટ્સ <a href="https://www.gseb.org/" target="_blank" rel="noopener noreferrer">GSEB ↗</a><a href="https://nta.ac.in/" target="_blank" rel="noopener noreferrer">NTA ↗</a></footer>
+</main>
+<script>
+(function(){
+'use strict';
+const get=id=>document.getElementById(id), box=get('updates'),status=get('status'),q=get('query'),cat=get('category');
+const desired=new URLSearchParams(location.search).get('item')||'';
+const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
+const ymd=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
+const format=s=>s.split('-').reverse().join('/');
+function date(raw){
+ if(!raw)return '';
+ const match=/^Date\((\d{4}),(\d+),(\d+)/.exec(String(raw));
+ if(match)return new Date(Date.UTC(+match[1],+match[2],+match[3])).toISOString().slice(0,10);
+ if(typeof raw==='number'&&raw>0&&raw<100000)return new Date((Math.floor(raw)-25569)*86400000).toISOString().slice(0,10);
+ return '';
+}
+function url(raw){try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch(e){}return ''}
+let items=[],started=false,pending=false,last=0,serial=0,error=false,signature='',today='';
+function notice(text,retry){
+ status.textContent=text;status.hidden=!text;
+ if(retry){const b=make('button','ફરી પ્રયાસ કરો');b.onclick=load;status.appendChild(b)}
+}
+function draw(first){
+ const term=q.value.trim().toLowerCase(),opened=Array.from(box.querySelectorAll('details[open]')).map(el=>el.querySelector('strong').textContent);
+ box.textContent='';let selected=null;
+ for(const r of items){
+  if(cat.value&&cat.value!==r.category)continue;
+  if(term&&![r.title,r.body,r.category].join(' ').toLowerCase().includes(term))continue;
+  const entry=make('details','',''+(r.end?'deadline':'')),summary=make('summary'),copy=make('div','','copy');
+  copy.append(make('small',r.category+'   ·   '+format(r.start)),make('strong',r.title));summary.appendChild(copy);
+  if(r.end)summary.appendChild(make('span','છેલ્લી તારીખ  '+format(r.end),'due'));
+  const content=make('div','','content'),links=make('div','','links');
+  if(r.body)content.appendChild(make('p',r.body));
+  for(const [href,label] of [[r.source,'સત્તાવાર જાહેરાત ↗'],[r.apply,'અરજી કરો ↗']]){
+   if(!href)continue;
+   const a=make('a',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';links.appendChild(a);
+  }
+  if(links.children.length)content.appendChild(links);
+  if(!content.children.length)content.appendChild(make('p','હાલ વધુ વિગત ઉપલબ્ધ નથી.'));
+  entry.append(summary,content);box.appendChild(entry);
+  if(first&&desired&&desired===r.title&&!selected){entry.open=true;selected=entry}
+  else if(opened.includes(r.title))entry.open=true;
+ }
+ if(error)notice('અપડેટ્સ તાજી કરી શકાઈ નથી.',true);
+ else if(first&&desired&&!selected)notice('આ અપડેટ હાલ ઉપલબ્ધ નથી. નીચે હાલની અપડેટ્સ જુઓ.');
+ else if(!box.children.length)notice(items.length?'આ શોધ માટે કોઈ અપડેટ મળી નથી.':'હાલ કોઈ અપડેટ ઉપલબ્ધ નથી.');
+ else notice('');
+ if(selected)requestAnimationFrame(()=>selected.scrollIntoView({block:'nearest'}));
+}
+function render(data){
+ if(!data||data.status!=='ok'||!data.table||!Array.isArray(data.table.rows))throw Error();
+ const day=ymd();
+ const rows=data.table.rows.map((row,i)=>{
+  const val=n=>row.c[n]&&row.c[n].v!=null?row.c[n].v:'',str=n=>String(val(n)).trim();
+  return {title:str(0),category:str(1)||'Other',start:date(val(2)),end:date(val(3)),invalid:!!val(3)&&!date(val(3)),status:str(4),body:str(5),source:url(str(6)),apply:url(str(7)),order:i};
+ }).filter(r=>r.status==='Published'&&r.title&&r.start&&r.start<=day&&!r.invalid&&(!r.end||r.end>=day))
+ .sort((a,b)=>b.start.localeCompare(a.start)||b.order-a.order);
+ const next=JSON.stringify(rows);today=day;
+ if(started&&!error&&signature===next)return;
+ items=rows;signature=next;error=false;
+ const chosen=cat.value;cat.options.length=1;
+ const sections=Array.from(new Set(rows.map(r=>r.category))).sort();
+ sections.forEach(s=>cat.add(new Option(s,s)));if(sections.includes(chosen))cat.value=chosen;
+ draw(!started);started=true;
+}
+function load(){
+ if(pending)return;pending=true;last=Date.now();
+ const key='kavyamPublished'+(++serial),script=make('script');
+ if(!started)notice('અપડેટ્સ લોડ થઈ રહી છે…');
+ let done=false;
+ function finish(data){
+  if(done)return;done=true;clearTimeout(timer);script.remove();delete window[key];pending=false;
+  try{render(data)}catch(e){error=true;notice('અપડેટ્સ લોડ થઈ શકી નથી. ઇન્ટરનેટ કનેક્શન તપાસો.',true)}
+ }
+ const timer=setTimeout(()=>finish(null),16000);
+ window[key]=finish;script.onerror=()=>finish(null);
+ const params=new URLSearchParams({sheet:'Education Updates',range:'A1:I',headers:'1',tqx:'responseHandler:'+key,tq:"select A,B,C,D,E,G,H,I where E = 'Published' and A is not null",t:Math.floor(Date.now()/30000)});
+ script.src='https://docs.google.com/spreadsheets/d/1nJWU1LbWoh7D6Pa8gDtan9jkgyTKa59-Es7X6sJ-8Ho/gviz/tq?'+params;
+ document.head.appendChild(script);
+}
+q.oninput=cat.onchange=()=>{if(started)draw(false)};
+function refresh(){if(!document.hidden&&(Date.now()-last>90000||today!==ymd()))load()}
+document.addEventListener('visibilitychange',refresh);window.addEventListener('online',load);setInterval(refresh,30000);load();
+})();
+</script>
+</body>
+</html>
