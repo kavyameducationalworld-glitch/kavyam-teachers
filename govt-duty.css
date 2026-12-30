@@ -1,0 +1,16 @@
+#govtDutyHost .dutyScroll{max-width:100%;overflow:auto;border:1px solid #dbe3ef;border-radius:12px}
+#govtDutyHost table{width:100%;border-spacing:0;border-collapse:separate;font-size:13px;color:#233552;text-align:center}
+#govtDutyHost :is(th,td){padding:10px 8px;line-height:1.5;vertical-align:middle}
+#govtDutyHost th{background:#203554;color:white;white-space:nowrap}
+#govtDutyHost td{background:white;border-bottom:1px solid #e2e8f0;overflow-wrap:anywhere;min-width:5em}
+#govtDutyHost tr:nth-child(even) td{background:#f5f8fd}
+#govtDutyHost tr:last-child td{border-bottom:none}
+#govtDutyHost :is(th:first-child,.dc-serial){position:sticky;left:0;min-width:3em;box-shadow:1px 0 #dbe3ef}
+#govtDutyHost :is(.dc-subject,.dc-venue,.dc-remarks,.dc-dutyType,.dc-acName,.dc-role,.dc-phase,.dc-electionType){min-width:9em;text-align:left}
+#govtDutyHost :is(.dc-fromDate,.dc-toDate,.dc-actions){white-space:nowrap}
+#govtDutyHost [data-duty]{background:#e0e7ff;color:#3730a3;min-height:38px;font-weight:700;border-radius:8px;padding:6px 10px}
+#govtDutyHost [data-duty="delete"]{color:#9f1239;background:#ffe4e6}
+#govtDutyHost [data-duty$="Scan"]{color:#065f46;background:#d1fae5}
+#govtDutyHost [data-duty]:hover{outline:2px solid currentColor}
+.dutyHint{font-size:12px;color:#475569}
+@media (min-width:1280px){.dutyHint{display:none}}
