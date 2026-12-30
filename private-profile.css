@@ -1,0 +1,34 @@
+#privateProfile{max-width:56rem;margin:18px 0 32px;background:white;padding:clamp(12px,2vw,22px);border:1px solid #d9e2ef;border-radius:18px;color:#162955;line-height:1.6;font-size:14px;container-type:inline-size;overflow-wrap:anywhere}
+#privateProfile [hidden],#privateProfile[hidden]{display:none!important}
+#privateProfile .pp-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#privateProfile>.pp-actions strong{font-size:18px}
+#privateProfile small{display:block;color:#475b74;font-size:13px;margin:4px 0 10px}
+#privateProfile nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#eef3fb;border-radius:13px;padding:4px;margin:14px 0}
+#privateProfile button,.pp-preview button,#privateProfile .pp-pick{cursor:pointer;border-radius:10px;min-height:42px;padding:9px 12px;background:#e6effe;color:#193979;font-size:13px;font-weight:750}
+#privateProfile nav button{background:transparent;padding:7px 2px;font-size:14px}
+#privateProfile nav [aria-pressed=true],.pp-preview button{background:#243970;color:white}
+#privateProfile article{background:#f8faff;border-radius:14px;border:1px solid #dce4f2;padding:14px;margin:10px 0}
+#privateProfile .pp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+#privateProfile label,#privateProfile legend{font-size:13px;font-weight:650;color:#354c6a;min-width:0}
+#privateProfile :is(input:not([type=checkbox]),select,textarea){width:100%;min-width:0;max-width:100%;border-radius:9px;border:1px solid #bccbe1;background:white;color:#162955;font-size:16px;padding:8px;min-height:44px;margin-top:4px;font-weight:500}
+#privateProfile .dayFirst{width:100%;min-width:0}
+#privateProfile :is(button,input,select,textarea):focus-visible,#privateProfile .pp-pick:focus-within{outline:3px solid #1975cd;outline-offset:1px}
+#privateProfile .pp-wide{grid-column:1/-1;min-width:0}
+#privateProfile .pp-subjects{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#privateProfile .pp-check{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:7px;cursor:pointer;min-height:40px;background:white;border:1px solid #cad8eb;padding:6px 10px;border-radius:10px}
+#privateProfile [type=checkbox]{accent-color:#08685b;width:17px;height:17px}
+#privateProfile .pp-check:has(:checked){background:#e3f7ef;border-color:#33806d;color:#075847}
+#privateProfile .pp-delete{background:#ffebf1;color:#9a1543}
+#privateProfile .pp-save{background:#086457;color:white}
+#privateProfile .pp-status,#privateProfile .pp-total,#privateProfile output{display:block;font-weight:700;color:#115b51;margin:9px 0}
+#privateProfile .pp-file :is(button,.pp-pick){margin:5px 6px 4px 0}
+#privateProfile .pp-pick{display:inline-block;position:relative;overflow:hidden;vertical-align:middle}
+#privateProfile .pp-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.pp-preview{width:min(94vw,840px);background:#f3f6fc;border-radius:14px;margin:auto;padding:12px}
+.pp-preview::backdrop{background:#112044b0}
+.pp-preview :is(img,iframe){width:100%;height:72dvh;object-fit:contain;margin-top:8px}
+@container (max-width:470px){
+ #privateProfile .pp-grid{grid-template-columns:minmax(0,1fr)}
+ #privateProfile article{padding:10px}
+ #privateProfile .pp-actions button{padding:8px;font-size:12px}
+}
