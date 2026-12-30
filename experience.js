@@ -22,3 +22,21 @@ function experienceDays(rows, today) {
   return total;
 }
 if(typeof module!=='undefined') module.exports=experienceDays;
+
+// Count distinct service days on a continuous calendar starting at first joining.
+// Clamp monthly anniversaries to month end, including leap-year anniversaries.
+experienceDays.parts=function(rows,today){
+  const count=experienceDays(rows,today);
+  if(!count)return [0,0,0];
+  const start=new Date(rows.map(r=>r.join).sort()[0]+'T00:00:00Z');
+  const end=new Date(+start+count*86400000);
+  const anniversary=n=>{
+    const d=new Date(start);
+    d.setUTCMonth(start.getUTCMonth()+n+1,0);
+    d.setUTCDate(Math.min(start.getUTCDate(),d.getUTCDate()));
+    return d;
+  };
+  let months=(end.getUTCFullYear()-start.getUTCFullYear())*12+end.getUTCMonth()-start.getUTCMonth();
+  if(anniversary(months)>end)months--;
+  return [Math.floor(months/12),months%12,(end-anniversary(months))/86400000];
+};

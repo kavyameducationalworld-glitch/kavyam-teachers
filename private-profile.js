@@ -277,6 +277,14 @@ window.PrivateProfile=(()=>{
   }
   function listing(s){
     const key=s.tab,rows=s.data[key];
+    if(key==='jobs'){
+      const banner=node(host,'div',null,'pp-experience');
+      node(banner,'span','My Experience');
+      try{
+        const [y,m,d]=experienceDays.parts(rows,todayISO());
+        node(banner,'strong',y+' Year'+(y===1?'':'s')+' '+m+' Month'+(m===1?'':'s')+' '+d+' Day'+(d===1?'':'s'));
+      }catch{node(banner,'strong','તારીખ તપાસો')}
+    }
     recordTable(s,rows);
     if(key==='awards'){
       const old=(appData.govtDuties||[]).filter(r=>r.category==='achievement').map(r=>({

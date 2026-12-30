@@ -55,3 +55,11 @@
  #privateProfile .pp-jobs-table tfoot th{text-align:left;padding-left:8px}
 }
 #privateProfile .pp-add{background:#253969;color:white;padding-inline:15px}
+#privateProfile .pp-experience{
+ margin:14px 0;padding:14px 6px 16px;text-align:center;border-radius:16px;color:white;
+ background:radial-gradient(circle at 95% 125%,#ffffff19 0 21%,transparent 21.3%),
+ radial-gradient(circle at 0 -60%,#ffffff14 0 29%,transparent 29.3%),linear-gradient(115deg,#302364,#293e89 50%,#006863);
+ box-shadow:0 5px 12px #2639721c;line-height:1.35
+}
+#privateProfile .pp-experience span{display:block;font-weight:700;letter-spacing:.05em;color:#ffe395;font-size:15px;margin-bottom:4px}
+#privateProfile .pp-experience strong{font-size:clamp(14px,5.5cqw,28px);font-variant-numeric:tabular-nums}
