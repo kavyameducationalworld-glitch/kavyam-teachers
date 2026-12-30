@@ -1,18 +1,18 @@
 // Register views use the active class only. No student data is sent to another service.
 const RegisterDesk = (() => {
   const $ = id => document.getElementById(id);
-  const tabs = ['Main','Subject wise','GR No wise','Board Form','માહિતી સુધારો','Cast wise'];
+  const tabs = ['Main','Subject wise','G.R. No wise','Board Form','માહિતી સુધારો','Cast wise','Address'];
   const esc = v => escapeNoticeHtml(String(v ?? ''));
   const digits = v => String(v ?? '').trim().replace(/[૦-૯]/g,c=>'૦૧૨૩૪૫૬૭૮૯'.indexOf(c));
   const numberKey = v => digits(v).replace(/^0+(?=\d+$)/,'').toLowerCase();
   const date = v => String(v||'').replace(/^(\d{4})-(\d\d)-(\d\d).*$/, '$3-$2-$1');
   const collator = new Intl.Collator('en-IN',{numeric:true,sensitivity:'base'});
-  let tab=0, filter='', group='category', query='', chosen='', printable=false;
+  let tab=4, filter='', group='category', query='', chosen='', printable=false;
   function reset(){
     $('boardMaker')?.remove();
     $('registerOutput').hidden=false;
     BulkStudents.reset();
-    tab=0; filter=query=chosen=''; group='category'; printable=false;
+    tab=4; filter=query=chosen=''; group='category'; printable=false;
     ['registerOutput','registerFilters','registerTabs','regTableCount'].forEach(id=>$(id).replaceChildren());
     $('registerPaper')?.remove();
   }
@@ -59,7 +59,7 @@ const RegisterDesk = (() => {
     input.oninput=search;
     input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search()}};
     $('rgSearch').onclick=search;
-    if(!key) msg.textContent='પીળા ખાનામાં રોલ નંબર અથવા GR નંબર લખો.';
+    if(!key) msg.textContent='ઉપરના ખાનામાં રોલ નંબર અથવા GR નંબર લખો.';
     else if(!matches.length) msg.textContent='વિદ્યાર્થી મળ્યો નથી.';
     else if(!student){
       msg.textContent='યોગ્ય વિદ્યાર્થી પસંદ કરો';
@@ -94,7 +94,7 @@ const RegisterDesk = (() => {
     const section=document.createElement('section');
     section.className='rgList';
     section.innerHTML=`<h3>${esc(title)} · ${list.length}</h3><div class="rgScroll"><table><thead><tr>${headers.map(h=>'<th>'+esc(h)+'</th>').join('')}</tr></thead>
-      <tbody ${tab===0?'id="classRegisterTableBody"':''}>${list.map(s=>'<tr>'+values(s).map(v=>'<td>'+esc(v||'–')+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
+      <tbody ${tab===0?'id="classRegisterTableBody"':''}>${list.map((s,i)=>'<tr>'+values(s,i).map(v=>'<td>'+esc(v??'–')+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
     section.querySelectorAll('tbody tr').forEach((row,i)=>row.onclick=()=>showStudentFullProfileById(list[i].id));
     $('registerOutput').append(section);
   }
@@ -103,7 +103,8 @@ const RegisterDesk = (() => {
     const list=getActiveStudents();
     $('regTableCount').textContent=list.length;
     $('registerTabs').replaceChildren();
-    tabs.forEach((label,i)=>{
+    [4,0,1,2,5,6,3].forEach(i=>{
+      const label=tabs[i];
       const b=document.createElement('button');b.textContent=label;b.type='button';
       b.setAttribute('aria-pressed',String(i===tab));
       b.onclick=()=>{if(tab!==i){tab=i;filter=query=chosen='';render()}};
@@ -152,11 +153,29 @@ const RegisterDesk = (() => {
       s=>[s.roll,s.grNo,s.name,date(s.birthDate),s.subCaste||s.caste,s.category,s.gender,s.whatsapp,s.fatherMobile||s.mobile||s.motherMobile,...(seat?[boardNumber(s)]:[])]);
     }
     if(tab===1){
-      const options=[...new Set(list.flatMap(subjects).filter(Boolean))].sort(collator.compare);
-      if(!options.includes(filter)) filter='';
-      select('વિષય',[['','બધા વિષય'],...options.map(x=>[x,x])],filter,x=>filter=x);
-      table(filter||tabs[1],['ક્રમ','GR No','Name','3rd Lang.','Maths','Subject 7','Subject 8'],
-        list.filter(s=>!filter||subjects(s).includes(filter)),s=>[s.roll,s.grNo,s.name,...subjects(s)]);
+      const choices=getClassSubjects().filter(sub=>sub.students.length).flatMap(sub=>{
+        if(sub.id!=='MATHS'||String(appData.teacher.std)!=='10')return [sub];
+        return [...new Set(list.map(s=>s.mathsType))].map(type=>({
+          name:'Maths '+(type||'–'), students:list.filter(s=>s.mathsType===type)
+        }));
+      });
+      const current=choices.find(x=>x.name===filter)||choices[0];
+      if(!current)return;
+      select('વિષય',choices.map(x=>[x.name,x.name]),current.name,x=>filter=x);
+      table(current.name,['Sr. No.','Roll No.','G.R. No.','Name','Subject',''],current.students,
+        (s,i)=>[i+1,s.roll,s.grNo,s.name,current.name,'']);
+      out.firstChild.classList.add('rgSubject');
+    }
+    if(tab===6){
+      const cards=list.map(s=>{
+        const phones=[...new Set([s.whatsapp,s.fatherMobile||s.mobile,s.motherMobile].filter(Boolean))];
+        const address=[...new Set([s.address,s.village,s.taluka,s.district,s.pincode].filter(Boolean))];
+        const fields=[['Address',address.join(', ')],['Mobile',phones.join(' • ')],
+          ['Adhar',digits(s.aadhaar).replace(/\s/g,'').replace(/(\d{4})(?=\d)/g,'$1 ')],['UID',s.uid]];
+        return '<article><header><strong>'+esc(s.roll)+'</strong><span><b>Name</b> '+esc(s.name)+'</span></header>'+
+          fields.map(([label,value])=>'<div><b>'+label+'</b><span>'+esc(value||'–')+'</span></div>').join('')+'</article>';
+      });
+      out.innerHTML='<section><div class="rgAddresses">'+cards.join('')+'</div></section>';
     }
     if(tab===2){
       list.sort((a,b)=> Number(!digits(a.grNo))-Number(!digits(b.grNo)) || collator.compare(digits(a.grNo),digits(b.grNo)) || a.roll-b.roll);
@@ -170,7 +189,7 @@ const RegisterDesk = (() => {
       if(!groups.includes(filter))filter='';
       select('જાતિ',[['','બધી યાદીઓ'],...groups.map(x=>[x,x])],filter,x=>filter=x);
       for(const g of groups.filter(x=>!filter||x===filter))
-        table(tabs[4]+' · '+g,['Roll No','GR No','Name','Birthdate','Gender','Category','Sub Cast'],list.filter(s=>key(s)===g),
+        table(tabs[5]+' · '+g,['Roll No','GR No','Name','Birthdate','Gender','Category','Sub Cast'],list.filter(s=>key(s)===g),
           s=>[s.roll,s.grNo,s.name,date(s.birthDate),s.gender,s.category,s.subCaste]);
     }
   }
