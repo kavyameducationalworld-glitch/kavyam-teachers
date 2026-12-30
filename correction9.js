@@ -3,7 +3,10 @@ function openCorrection9(studentId) {
   if(String(appData.teacher.std)!=='9'||document.getElementById('correction9'))return;
   const students=getActiveStudents(), subs=getClassSubjects();
   if(!students.length)return;
-  const saved=ensureResultStore().overrides;
+  const results=ensureResultStore(), saved=results.overrides;
+  const history=results.main9??={};
+  const direct=key=>/^(Annual|Internal) \/ /.test(key);
+  let baseline;
   const annual=(s,values)=>computeStudentResult(s,subs,'Annual',values);
   const box=document.createElement('dialog');
   box.id='correction9';
@@ -13,7 +16,7 @@ function openCorrection9(studentId) {
       <div class="c9row"><button data-prev>‹ Previous</button><select aria-label="વિદ્યાર્થી"></select><button data-next>Next ›</button>
       <label><input type="checkbox"> માત્ર નાપાસ</label></div>
       <div data-work>
-        <p>દરેક ખાનામાં ઉપર મૂળ ગુણ છે. નીચે સુધારો લખો. ખાલી રાખશો તો મૂળ ગુણ ગણાશે. ગેરહાજરી માટે AB દબાવો.</p>
+        <p>વાર્ષિક અને આંતરિક સુધારા સીધા Main Entryમાં સેવ થશે. પ્રથમ અને બીજી કસોટીના સુધારા Revised અને વાર્ષિક પરિણામમાં દેખાશે. દરેક ખાનામાં ઉપર મૂળ ગુણ છે. નીચે સુધારો લખો. ખાલી રાખશો તો મૂળ ગુણ ગણાશે. ગેરહાજરી માટે AB દબાવો.</p>
         <div data-preview aria-live="polite"></div>
         <div class="c9scroll"><table><thead><tr><th>વિષય</th><th>પ્રથમ<br>/50</th><th>બીજી<br>/50</th><th>વાર્ષિક<br>/80</th><th>આંતરિક<br>/20</th><th>મૂળ<br>/100</th><th>નવા<br>/100</th><th>ખૂટતા</th><th>સિદ્ધિ</th><th>કૃપા</th></tr></thead><tbody></tbody></table></div>
         <p>છેલ્લી ત્રણ કૉલમ સુધારેલા પરિણામ માટે છે. કુલમાં વૈકલ્પિક વિષય ગણાતો નથી. ${appData.teacher.stream==="Vocational"?"ટ્રેડ માટે થિયરી અને પ્રેક્ટિકલનો સરવાળો લખો.":""}</p>
@@ -36,7 +39,12 @@ function openCorrection9(studentId) {
     prev.disabled=index<=0;next.disabled=index>=list.length-1;
     if(!s){info.textContent='કોઈ નાપાસ વિદ્યાર્થી નથી.';return}
     select.value=s.id;
-    original=annual(s,{});
+    baseline={};
+    for(const key of Object.keys(history[s.id]||{})){
+      const item=mainCorrection9(s.id,key);
+      if(item)baseline[key]=item.before;
+    }
+    original=annual(s,baseline);
     fields=[];
     const body=q('tbody');
     body.replaceChildren();
@@ -47,18 +55,19 @@ function openCorrection9(studentId) {
         const td=row.insertCell();
         if(!sub.tests.includes(exam)){td.textContent='–';continue}
         const key=exam+' / '+sub.id;
-        const base=getStudentMarkVal(s.id,key);
+        const base=baseline[key]??getStudentMarkVal(s.id,key);
         td.textContent=base===''?'–':base;
         const input=document.createElement('input');
         input.inputMode='numeric';input.autocomplete='off';input.placeholder='–';
         input.setAttribute('aria-label',sub.name+' '+exam+' / '+max);
-        input.value=saved[s.id]?.[key]??'';
+        const initial=mainCorrection9(s.id,key)?.after??saved[s.id]?.[key]??'';
+        input.value=initial;
         input.oninput=update;
         const ab=document.createElement('button');
         ab.textContent='AB';ab.title='ગેરહાજર';ab.setAttribute('aria-label',sub.name+' '+exam+' AB');
         ab.onclick=()=>{input.value=input.value==='AB'?'':'AB';update()};
         td.append(document.createElement('br'),input,ab);
-        fields.push({key,input,max});
+        fields.push({key,input,max,initial});
       }
       row.insertCell().textContent=sub.mark??'–';
       for(let j=0;j<4;j++)row.insertCell();
@@ -79,15 +88,15 @@ function openCorrection9(studentId) {
   }
   function update(){
     draft={...saved[student.id]};invalid=dirty=false;
-    for(const {key,input,max} of fields){
+    for(const {key,input,max,initial} of fields){
       const v=input.value.trim().toUpperCase().replace(/[૦-૯]/g,c=>'૦૧૨૩૪૫૬૭૮૯'.indexOf(c));
       const bad=v!==''&&v!=='AB'&&(!/^\d{1,2}$/.test(v)||+v>max);
       input.setAttribute('aria-invalid',String(bad));
       invalid||=bad;
-      dirty||=v!==String(saved[student.id]?.[key]??'');
+      dirty||=v!==String(initial);
       if(v==='')delete draft[key];else draft[key]=v;
     }
-    const revised=invalid?null:annual(student,draft);
+    const revised=invalid?null:annual(student,{...baseline,...draft});
     const preview=q('[data-preview]');
     preview.replaceChildren();
     for(const [title,r] of [['મૂળ પરિણામ',original],['સુધારેલું પરિણામ',revised]]){
@@ -111,16 +120,33 @@ function openCorrection9(studentId) {
   }
   async function persist(clear){
     if(busy||!student||(!clear&&invalid))return;
-    if(clear&&!confirm('રોલ '+student.roll+'ના બધા સુધારા કાઢીને મૂળ ગુણ પાછા લાવવા છે?'))return;
+    if(clear&&!confirm('રોલ '+student.roll+'ના સુધારા કાઢવા છે? વાર્ષિક અને આંતરિક Main Entryમાં પણ મૂળ ગુણ પાછા આવશે.'))return;
     const studentLabel=student.roll, id=student.id, old=saved[id];
     busy=box.inert=true;
     info.textContent='સેવ થાય છે…';
-    if(clear||!Object.keys(draft).length)delete saved[id];else saved[id]=draft;
+    // Commit only this student's visible totals. Keep a reset point across repeat saves.
+    const marks=ensureMarksStore().classMarks, previousMarks=marks[id], previousHistory=history[id];
+    marks[id]={...previousMarks};
+    history[id]={...previousHistory};
+    const pending=clear?{}:{...draft};
+    const keys=clear ? Object.keys(baseline) : fields.map(f=>f.key);
+    for(const key of keys.filter(direct)){
+      const before=baseline[key]??getStudentMarkVal(id,key);
+      const after=pending[key]??before;
+      delete pending[key];
+      if(after===getStudentMarkVal(id,key))continue;
+      setStudentMarkVal(id,key,after);
+      if(after!==before)history[id][key]={before,after};
+    }
+    if(!Object.keys(history[id]).length)delete history[id];
+    if(Object.keys(pending).length)saved[id]=pending;else delete saved[id];
     let ok=false;
     try{ok=await syncWithDrive(true,true)}
     catch(e){console.error(e)}
     finally{box.inert=busy=false}
     if(!ok){
+      if(previousMarks===undefined)delete marks[id];else marks[id]=previousMarks;
+      if(previousHistory===undefined)delete history[id];else history[id]=previousHistory;
       if(old===undefined)delete saved[id];else saved[id]=old;
       info.textContent='સેવ થયું નથી. ફરી પ્રયત્ન કરો.';return;
     }

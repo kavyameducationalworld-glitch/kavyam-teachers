@@ -102,7 +102,18 @@ function getStudentMarkVal(studentId, key) {
   return store.classMarks[studentId]?.[key] ?? "";
 }
 
+// A direct edit in Main Entry supersedes a previous correction and its reset point.
+function mainCorrection9(id,key) {
+  if (String(appData.teacher.std)!=="9") return;
+  const item=appData.results?.main9?.[id]?.[key];
+  if(item && item.after===getStudentMarkVal(id,key))return item;
+}
+
 function setStudentMarkVal(studentId, key, val) {
+  if(String(appData.teacher.std)==="9" && /^(Annual|Internal) \/ /.test(key)){
+    const history=appData.results?.main9?.[studentId];
+    if(history)delete history[key];
+  }
   const store = ensureMarksStore();
   if (!store.classMarks[studentId]) store.classMarks[studentId] = {};
   if (val === "" || val == null) delete store.classMarks[studentId][key];
@@ -279,7 +290,8 @@ function renderClassRegularEntry(sub) {
           if (totVal === "" && thVal !== "" && prVal !== "") {
             totVal = (thVal === "AB" || prVal === "AB") ? "AB" : String(Number(thVal) + Number(prVal));
           }
-          const isAB = totVal === "AB" || thVal === "AB" || prVal === "AB";
+          const corrected = mainCorrection9(s.id,fieldKey);
+          const isAB = corrected ? totVal==="AB" : totVal === "AB" || thVal === "AB" || prVal === "AB";
           const grade = mkCalcGrade(totVal, max);
           const fail = mkIsFail(totVal, max);
           return `
@@ -288,7 +300,7 @@ function renderClassRegularEntry(sub) {
                 <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-extrabold text-xs flex items-center justify-center shrink-0">${s.roll}</span>
                 <div class="min-w-0">
                   <p class="text-xs font-bold text-slate-800 truncate">${s.name}</p>
-                  <p class="text-[10px] text-slate-400 font-bold">GR: ${s.grNo || "-"}</p>
+                  <p class="text-[10px] text-slate-400 font-bold">GR: ${s.grNo || "-"}${corrected?" · મૂળ ભાગો / સુધારેલ કુલ":""}</p>
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -614,7 +626,8 @@ function renderClassInternalEntry(sub) {
 
             const v1 = p1Auto && p1Auto !== "AB" ? p1Auto : p1Saved;
             const v2 = p2Auto && p2Auto !== "AB" ? p2Auto : p2Saved;
-            const tot = (v1 !== "" && v2 !== "" && p3 !== "" && p4 !== "")
+            const corrected=mainCorrection9(s.id, "Internal / "+sub.id);
+            const tot = corrected ? corrected.after : (v1 !== "" && v2 !== "" && p3 !== "" && p4 !== "")
               ? String(Math.round(Number(v1) + Number(v2) + Number(p3) + Number(p4)))
               : "–";
 
@@ -636,7 +649,7 @@ function renderClassInternalEntry(sub) {
                 <td class="py-2 px-0.5 md:px-2">${cellPart(2, p2Auto, p2Saved)}</td>
                 <td class="py-2 px-0.5 md:px-2">${cellPart(3, null, p3)}</td>
                 <td class="py-2 px-0.5 md:px-2">${cellPart(4, null, p4)}</td>
-                <td id="intTot-${s.id}" class="py-2 px-1 md:px-3 font-extrabold text-emerald-800 bg-emerald-50/70">${tot}</td>
+                <td id="intTot-${s.id}" class="py-2 px-1 md:px-3 font-extrabold text-emerald-800 bg-emerald-50/70">${tot}${corrected?"<small class=block>સુધારેલ</small>":""}</td>
               </tr>`;
           }).join("")}
         </tbody>
@@ -681,6 +694,7 @@ async function saveInternalTotalsAndSync(subId) {
   if (sub) {
     const auto = isTen || sub.kind === "core";
     sub.students.forEach(s => {
+      if(mainCorrection9(s.id,"Internal / "+subId))return;
       const p1A = auto ? calcFiveFromExam(s.id, sub, "First") : null;
       const p2A = auto ? calcFiveFromExam(s.id, sub, "Second") : null;
       const v1 = p1A && p1A !== "AB" ? p1A : getStudentMarkVal(s.id, `Internal 1 / ${subId}`);

@@ -1,6 +1,10 @@
 // results.js — Kavyam Educational World (Dedicated Result Tab + Consolidated Summary First Page + Students Sheet + Clean Print)
 
 let resExam = "";
+let revised9=false;
+function revisedExam9(){
+  return String(appData.teacher.std)==="9" && ["First","Second"].includes(resExam) && revised9;
+}
 let resSelectedStudentId = "";
 
 function ensureResultStore() {
@@ -119,7 +123,7 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
   for (const sub of studentSubs) {
     const getVal = ex => {
       const k = `${ex} / ${sub.id}`;
-      if (annual && Object.prototype.hasOwnProperty.call(overrides, k)) return overrides[k];
+      if ((annual || (nine && previewOverrides && ["First","Second"].includes(exam))) && Object.prototype.hasOwnProperty.call(overrides, k)) return overrides[k];
       return getStudentMarkVal(student.id, k);
     };
 
@@ -127,7 +131,7 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
     if (sub.kind==="trade" && (!nine || annual)) {
       const th = getStudentMarkVal(student.id,exam+" Theory / "+sub.id);
       const pr = getStudentMarkVal(student.id,exam+" Practical / "+sub.id);
-      if (annual && Object.hasOwn(overrides,"Annual / "+sub.id)) o.name += " · સુધારેલ કુલ";
+      if (annual && (Object.hasOwn(overrides,"Annual / "+sub.id) || mainCorrection9(student.id,"Annual / "+sub.id))) o.name += " · સુધારેલ કુલ";
       else if (th!=="" || pr!=="") o.name += " · Th "+(th||"–")+"/"+(nine?40:50)+" + Pr "+(pr||"–")+"/"+(nine?40:30);
     }
 
@@ -288,7 +292,7 @@ function renderResultModuleUI() {
   const allSubs = getClassSubjects();
   while (INT_MASTER_COLS.at(-1)?.trade) INT_MASTER_COLS.pop();
   for (const sub of allSubs.filter(x=>x.kind==="trade")) INT_MASTER_COLS.push({key:sub.id,label:sub.name,full:sub.name,aliases:[],trade:true});
-  const computed = resExam === "Internal" ? [] : assignRanks(students.map(s => computeStudentResult(s, allSubs, resExam)));
+  const computed = resExam === "Internal" ? [] : assignRanks(students.map(s => computeStudentResult(s, allSubs, resExam, revisedExam9() ? ensureResultStore().overrides[s.id] : undefined)));
 
   const statusCounts = {};
   computed.forEach(r => { statusCounts[r.status] = (statusCounts[r.status] || 0) + 1; });
@@ -306,7 +310,7 @@ function renderResultModuleUI() {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full sm:w-auto flex-1">
           ${exams.map(ex => `
-            <button onclick="resExam='${ex}';resSelectedStudentId='';renderResultModuleUI()"
+            <button onclick="revised9=false;resExam='${ex}';resSelectedStudentId='';renderResultModuleUI()"
               class="py-2 px-2.5 rounded-xl text-xs font-extrabold transition min-h-[40px] ${resExam === ex ? "bg-indigo-600 text-white shadow-xs" : "bg-slate-800 text-slate-200"}">
               ${examLabels[ex]}
             </button>`).join("")}
@@ -317,6 +321,10 @@ function renderResultModuleUI() {
         </button>
       </div>
 
+      ${nine && ["First","Second"].includes(resExam) ? `
+        <div class="flex flex-wrap gap-2 text-xs font-bold">
+          ${["Original","Revised"].map((name,i)=>`<button type="button" data-version="${name}" aria-pressed="${revised9===!!i}" class="rounded-lg px-3 py-2 ${revised9===!!i?'bg-teal-700 text-white':'bg-slate-100 text-slate-800'}" onclick="revised9=${!!i};renderResultModuleUI()">${name} Marksheet</button>`).join("")}
+        </div>` : ""}
       ${resExam !== "Internal" ? `
         <div class="flex flex-wrap gap-2 text-[11px] font-extrabold">
           ${Object.entries(statusCounts).map(([st, cnt]) => {
@@ -538,7 +546,7 @@ function renderClassResultTable(computed, allSubs = []) {
     Annual: "Annual Exam Result: " + (t.year || "2026-27"),
     Board: "Board Exam Result: " + (t.year || "2026-27")
   };
-  const examTitle = examTitleMap[resExam] || resExam;
+  const examTitle = (examTitleMap[resExam] || resExam) + (revisedExam9()?" · Revised":"");
 
   const summaryFirstPage = buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle);
 
@@ -647,7 +655,7 @@ function renderSingleStudentResult(student, r, allSubs) {
     <div id="resultPrintArea" class="res-card-box bg-white rounded-2xl p-4 border-2 border-slate-300 shadow-xs space-y-3">
       <div class="res-card-header text-center border-b-2 border-indigo-900 pb-2">
         <h3 class="text-base font-extrabold text-indigo-950">${t.school || "કાવ્યમ એજ્યુકેશનલ વર્લ્ડ"}</h3>
-        <p class="text-xs font-bold text-slate-600">પ્રગતિ પત્રક (${isBoard ? "વાર્ષિક / Board" : resExam}) • શૈક્ષણિક વર્ષ: ${t.year} • ધોરણ ${t.std}-${t.div}</p>
+        <p class="text-xs font-bold text-slate-600">પ્રગતિ પત્રક (${isBoard ? "વાર્ષિક / Board" : resExam}${revisedExam9()?" · Revised":""}) • શૈક્ષણિક વર્ષ: ${t.year} • ધોરણ ${t.std}-${t.div}</p>
       </div>
 
       <div class="res-card-meta grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
@@ -849,6 +857,9 @@ function calcSubjectInternalRow(student, sub) {
   const maxF = typeof sub.maxFor === "function" ? sub.maxFor("First") : (std === "9" ? 50 : 80);
   const maxS = typeof sub.maxFor === "function" ? sub.maxFor("Second") : (std === "9" ? 50 : 80);
 
+  if(mainCorrection9(student.id,"Internal / "+sub.id)){
+    return {f5:"–",s5:"–",hw:"–",act:"–",total:getStudentMarkVal(student.id,"Internal / "+sub.id),corrected:true};
+  }
   const rawF = !maxF ? "" : getStudentMarkVal(student.id, `First / ${sub.id}`);
   const rawS = !maxS ? "" : getStudentMarkVal(student.id, `Second / ${sub.id}`);
   const i1 = getStudentMarkVal(student.id, `Internal 1 / ${sub.id}`);
@@ -973,10 +984,11 @@ function buildSubjectInternalSheetHTML(students, allSubs, subKey) {
             return `
               <tr>
                 <td class="border border-slate-700 py-1 px-2 font-bold">${s.roll}</td>
+                ${row?.corrected ? '<td colspan="4" class="border border-slate-700">સુધારેલ કુલ</td>' : `
                 <td class="border border-slate-700 py-1 px-2">${row ? row.f5 : ""}</td>
                 <td class="border border-slate-700 py-1 px-2">${row ? row.s5 : ""}</td>
                 <td class="border border-slate-700 py-1 px-2">${row ? row.hw : ""}</td>
-                <td class="border border-slate-700 py-1 px-2">${row ? row.act : ""}</td>
+                <td class="border border-slate-700 py-1 px-2">${row ? row.act : ""}</td>`}
                 <td class="border border-slate-700 py-1 px-2 font-extrabold bg-indigo-50/40">${row ? row.total : ""}</td>
               </tr>`;
           }).join("")}
