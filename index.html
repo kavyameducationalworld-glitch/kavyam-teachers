@@ -334,6 +334,7 @@
               </button>
             </div>
           </div>
+          <section id="privateProfile" hidden></section>
         </section>
 
         <!-- ===================================================== -->
@@ -857,6 +858,7 @@
 
     let adminExpires=0;
     function logoutUser(remote=false) {
+      window.PrivateProfile?.clear();
       TeacherPin.signedOut(remote);
       profileReady = false;
       document.querySelectorAll('dialog[open]').forEach(el=>el.close());
@@ -873,6 +875,7 @@
     }
 
     async function enterApp() {
+      window.PrivateProfile?.clear();
       document.getElementById('appShell').inert = true;
       document.querySelectorAll('.tab-view').forEach(v=>v.classList.add('hidden'));
       appData = structuredClone(initialData);
@@ -979,11 +982,13 @@
 
         hydrateProfileUI();
         renderAllViews();
+        if (notify && activeMainTab==="profile") window.PrivateProfile?.mount();
         setDrivePill("ok", "Drive સેવ");
         if (notify) showToast("Drive માંથી તાજો ડેટા સિંક થયો!", "☁️");
       } catch (err) {
         if(account!==googleUser)return;
         profileReady = false;
+        window.PrivateProfile?.clear();
         const localSaved = loadLocalBackup();
         if (localSaved) applySavedPayload(localSaved);
         if (!appData.teacher.email && googleUser) appData.teacher.email = googleUser.email;
@@ -1484,6 +1489,7 @@ const isLocked = isCurrentDateLocked();
         sideBtn.classList.add("bg-indigo-600", "text-white", "shadow-sm");
       }
 
+      if (tab === "profile") window.PrivateProfile?.mount();
       if (tab === "teachers" && typeof renderSubjectTeachersSummary === "function") renderSubjectTeachersSummary();
       if (tab === "register") switchRegisterSub("regTable");
       if (tab === "vargMarksheet" && typeof openSplitMarksheet === "function") openSplitMarksheet("class");
@@ -1561,6 +1567,10 @@ const isLocked = isCurrentDateLocked();
     <button class="mt-4" onclick="this.closest('dialog').close();logoutUser()">લૉગઆઉટ</button>
   </dialog>
   <!-- MODULES -->
+  <link rel="stylesheet" href="./private-profile.css?v=1">
+  <script src="./experience.js?v=1"></script>
+  <script src="./private-drive.js?v=1"></script>
+  <script src="./private-profile.js?v=1"></script>
   <script src="./teacher-pin.js?v=1"></script>
   <script src="./print-brand.js?v=2"></script>
   <script src="./dates.js?v=1"></script>
