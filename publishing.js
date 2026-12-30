@@ -83,6 +83,7 @@ const Publishing=(()=>{
  *{box-sizing:border-box;min-width:0}article{padding:20px;border:1px solid #dbe4ef;border-radius:18px;background:white;margin:0 0 16px}
  h2{font-size:19px;margin:0 0 10px}small,p{display:block;color:#455c78;margin:6px 0 14px}small{font-size:13px}
  label{display:block;font-weight:650;font-size:14px;margin-bottom:10px}input,select,textarea,button{font:inherit;border:1px solid #c4d1e3;border-radius:9px;padding:10px;background:white;color:#16345d;width:100%;display:block;margin-top:4px}
+ .lineControls{padding:9px;background:#edf3ff;border-radius:10px}.lineControls button{min-width:42px;min-height:42px}.lineControls output{font-weight:750;font-variant-numeric:tabular-nums;min-width:48px;text-align:center}
  .answerText{height:clamp(280px,40vh,480px);line-height:1.75;font-size:17px}.points button{padding:5px 12px}.points button[data-point]:not([data-point=""]){font-size:20px;line-height:1.4}
  textarea{min-height:110px;resize:vertical}button,a{width:auto;cursor:pointer;font-weight:700;font-size:14px}button:hover{border-color:#115ac0}button:disabled{opacity:.5;cursor:wait}a{color:#224bb0;overflow-wrap:anywhere}
  .primary{color:white;background:#34459d;border-color:#34459d}.green{background:#006c59;color:white;border-color:#006c59}
@@ -326,7 +327,8 @@ const Publishing=(()=>{
      chunk('IDAT',new Uint8Array(await compressed)),chunk('IEND',new Uint8Array())],{type:'image/png'})
  }
  function paint(model,continuous=false){
-  const {kind,sub,ch,no,marks,blocks,mode}=model;
+  const {kind,sub,ch,no,marks,blocks,mode,lineSpacing=100}=model;
+  const scale=lineSpacing/100;
   const canvas=model.shared||document.createElement('canvas'),g=canvas.getContext('2d');
   const ink='#102749',accent=['#006c63','#ad480d','#643ba4','#a11e45','#1654a2'][kind];
   const wide=model.format===2,fixed=wide?675:model.format===1?1697:0;
@@ -397,11 +399,13 @@ const Publishing=(()=>{
     const out=[];
     let runs=[],used=0,max=0,indent=0,point=0,nextPoint=0,height=0,width=column,first=true;
     function flush(newParagraph=false){
-     let base=max*1.14,depth=max*.41;
+     // Keep clearance for tall equations even at the tightest setting.
+     const extra=max*.775*(scale-1);
+     let base=max*1.14+extra,depth=max*.41+extra;
      for(const r of runs)if(r.math){
       base=Math.max(base,r.up+r.px*.18);depth=Math.max(depth,r.height-r.up+r.px*.18)
      }
-     const h=max?Math.ceil(base+depth):size(32);
+     const h=max?Math.ceil(base+depth):Math.ceil(size(32)*scale);
      out.push({runs,indent:out.length?indent+point:0,max,h,base});
      height+=h;
      runs=[];used=max=0;
@@ -530,7 +534,7 @@ const Publishing=(()=>{
      const cells=r.map(x=>{const ls=wrap(x,Math.max(1,w-22),offset);offset+=x.length+1;return ls});
      const count=Math.max(1,...cells.map(x=>x.length));
      for(let k=0;k<count;k++){
-      const h=Math.max(Math.ceil(n*1.55),...cells.map(a=>a[k]?.h||0));
+      const h=Math.max(Math.ceil(n*1.55*scale),...cells.map(a=>a[k]?.h||0));
       row(h,t=>cells.forEach((a,j)=>{rect(55+j*w,t,w-3,h-2,i?'#eef4fb':'#dae7fa');if(a[k])write(a[k],65+j*w,t)}))
      }
     })
@@ -693,6 +697,13 @@ const Publishing=(()=>{
    <div class="grid">${field('sub','ધોરણ / વિષય','ધોરણ 10 • વિજ્ઞાન')}${field('no','પ્રશ્ન નંબર / ID','01')}</div>
    <div class="grid">${field('ch','પ્રકરણ / વિષયવસ્તુ')}${field('marks','ગુણ • વૈકલ્પિક')}</div>${field('title','શીટ માટે શીર્ષક / Challenge વિષય')}
    <div class="row">${btn('undo','↶ Undo')}${btn('redo','↷ Redo')}</div>
+   ${design?`<div class="row lineControls" role="group" aria-label="લાઇન વચ્ચેનું અંતર">
+    <strong>લાઇન વચ્ચેનું અંતર</strong>
+    <div class="row"><button type="button" id="lineLess" aria-label="અંતર ઘટાડો">−</button>
+    <output id="linePercent" aria-live="polite">100%</output>
+    <button type="button" id="lineMore" aria-label="અંતર વધારો">+</button>
+    ${btn('lineReset','મૂળ અંતર')}</div>
+   </div>`:''}
    <div id="blocks"></div><div class="row">${btn('addQ','+ પ્રશ્ન / લખાણ')}${btn('addA','+ જવાબ')}</div>
    <details><summary>Draft સાચવો અને ફરી ખોલો</summary><small>આ જ ઉપકરણ અને બ્રાઉઝરમાં સચવાશે.</small>${field('key','Draft નામ')}<div class="row">${btn('draft','Save Draft')}${btn('list','યાદી જુઓ')}</div><div id="drafts"></div></details>
    <div class="row">${btn('reset','Reset')}</div></article>
@@ -785,7 +796,22 @@ const Publishing=(()=>{
   }
   const kind=()=>Number(v('kind')),target=()=>folderTabs[kind()]?.[v('tab')]||kinds[kind()];
   const math=StudioMath.session($('formulaStatus'),preview);
-  const model=()=>({math,kind:kind(),sub:v('sub'),no:v('no'),ch:v('ch'),marks:v('marks'),blocks,columns:Number(v("columns")),format:Number(v("format")),mode:Number(v('mode'))});
+  let lineSpacing=100;
+  function setSpacing(value){
+   if(!design)return;
+   lineSpacing=Number.isInteger(value)&&value>=85&&value<=200?value:100;
+   $('linePercent').value=lineSpacing+'%';
+   $('lineLess').disabled=lineSpacing<=85;
+   $('lineMore').disabled=lineSpacing>=200;
+   $('lineReset').disabled=lineSpacing===100;
+  }
+  if(design){
+   setSpacing(100);
+   for(const [id,step] of [['lineLess',-5],['lineMore',5],['lineReset',0]]){
+    $(id).onclick=()=>{mark();setSpacing(step?lineSpacing+step:100);preview()};
+   }
+  }
+  const model=()=>({math,lineSpacing,kind:kind(),sub:v('sub'),no:v('no'),ch:v('ch'),marks:v('marks'),blocks,columns:Number(v("columns")),format:Number(v("format")),mode:Number(v('mode'))});
   const basename=()=>clean(v('name')||(design?[v('sub'),v('ch')].filter(Boolean).join('_'):'')||[target(),v('sub'),v('ch'),v('no')?'Q'+v('no'):'',['QA','Q','A'][Number(v('mode'))]].filter(Boolean).join('_')).replace(/\.png$/i,'')||'Kavyam';
   function imagePath(){
     const base=target()==='10_Science_100Q'?['Images','10-Science','Most Important 100 Questions']:['Images',target()];
@@ -818,7 +844,8 @@ const Publishing=(()=>{
     $('target').innerHTML=kind()<3?select('tab','પ્રકાશન વિભાગ',folderTabs[kind()]):'<select id="tab" hidden><option value="0"></option></select>';
     $('tab').onchange=()=>{const s=target();$('sub').value=s.replaceAll('_',' ').replace('100Q','').trim();preview()}
   }
-  function snapshot(){return blocks.map(b=>({...b}))}
+  function snapshot(){return {blocks:blocks.map(b=>({...b})),lineSpacing}}
+  function restoreSnapshot(state){blocks=state.blocks;setSpacing(state.lineSpacing);edit()}
   function mark(){history.push(snapshot());if(history.length>35)history.shift();future=[]}
   function edit(){
     version++;
@@ -1027,6 +1054,7 @@ const Publishing=(()=>{
     });preview()
   }
   function init(){
+   setSpacing(100);
    selected=pdf?1:0;blocks=pdf?questionPair(1):design?[textBlock()]:[block(),block(1)];history=[];future=[];index=0;
    for(const id of ['sub','no','ch','marks','title','folder','name','key'])$(id).value='';
    $('columns').value=$('format').value=$('mode').value='0';designer?.reset();targets();if(kind()<3)$('tab').onchange();edit()
@@ -1034,8 +1062,8 @@ const Publishing=(()=>{
   $('kind').onchange=()=>{targets();if(kind()<3)$('tab').onchange();else $('sub').value='';edit()};
   for(const id of ['sub','ch','marks','no','name','mode','format','columns'])$(id).oninput=()=>{index=0;preview()};
   $('reset').onclick=()=>{if(confirm('હાલનું લખાણ અને ચિત્રો દૂર કરવાં છે?')){init();msg('');$('links').replaceChildren()}};
-  $('undo').onclick=()=>{if(history.length){future.push(snapshot());blocks=history.pop();edit()}};
-  $('redo').onclick=()=>{if(future.length){history.push(snapshot());blocks=future.pop();edit()}};
+  $('undo').onclick=()=>{if(history.length){future.push(snapshot());restoreSnapshot(history.pop())}};
+  $('redo').onclick=()=>{if(future.length){history.push(snapshot());restoreSnapshot(future.pop())}};
   function appendBlock(b){
    mark();
    if(pdf)blocks.splice(groupEnd(),0,{...b,qa:selected});else blocks.push(b);
@@ -1048,7 +1076,7 @@ const Publishing=(()=>{
   on('draft',async()=>{
     const name=v('key')||basename();if(await local('get',draftKey(name))&&!confirm('આ નામનો Draft બદલવો છે?'))return;
     if(pdf&&loadingImages)fail('ચિત્ર લોડ થાય ત્યાં સુધી રાહ જુઓ.');
-    await local('put',{design:designer?.save(),form:Object.fromEntries(keys.map(k=>[k,v(k)])),blocks:blocks.map(b=>({...b,images:[]}))},draftKey(name));msg('Draft સાચવ્યો · '+name)
+    await local('put',{design:designer?.save(),lineSpacing,form:Object.fromEntries(keys.map(k=>[k,v(k)])),blocks:blocks.map(b=>({...b,images:[]}))},draftKey(name));msg('Draft સાચવ્યો · '+name)
   });
   on('list',async()=>{
    const ids=(await local('getAllKeys')).filter(k=>design?Array.isArray(k)&&k[0]===tab:typeof k==='string').map(k=>design?k[1]:k);if(!ids.length)fail('Draft નથી.');
@@ -1056,6 +1084,7 @@ const Publishing=(()=>{
    on('open',async()=>{
     const name=ids[v('draftId')],d=await local('get',draftKey(name));
     if(design)await designer.restore(d.design);
+    setSpacing(d.lineSpacing);
     for(const b of d.blocks)b.images=await Promise.all(b.files.map(imageFrom));
     $('kind').value=d.form.kind;targets();for(const k of keys)$(k).value=d.form[k]??'0';
     $('key').value=name;blocks=d.blocks;selected=blocks.at(-1)?.qa||0;history=[];future=[];index=0;edit();msg('Draft ખોલ્યો.')
