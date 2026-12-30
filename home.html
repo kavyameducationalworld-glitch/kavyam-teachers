@@ -85,18 +85,30 @@
 #top .channels :is(a,button):focus-visible,#top :is(#portals,#generators,#resources) a:focus-visible{outline:3px solid #dc8823;outline-offset:2px}
 #top .yt-channel:is(a:hover,a:focus-visible) strong,#top .wa :is(a:hover strong,button:hover){filter:brightness(1.15)}
 
-/* Teacher workspace */
-#top #portals>div:first-child{border-radius:23px;border:1px solid #b59455;padding:25px;background:radial-gradient(ellipse at 85% -20%,#423569,transparent 58%),linear-gradient(120deg,#091830,#182956 80%);box-shadow:0 10px 22px #0b1d4019}
-#portals>div:first-child>div:first-child{padding-bottom:18px;border-color:#f9e5af38;gap:16px}
-#portals>div:first-child>div:first-child>div{gap:15px}
-#portals>div:first-child>div:first-child>div>div:first-child{width:54px;height:54px;overflow:hidden;border:1px solid #f8ce7866;box-shadow:none;background:#ffce7917;border-radius:16px;font-size:0}
-#portals>div:first-child>div:first-child>div>div:first-child:before{content:'K';font:bold 32px/1 Georgia,serif;color:#ffdb85}
-#top #portals h3{font:700 clamp(19px,2.3vw,25px)/1.22 Georgia,'Noto Sans Gujarati',serif;letter-spacing:.025em;color:#ffe19c}
-#portals h3+p{font-size:15px;font-weight:500;line-height:1.5;color:#e0e8ff;margin-top:5px}
-#portals a[data-link=teacherPortal]{padding:13px 22px;border:0;border-radius:13px;font:700 15px/1.5 Arial,'Noto Sans Gujarati',sans-serif;letter-spacing:0;color:#182442;background:linear-gradient(110deg,#ffe191,#f9be39);box-shadow:0 5px 14px #04091833}
-#top #portals .grid{gap:11px;margin-top:18px}#top #portals .grid a{position:relative;display:flex;align-items:center;flex-direction:column;justify-content:center;padding:15px 6px;border-radius:15px;box-shadow:none;background:linear-gradient(130deg,#ffffff17,#ffffff0b);border:1px solid #c9d9ff30;overflow-wrap:anywhere}
-#top #portals .grid a:hover{background:#ffffff22;border-color:#ffd682a6}
-#top #portals .grid a div{font-size:23px;line-height:30px;margin-bottom:4px}#top #portals .grid a p{font:700 15px/1.35 Arial,'Noto Sans Gujarati',sans-serif;color:white}#top #portals .grid a p:last-child{font-size:13px;line-height:1.45;font-weight:500;color:#d0ddf7;margin-top:3px}
+/* Kavyam teacher workspace */
+#top #portals .ke-teachers{--ink:#211742;--sub:#645879;--panel:#fffffff2;--rail:#ffffffe0;position:relative;overflow:hidden;border-radius:24px;padding:24px;border:1px solid #deb3ff;box-shadow:0 9px 22px #55148521;background:radial-gradient(ellipse 72% 45% at 0 0,#5621c8,transparent),radial-gradient(ellipse 60% 39% at 100% 0,#da2bff,transparent),linear-gradient(177deg,#8403dd 4%,#a922e2 27%,#ecd1ff 49%,#fff8ff 62%,#ffa8de 80%,#fb208f)}
+#top #portals .ke-teachers.ke-night{--panel:#ffffff17;--ink:#fff;--sub:#e4deff;--rail:#191337db;background:radial-gradient(ellipse 70% 70% at right top,#593292,transparent),linear-gradient(145deg,#060928,#262953 69%,#101133)}
+#top #portals .ke-header{display:grid;grid-template-columns:minmax(0,1fr) 34%;gap:16px;align-items:center;border:0;padding:0;position:relative}
+#portals .ke-copy{align-self:end}
+#portals .ke-seal{display:none}
+#top #portals .ke-teachers h3{font:700 clamp(36px,5.4vw,62px)/1.02 Georgia,'Times New Roman',serif;letter-spacing:-.04em;color:#fff;margin:0;text-shadow:0 3px 8px #4e147957}
+#portals h3 span,#generators h3 span{color:#ffdf68}
+#top #portals h3+p{font:500 17px/1.55 Arial,'Noto Sans Gujarati',sans-serif;color:white;margin:10px 0 0;text-shadow:0 1px 4px #53117285}
+#portals .edu-art{width:100%;max-width:265px;grid-column:2;grid-row:1/3;justify-self:center;filter:drop-shadow(0 8px 9px #39134342);margin-right:34px}
+#portals .ke-mode{position:absolute;right:-5px;top:-6px;width:42px;height:42px;border-radius:50%;background:#ffffff26;border:1px solid #ffffff73;display:grid;place-items:center;color:white;cursor:pointer;z-index:1}
+#portals .ke-mode .sun,#portals .ke-night .moon{display:none}
+#portals .ke-night .sun{display:block}
+#top #portals .ke-enter{display:block;text-align:center;grid-column:1;align-self:start;justify-self:start;font:700 17px/1.5 Arial,'Noto Sans Gujarati',sans-serif;letter-spacing:0;padding:13px 34px 11px;color:#211544;background:linear-gradient(105deg,#ffe984,#ffbd1c);box-shadow:0 6px 15px #4b105a3d;border:1px solid #fff1b4;border-radius:15px}
+#portals .ke-filter{display:flex;align-items:center;margin-top:20px;padding:4px;border-radius:26px;background:var(--rail);width:fit-content;max-width:100%;box-shadow:0 3px 14px #45124516}
+#portals .ke-filter button{cursor:pointer;border:0;background:transparent;color:var(--ink);font:700 15px/1.3 Arial,'Noto Sans Gujarati',sans-serif;border-radius:24px;padding:7px 19px 5px;min-height:41px}
+#portals .ke-filter button[aria-pressed=true]{background:linear-gradient(120deg,#5823b9,#9420dc);color:#fff}
+#portals button:focus-visible{outline:3px solid #161149;outline-offset:1px;box-shadow:0 0 0 5px white}
+#top #portals .grid{gap:12px;margin-top:15px}
+#top #portals .grid a{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-width:0;overflow-wrap:anywhere;padding:16px 4px 13px;background:var(--panel);border:1px solid #ffffff70;box-shadow:0 4px 14px #42106114;border-radius:18px}
+#top #portals .grid a[hidden],#portals .ke-filter button[hidden]{display:none}
+#top #portals .grid a div{display:grid;place-items:center;min-height:45px;width:45px;font:22px/1 Arial,sans-serif;color:white;border-radius:14px;margin:0 auto 7px;box-shadow:0 4px 8px #3910521e}
+#top #portals .grid a p{font:700 16px/1.35 Arial,'Noto Sans Gujarati',sans-serif;color:var(--ink);margin:3px 0 0}
+#top #portals .grid a p:last-child{font-weight:500;font-size:14px;line-height:1.45;color:var(--sub)}
 
 /* Exam tools and study resources */
 #top #generators{grid-template-columns:repeat(auto-fit,minmax(min(100%,395px),1fr));gap:18px;align-items:stretch}
@@ -159,6 +171,30 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
 #retryHome{padding:9px 18px;border-radius:10px;background:#ffdc8a;color:#241645;font-weight:bold}
 .ready #homeStatus{min-height:0;padding:12px;flex-direction:row;flex-wrap:wrap}
 .ready #homeStatus :is(img,strong){display:none}
+/* Paired generator cards */
+#top #generators .pg-card{--base:#98204e;--mid:#c23546;--light:#ff943d;--soft:#fff;--rim:#ffae89;background:radial-gradient(ellipse at 100% 0,var(--light),transparent 55%),linear-gradient(140deg,var(--base),var(--mid));box-shadow:0 7px 16px #37134b1c}
+#top #generators .pg-card[data-link=unitTestGenerator]{--base:#11379f;--mid:#006b9a;--light:#00ccbd;--rim:#80d9ff}
+#top #generators .pg-icon{background:#ffffff25;color:white;box-shadow:inset 0 1px 2px #ffffff40;border-color:#ffffff70}
+#top #generators .pg-head h3{color:#fff;font:700 clamp(23px,2.4vw,29px)/1.12 Georgia,'Times New Roman',serif;letter-spacing:-.02em}
+#top #generators .pg-action{background:linear-gradient(105deg,#ffe984,#ffbd1c);color:#211544}
+#top #generators .pg-card ul{margin-block:auto}
+@media(max-width:740px){
+ #top #portals .ke-teachers{padding:15px;background-image:linear-gradient(170deg,#651acb,#b01ae4 24%,#f1d9ff 41%,#fff9ff 54%,#ffb7e4 72%,#ff148b 100%)}
+ #top #portals .ke-teachers.ke-night{background-image:linear-gradient(135deg,#120e38,#3e2769 60%,#111632)}
+ #top #portals .ke-header{grid-template-columns:54% 46%;gap:15px 0}
+ #top #portals .ke-teachers h3{font-size:clamp(31px,10vw,52px)}
+ #portals h3 span{display:block}
+ #top #portals h3+p{font-size:15px}
+ #portals .edu-art{margin:24px 0 0;grid-row:1;align-self:center;max-width:192px}
+ #portals .ke-mode{width:36px;height:36px}
+ #top #portals .ke-enter{grid-column:1/-1;width:100%}
+ #portals .ke-filter{width:100%;margin-top:16px}
+ #portals .ke-filter button{flex:auto;padding:6px 3px 4px;font-size:clamp(13px,3.75vw,15px)}
+ #top #portals .grid{gap:10px}
+ #top #portals .grid a p{font-size:15px}
+}
+@media(max-width:380px){#top #portals .ke-teachers{padding:12px}#top #portals .grid a p{font-size:14px}#top #portals .grid a p:last-child{font-size:13px}}
+
 </style></head>
 <body class="bg-slate-100 text-slate-800 antialiased">
 
@@ -278,24 +314,76 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
     <div class="channels"></div>
     <section id="portals" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
-      <!-- Card 1: TEACHER PORTAL (Blue - Indigo Gradient) -->
-      <div class="rounded-2xl bg-gradient-to-br from-sky-50 via-blue-50 to-indigo-100/90 border-2 border-indigo-200/80 shadow-sm hover:shadow-lg transition-all p-4 sm:p-5 space-y-4">
-        <div class="flex items-start justify-between gap-3 border-b border-indigo-200/60 pb-3">
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center text-xl shrink-0">
-              👨‍🏫
-            </div>
-            <div>
-              <h3 class="text-sm sm:text-base font-extrabold text-indigo-950 tracking-wide">TEACHER PORTAL</h3>
-              <p class="text-xs text-indigo-700 font-bold">શિક્ષકો માટેનું ડિજિટલ કાર્યસ્થળ</p>
-            </div>
+      <div class="ke-teachers">
+        <div class="ke-header">
+          <div class="ke-copy">
+            <div class="ke-seal" aria-hidden="true">K</div>
+            <div><h3>Teacher Portal</h3><p>વિષય શિક્ષક અને વર્ગશિક્ષક માટે એક જ લૉગિન</p></div>
           </div>
-          <a data-link="teacherPortal" href="#" target="_blank" rel="noopener noreferrer"
-            class="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-700 to-blue-600 hover:from-indigo-800 hover:to-blue-700 text-white text-xs font-extrabold shadow-md shadow-indigo-500/25 transition active:scale-95">
-            પોર્ટલ ખોલો →
-          </a>
-        </div>
+          <button type="button" class="ke-mode" aria-label="ડાર્ક થીમ" aria-pressed="false" title="થીમ બદલો">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M21 13a9 9 0 1 1-10-10 7.2 7.2 0 0 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
+          </button>
+          <svg class="edu-art" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 370" fill="none">
+<defs>
+ <linearGradient id="ke-navy" x2=".9" y2="1"><stop stop-color="#6865ca"/><stop offset=".47" stop-color="#302d76"/><stop offset="1" stop-color="#191141"/></linearGradient>
+ <linearGradient id="ke-top" x1="0" y1="1" x2=".7" y2="0"><stop stop-color="#29245c"/><stop offset="1" stop-color="#514994"/></linearGradient>
+ <linearGradient id="ke-gold" x1="0" y1="0" x2=".8" y2=".5"><stop stop-color="#fffdaa"/><stop offset=".54" stop-color="#ffca2d"/><stop offset="1" stop-color="#ff9121"/></linearGradient>
+ <linearGradient id="ke-page" x2="0" y2="1"><stop stop-color="#c9a5bd"/><stop offset=".23" stop-color="#fff2da"/><stop offset=".65" stop-color="#fffbed"/><stop offset="1" stop-color="#edd0bd"/></linearGradient>
+ <linearGradient id="ke-spine" x2=".02" y2="1"><stop stop-color="#fff" stop-opacity=".46"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".91" stop-color="#26003c" stop-opacity=".32"/><stop offset="1" stop-color="#26003c" stop-opacity=".05"/></linearGradient>
+ <radialGradient id="ke-apple" cx=".3" cy=".27" r=".8"><stop stop-color="#ff8b54"/><stop offset=".56" stop-color="#fa2843"/><stop offset="1" stop-color="#bb044c"/></radialGradient>
+ <filter id="ke-blur" x="-50%" width="200%" y="-100%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+ <g id="ke-book">
+ <path d="M-2 7 90-35 292-14 196 34 0 21Z" fill="currentColor"/>
+ <path d="m191 69 98-47q6-3 3-10L206 6Z" fill="currentColor"/>
+ <path d="m185 32 103-48q-8 17 0 33l-97 46Z" fill="url(#ke-page)"/>
+ <path d="m203 38 76-35m-71 42 67-31" stroke="#dbb8a7" stroke-width="1.6"/>
+ <path id="ke-back" d="M4 6Q-22 4-21 28t24 23l193 19q5 0 2-7l-6-1q-10-20 2-30l5-3q4-4-3-5Z" fill="currentColor"/>
+ <path d="M4 6Q-22 4-21 28t24 23l193 19q5 0 2-7l-6-1q-10-20 2-30l5-3q4-4-3-5Z" fill="url(#ke-spine)"/>
+ <path d="M10 10Q-4 22 6 45" stroke="white" stroke-opacity=".22" stroke-width="4" stroke-linecap="round"/>
+ <path d="M23 10q-12 18-3 42m9-41q-11 18-2 41m137-28q-10 15-3 42m10-41q-10 15-3 41" stroke="#ffe799" stroke-width="3.7"/>
+ <path d="m46 34 86 8" stroke="#fff0bc" stroke-opacity=".83" stroke-width="3" stroke-linecap="round"/>
+ </g>
+ <path id="ke-star" d="M0-20 6-6 21-5 10 5 13 20 0 12-13 20-10 5-21-5-6-6Z" fill="url(#ke-gold)" stroke="#ffe882" stroke-linejoin="round" stroke-width="3"/>
+</defs>
+<ellipse cx="238" cy="321" rx="167" ry="16" fill="#67039e" opacity=".42" filter="url(#ke-blur)"/>
+<use href="#ke-book" transform="translate(95 259) rotate(-2)" color="#5033be"/>
+<use href="#ke-book" transform="translate(106 202) rotate(1)" color="#f04b8a"/>
+<use href="#ke-book" transform="translate(81 169) rotate(-4)" color="#1daeca"/>
+<path d="m306 185 22-12 5 43-13-4-10 13Z" fill="url(#ke-gold)"/>
+<ellipse cx="207" cy="164" rx="98" ry="10" fill="#142148" opacity=".6" filter="url(#ke-blur)"/>
+<g transform="rotate(-9 200 117)">
+<path d="M113 82h185v67q-81 45-185 1Z" fill="url(#ke-navy)"/>
+<path d="M113 92 201 140q8 4 14 0l83-37V88Z" fill="#151335" opacity=".5"/>
+<path d="M49 61 203 8q5-2 11 1l153 54q8 3 4 12l-156 61q-8 3-16 0L44 73q-4-8 5-12" fill="#1a1340"/>
+<path d="M46 62 204 7q5-2 10 0l155 55q5 2 0 5l-156 60q-7 2-13 0L45 67q-5-3 1-5Z" fill="url(#ke-top)" stroke="#8c83e3" stroke-width="2"/>
+<path d="M206 64 92 96l-6 55" stroke="#fb982f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M206 62 91 94l-6 54" stroke="#ffe873" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="207" cy="62" rx="14" ry="7" fill="url(#ke-gold)"/>
+<path d="m82 148 9 2 4 49q-16 5-31-4Z" fill="url(#ke-gold)"/>
+<circle cx="86" cy="149" r="10" fill="url(#ke-gold)"/>
+<path d="m80 163-8 30m13-30-3 32" stroke="#ffe171" stroke-width="2.5"/>
+</g>
+<g transform="translate(361 273) rotate(11)">
+<ellipse cy="48" rx="54" ry="8" filter="url(#ke-blur)" fill="#500d55" opacity=".5"/>
+<path d="M0-36C40-61 61-30 54 4 47 41 24 57 9 50Q2 46-8 50C-40 61-65-6-49-32Q-34-53 0-36" fill="url(#ke-apple)"/>
+<path d="M0-31Q-1-54 8-69" stroke="#703221" stroke-width="6" stroke-linecap="round"/>
+<path d="M1-50Q-34-42-47-76-12-84 1-50" fill="#69d22c"/>
+<path d="M1-50Q-17-67-47-76-12-84 1-50" fill="#c2f84a"/>
+<path d="M-38-6q-2-19 15-23" stroke="#ffcab1" stroke-width="8" stroke-linecap="round"/>
+</g>
+<use href="#ke-star" transform="translate(55 42) rotate(-19) scale(.77)"/>
+<use href="#ke-star" transform="translate(409 115) rotate(18) scale(.87)"/>
+<use href="#ke-star" transform="translate(33 240) rotate(-14) scale(.57)"/>
+<g fill="#fff0a6"><circle cx="127" cy="21" r="4"/><circle cx="389" cy="168" r="5"/><circle cx="18" cy="169" r="4"/><circle cx="52" cy="289" r="3"/></g>
+</svg>
 
+          <a data-link="teacherPortal" href="#" target="_blank" rel="noopener noreferrer" class="ke-enter">પોર્ટલ ખોલો →</a>
+        </div>
+        <div class="ke-filter" role="group" aria-label="શિક્ષક પ્રમાણે સુવિધાઓ">
+          <button type="button" data-group="" aria-pressed="true">બધી સુવિધાઓ</button>
+          <button type="button" data-group="Teacher" aria-pressed="false">વિષય શિક્ષક</button>
+          <button type="button" data-group="ClassTeacher" aria-pressed="false">વર્ગશિક્ષક</button>
+        </div>
         <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 text-center">
           <a data-link="teacherPortal" href="#" target="_blank" rel="noopener noreferrer"
             class="p-2.5 rounded-xl bg-white/90 hover:bg-white border border-blue-200/80 hover:border-indigo-400 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition">
@@ -494,6 +582,95 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
   const safe = value => {
     try {const u=new URL(value);return u.protocol==='https:' && !u.username && !u.password ? u.href : ''} catch{return ''}
   };
+
+  // Keep the selection across dashboard refreshes. Do not replace card links.
+  const panel=main.teacherPortal, mode=one('.ke-mode',panel);
+  const groups=[...panel.querySelectorAll('.ke-filter button')];
+  const artMap=new Map(Object.entries({
+  "Marksheet": [
+    "#aa74ff",
+    "#6c2be2",
+    "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8.5 7h7M9 17v-3m3 3v-6m3 6v-4\"/>"
+  ],
+  "Paripatro": [
+    "#ffba51",
+    "#f06512",
+    "<path d=\"M5 4h13a2 2 0 0 1 2 2v12M5 4a2 2 0 0 0-2 2v3h4M5 4q2 0 2 2v12q0 2-2 2h13q3 0 3-4H7M10 8h6m-6 4h4\"/>"
+  ],
+  "Textbooks": [
+    "#28d6cb",
+    "#008d9a",
+    "<path d=\"m2 7 10-5 10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5\"/>"
+  ],
+  "Board Papers": [
+    "#61b7ff",
+    "#1e5ee6",
+    "<path d=\"M5 21V3h9l5 5v13Zm9-18v6h5M9 13h6m-6 4h5\"/>"
+  ],
+  "Govt. Duty": [
+    "#8794ff",
+    "#4e43d4",
+    "<path d=\"m2 9 10-6 10 6H2Zm3 3v5m5-5v5m4-5v5m5-5v5M3 20h18\"/>"
+  ],
+  "Varg Register": [
+    "#ff9792",
+    "#ed3e78",
+    "<rect x=\"5\" y=\"5\" width=\"14\" height=\"16\" rx=\"2\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"5\" rx=\"1.5\" fill=\"currentColor\"/><path d=\"M9 12h6m-6 4h6\"/>"
+  ],
+  "Daily Hajari": [
+    "#5bda94",
+    "#00976c",
+    "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 3v4m10-4v4M3 10h18M9 15l2 2 4-4\"/>"
+  ],
+  "WhatsApp": [
+    "#68e575",
+    "#00a452",
+    "<path d=\"M3 21l1.4-5A9 9 0 1 1 8 19.8Z\"/><path fill=\"white\" stroke=\"none\" d=\"M8 7q-2 2 1 6t7 3q2-2 0-3l-2-1-1.5 1.3q-2-1-2.8-3L11 9 9.8 6.7Z\"/>"
+  ],
+  "SwiftChat": [
+    "#50d3ff",
+    "#1474ed",
+    "<path d=\"M3 5q0-2 2-2h14q2 0 2 2v11q0 2-2 2h-8l-5 4v-4H5q-2 0-2-2Z\"/><path d=\"m13 6-4 5h6l-4 4\"/>"
+  ],
+  "Class Result": [
+    "#ffbe35",
+    "#fa5a25",
+    "<path d=\"M7 3h10v5q0 7-5 7T7 8V3Zm0 2H3q0 7 5 7m9-7h4q0 7-5 7m-4 3v5m-4 1h8\"/>"
+  ]
+}));
+  let activeGroup='';
+  function filterTools(){
+    const cards=Array.from(root.Teacher.children);
+    if(!cards.some(card=>card.dataset.group===activeGroup))activeGroup='';
+    for(const b of groups){
+      b.hidden=!!b.dataset.group&&!cards.some(card=>card.dataset.group===b.dataset.group);
+      b.setAttribute('aria-pressed',String(b.dataset.group===activeGroup));
+    }
+    for(const card of cards)card.hidden=!!activeGroup&&card.dataset.group!==activeGroup;
+  }
+  panel.addEventListener('click',event=>{
+    const choice=event.target.closest('.ke-filter button');
+    if(!choice)return;
+    activeGroup=choice.getAttribute('data-group');
+    filterTools();
+  });
+  mode.onclick=()=>mode.setAttribute('aria-pressed',String(panel.classList.toggle('ke-night')));
+  function decorateTool(card,group,title){
+    card.dataset.group=group;
+    const icon=card.firstElementChild, art=artMap.get(title);
+    if(!art)return;
+    icon.style.background='linear-gradient(145deg,'+art[0]+','+art[1]+')';
+    icon.setAttribute('aria-hidden','true');
+    // artMap contains only the local, fixed SVG paths above.
+    icon.innerHTML='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+art[2]+'</svg>';
+  }
+  function decorateHeading(el,pattern,left,right){
+    const title=one('h3',el);
+    if(!pattern.test(title.textContent.trim()))return;
+    const accent=document.createElement('span');
+    accent.textContent=right;
+    title.replaceChildren(left+' ',accent);
+  }
   function render(data){
     if(!Array.isArray(data)||!data.length) return;
     const rows=data.filter(Array.isArray).map(row=>{
@@ -531,8 +708,13 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
       a.children[0].textContent=r.icon||'🔗';
       a.children[1].textContent=r.title;
       a.children[2].textContent=r.sub||'';
+      if(n==='ClassTeacher'||n==='Teacher')decorateTool(a,n,r.title);
       if(n==='ClassTeacher'){a.href=mainUrls.teacherPortal||href;root.Teacher.append(a)}else root[n].append(a);
     }
+    filterTools();
+    decorateHeading(panel,/^teacher portal$/i,'Teacher','Portal');
+    decorateHeading(main.paperGenerator,/^paper generator$/i,'Paper','Generator');
+    decorateHeading(main.unitTestGenerator,/^unit test paper generator$/i,'Unit Test','Paper Generator');
     main.classTeacherPortal.style.display='none';
     one('h3',main.teacherPortal).nextElementSibling.textContent='વિષય શિક્ષક અને વર્ગશિક્ષક માટે એક જ લૉગિન';
     one('#resources').hidden=!root.Resources.children.length;
