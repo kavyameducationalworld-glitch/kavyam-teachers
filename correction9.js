@@ -70,8 +70,12 @@ function openCorrection9(studentId) {
     if(r.total==null)return r.status==='Absent'?'ગેરહાજર':'ગુણ બાકી';
     return [r.status,r.total+'/'+r.max,r.grade,'પ્રમોશન '+r.promotion].join(' · ')+'\n'+
       'સરેરાશ '+r.total+' ÷ '+(r.max/100)+' = '+r.average.toFixed(2)+' · ખૂટતા ગુણ '+r.missing+'\n'+
-      'મળવાપાત્ર ગુણ '+r.allowed+' સિદ્ધિ + '+r.allowedGrace+' કૃપા = '+r.entitlement+'\n'+
-      'વપરાયેલા ગુણ '+r.achievement+' સિદ્ધિ + '+r.grace+' કૃપા = '+(r.achievement+r.grace);
+      'મળવાપાત્ર ગુણ '+r.allowed+' સિદ્ધિ + '+r.allowedGrace+' કૃપા = '+r.entitlement;
+  }
+  function award(el,value,type){
+    el.classList.toggle('c9-'+type,value>0);
+    el.textContent=value>0?'+'+value:(value??'–');
+    return el;
   }
   function update(){
     draft={...saved[student.id]};invalid=dirty=false;
@@ -89,11 +93,18 @@ function openCorrection9(studentId) {
     for(const [title,r] of [['મૂળ પરિણામ',original],['સુધારેલું પરિણામ',revised]]){
       const card=document.createElement('div');
       card.textContent=title+'\n'+summary(r);
+      if(r?.total!=null){
+        card.append('\nવપરાયેલા ગુણ · સિદ્ધિ ',award(document.createElement('span'),r.achievement,'ach'),
+          ' કૃપા ',award(document.createElement('span'),r.grace,'grace'),' = '+(r.achievement+r.grace));
+      }
       preview.append(card);
     }
     [...q('tbody').rows].forEach((row,i)=>{
       const sub=revised?.subjects[i];
-      [sub?.mark,sub?.need,sub?.ach,sub?.grace].forEach((v,j)=>row.cells[6+j].textContent=v??'–');
+      row.cells[6].textContent=sub?.mark??'–';
+      row.cells[7].textContent=sub?.need??'–';
+      award(row.cells[8],sub?.ach,'ach');
+      award(row.cells[9],sub?.grace,'grace');
     });
     save.disabled=invalid;
     info.textContent=invalid?'લાલ ખાનામાં 0 થી દર્શાવેલી મર્યાદા સુધી પૂર્ણાંક અથવા AB લખો.':dirty?'ફેરફાર સેવ કરવાના બાકી છે.':'';

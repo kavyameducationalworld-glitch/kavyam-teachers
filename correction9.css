@@ -31,3 +31,6 @@
  #correction9 :is(button,label){font-size:12px;padding:7px}
  #correction9 footer{padding:7px}
 }
+#correction9 .c9-ach{background:#10613c;color:white;font-weight:800}
+#correction9 .c9-grace{background:#c21860;color:white;font-weight:800}
+#correction9 span:is(.c9-ach,.c9-grace){display:inline-block;padding:0 6px;border-radius:5px}
