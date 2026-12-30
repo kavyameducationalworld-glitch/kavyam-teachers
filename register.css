@@ -18,16 +18,16 @@
 .rgList tbody tr:nth-child(even){background:#f4f8ff}
 .rgList tbody tr:hover{background:#e5ecff;cursor:pointer}
 .rgList td:nth-child(3){font-weight:700}
-.rgBoard{max-width:480px;margin:auto;color:black;font:16px/1.16 'Times New Roman',serif}
+.rgBoard{max-width:480px;margin:auto;color:#203555;font:14px/1.4 system-ui}
 .rgBoard table{width:100%;table-layout:fixed;border-collapse:collapse}
-.rgBoard td,.rgBoard th{border:1px solid #000;padding:2px 4px;overflow-wrap:anywhere;height:29px;text-align:left}
-.rgBoard th,.rgBoard td:last-child{padding:0;text-align:center;font-weight:bold;background:#ff0}
-.rgBoard th:nth-child(2){background:black;color:yellow}
-.rgBoard td:first-child{background:#f1f1f1;font-size:.78em}
-.rgBoard tbody tr:nth-child(odd) td:last-child{background:blue;color:#fff}
-.rgBoard tbody tr:nth-child(6) td:nth-child(2){background:cyan;font-weight:bold}
+.rgBoard td,.rgBoard th{border:1px solid #cbd5e1;padding:2px 4px;overflow-wrap:anywhere;height:29px;text-align:left}
+.rgBoard th,.rgBoard td:last-child{padding:0;text-align:center;font-weight:bold;background:#eaf2ff}
+.rgBoard th:nth-child(2){background:#24457b;color:white}
+.rgBoard td:first-child{background:#f4f7fb;font-size:.78em}
+.rgBoard tbody tr:nth-child(odd) td:last-child{background:#e1f3ef;color:#086458}
+.rgBoard tbody tr:nth-child(6) td:nth-child(2){background:#f6f9ff;font-weight:bold}
 .rgBoard table button,.rgBoard input{width:100%;min-height:30px;padding:0;background:transparent;text-align:center;color:inherit;font:inherit}
-.rgBoard input::placeholder{color:#504700}
+.rgBoard input::placeholder{color:#475569}
 .rgBoard button:disabled{cursor:default}
 #rgMatches{font:14px/1.6 system-ui;text-align:center;margin:12px 0}
 #rgMatches button{display:block;width:100%;margin:5px auto}
@@ -90,3 +90,43 @@
 #bulkGrid #bulkSave{background:#006957;color:white}
 #bulkGrid button:disabled{opacity:.5}
 #registerFilters{font-size:13px}
+.rgSubject :is(th,td):last-child{width:28%;min-width:100px;border-left:1px solid #d5dfeb}
+.rgAddresses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font:14px/1.45 system-ui;color:#152846}
+.rgAddresses article{border:1px solid #55667c;break-inside:avoid;overflow-wrap:anywhere}
+.rgAddresses header{display:flex;border-bottom:1px solid #55667c;background:#f1f5f9}
+.rgAddresses strong{background:#dce4ed;min-width:3em;text-align:center;padding:4px}
+.rgAddresses header span{padding:4px 8px}
+.rgAddresses article div{display:flex;padding:2px 8px;gap:8px}
+.rgAddresses div b{min-width:5em;text-align:right}
+.rgAddresses div:first-of-type{min-height:4.4em}
+@media screen and (max-width:680px){.rgAddresses{grid-template-columns:1fr}}
+@media print{
+ .rgAddresses{font:10pt/1.25 Georgia,serif;color:black}
+ .rgAddresses article,.rgAddresses header{border-color:black}
+}
+
+#rc{background:white;padding:clamp(8px,2vw,20px);border:1px solid #dbe3ee;border-radius:16px;color:#203555;font:600 13px/1.5 system-ui;min-width:0}
+#rc .rcHead{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#rc h2,#rc h3{font-weight:800;font-size:17px}
+#rc h3{margin:18px 0 6px}
+#rc p{margin:8px 0;color:#47607a}
+#rc .rcWarn{background:#fff6df;color:#844209;padding:8px;border-radius:8px}
+#rc .rcScroll{overflow:auto}
+#rc table{width:100%;text-align:center;border-collapse:separate;border-spacing:0}
+#rc :is(td,th){padding:5px;border-bottom:1px solid #dce5f2}
+#rc th{background:#edf3fb}
+#rc th:first-child{position:sticky;left:0;text-align:left;max-width:105px;overflow-wrap:anywhere}
+#rc thead th{background:#1e3356;color:white}
+#rc button{background:#3730a3;color:white;border-radius:8px;padding:8px 11px;min-height:38px;margin:2px;font-weight:700}
+#rc button.rcAlt{color:#086458;background:#dff6ef}
+#rc button:hover{box-shadow:inset 0 0 0 2px #818cf8}
+#rc .rcResults td{text-align:left}
+#rc tbody tr:first-child td{background:#f4f8ff}
+@media screen and (max-width:640px){
+ #rc .rcScroll :is(table,tbody){display:block}
+ #rc .rcScroll thead{display:none}
+ #rc .rcScroll tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #rc .rcScroll th:first-child{grid-column:1/-1;max-width:none;padding:6px 10px}
+ #rc .rcScroll td{padding:4px 2px}
+ #rc .rcScroll button{width:100%;padding:6px 0;font-size:12px;margin:2px 0}
+}

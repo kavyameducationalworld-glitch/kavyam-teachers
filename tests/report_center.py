@@ -1,0 +1,146 @@
+"""Run from repo with Playwright, Chromium and TAILWIND_JS cached locally."""
+from pathlib import Path
+import os, subprocess, tempfile
+from playwright.sync_api import sync_playwright,expect
+
+def route(r):
+    u=r.request.url
+    if u.startswith("https://cdn.tailwindcss.com"):
+        return r.fulfill(path=os.environ["TAILWIND_JS"],content_type="application/javascript")
+    if u.startswith("https://test.local/"):
+        f=Path(u.split("test.local/")[1].split("?")[0]).resolve()
+        if f.is_relative_to(Path.cwd()) and f.is_file():
+            return r.fulfill(path=f)
+    r.abort()
+
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+    p=b.new_page(viewport=dict(width=360,height=840),is_mobile=True,has_touch=True)
+    p.set_default_timeout(4000)
+    errors=[]
+    p.on("pageerror",lambda e:errors.append(str(e)))
+    p.context.route("**/*",route)
+    p.goto("https://test.local/index.html")
+    # Run the portal's synthetic fixture only, without its frame messaging or Drive sync.
+    source=Path('demo-frame.js').read_text()
+    p.add_script_tag(content=source[source.index('  function sample('):source.index('  function checks(')])
+    p.evaluate("""()=>{
+      document.body.replaceChildren(document.querySelector('#regTableCount'),document.querySelector('#registerDesk'),document.querySelector('#resultTabHost'));
+      window.print=()=>{};
+    }""")
+    shots=Path(os.environ.get('SHOTS',tempfile.gettempdir()))
+    def preview(locator):
+        with p.expect_popup() as popup:
+            locator.click()
+        page=popup.value
+        page.evaluate('window.print=()=>{}')
+        return page
+
+    for group in ['9 General','9 Vocational','10 General','10 Vocational']:
+        print(group)
+        nine=group.startswith('9')
+        p.evaluate("""group=>{
+          sample(group);
+          appData.teacher.role='Class Teacher';
+          for(const s of appData.students){
+            s.address='Demo Street '+s.roll;
+            s.village='Example Village';
+            s.mobile='0000000000';
+            s.aadhaar='000000000000';
+            s.uid='TEST-'+s.roll;
+          }
+          RegisterDesk.reset();
+          RegisterDesk.render();
+          resExam='Internal';
+          resSelectedStudentId='';
+          renderResultModuleUI();
+          ensureResultStore().overrides.demo_1={'First / GUJARATI':'19'};
+          window.saved=JSON.stringify([appData.students,appData.results,appData.marks]);
+        }""",group)
+        tabs=p.locator('#registerTabs button')
+        assert tabs.all_text_contents()==['માહિતી સુધારો','Main','Subject wise','G.R. No wise','Cast wise','Address','Board Form']
+        tabs.nth(2).click()
+        p.locator('#registerFilters select').select_option(label='હિન્દી')
+        expect(p.locator('.rgList tbody tr')).to_have_count(25)
+        assert p.locator('.rgList tbody tr').first.locator('td').all_text_contents()[-2:]==['હિન્દી','']
+        tabs.nth(6).click()
+        p.fill('#rgQuery','1')
+        expect(p.locator('.rgBoard tbody')).to_contain_text('ASHA')
+        tabs.nth(5).click()
+        expect(p.locator('.rgAddresses article')).to_have_count(50)
+        expect(p.locator('.rgAddresses article').first).to_contain_text('0000 0000 0000')
+        if group=='10 General':
+            p.click('#registerPrint')
+            p.pdf(path=shots/'addresses.pdf',prefer_css_page_size=True,format='A4')
+            p.evaluate("document.querySelector('#registerPaper')?.remove()")
+        p.evaluate("document.querySelector('#registerDesk').hidden=true")
+        expect(p.locator('#resultTabHost button').filter(has_text='Print')).to_have_count(1)
+        p.click('[onclick="ReportCentre.open()"]')
+        for width in (360,390,768,1280):
+            p.set_viewport_size(dict(width=width,height=860))
+            assert p.evaluate("document.body.scrollWidth<=innerWidth+1")
+            if group=='9 General' and width in [390,1280]:
+                p.locator('#rc').screenshot(path=shots/f'centre-{width}.png')
+        assert bool(p.locator('#rc .rcAlt').count())==nine
+        row=p.locator('.rcScroll tbody tr').nth(1)
+        for index in range(4):
+            cell=row.locator('td').nth(index)
+            page=preview(cell.locator('button').first)
+            if index==0:
+                assert page.locator('tbody tr').first.locator('td').last.inner_text()!='19'
+            page.close()
+            if nine:
+                page=preview(cell.locator('.rcAlt'))
+                if index==0:
+                    assert page.locator('tbody tr').first.locator('td').last.inner_text()=='19'
+                page.close()
+        page=preview(p.get_by_text('Passing Students List',exact=True).first)
+        assert page.locator('tbody tr').count()==p.evaluate("getActiveStudents().filter(s=>computeStudentResult(s,getClassSubjects(),'First').status==='PASS').length")
+        page.close()
+        page=preview(p.get_by_text('Result Sheet',exact=True).first)
+        expect(page.locator('.res-students-table')).to_be_visible()
+        page.close()
+        if nine:
+            page=preview(p.get_by_text('Declaration Form',exact=True))
+            expect(page.locator('tbody tr')).to_have_count(50)
+            page.close()
+            page=preview(p.get_by_text('Fail Students List',exact=True))
+            expect(page.locator('thead')).to_contain_text('Remarks')
+            page.close()
+        else:
+            page=preview(p.get_by_text('Full Result Reports',exact=False))
+            expect(page.locator('section')).to_have_count(21)
+            path=shots/('board-'+group.split()[1]+'.pdf')
+            page.pdf(path=path,prefer_css_page_size=True)
+            pages=subprocess.check_output(['pdftotext','-layout',path,'-'],text=True).split('\f')[:-1]
+            print(len(pages),'pages')
+            assert len(pages)==21 and all(len(x.strip())>130 for x in pages)
+            assert 'Fail Students List' in pages[-1]
+            page.close()
+        p.click('#rc .rcHead button')
+        assert p.evaluate("saved===JSON.stringify([appData.students,appData.results,appData.marks])")
+        p.evaluate("document.querySelector('#registerDesk').hidden=false")
+        assert not errors,errors
+        print('PASS')
+    # All tied at the top, including places 5 and 6. Unknown category stays in totals.
+    p.evaluate("""()=>{
+      sample('10 General');
+      appData.students=appData.students.slice(0,6);
+      appData.students[0].category='';
+      for(const sub of getClassSubjects())for(const s of sub.students){
+        if(sub.kind==='opt'){
+          for(const part of ['Theory','Practical'])setStudentMarkVal(s.id,'Board '+part+' / '+sub.id,'A1');
+        }else{
+          setStudentMarkVal(s.id,'Board / '+sub.id,'75');
+          setStudentMarkVal(s.id,'Internal / '+sub.id,'20');
+        }
+      }
+      ReportCentre.open();
+    }""")
+    page=preview(p.get_by_text('Full Result Reports',exact=False))
+    expect(page.locator('section').nth(2).locator('tbody tr')).to_have_count(6)
+    expect(page.locator('section').nth(18)).to_contain_text('Unspecified')
+    assert page.locator('section').nth(19).locator('tbody tr').nth(3).locator('td').last.inner_text()=='6'
+    assert not errors,errors
+    print('Tied ranks and missing category PASS')
+    b.close()

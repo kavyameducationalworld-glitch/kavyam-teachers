@@ -316,7 +316,7 @@ function renderResultModuleUI() {
             </button>`).join("")}
         </div>
         ${nine ? '<button onclick="openCorrection9(resSelectedStudentId)" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold min-h-[40px]">✎ Correction Window</button>' : ''}
-        <button onclick="printResultRegister()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold min-h-[40px]">
+        <button onclick="ReportCentre.open()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold min-h-[40px]">
           🖨️ પરિણામ Print / PDF
         </button>
       </div>
@@ -657,9 +657,6 @@ function renderSingleStudentResult(student, r, allSubs) {
     <div class="flex flex-wrap items-center justify-between gap-2 no-print">
       <button onclick="resSelectedStudentId='';renderResultModuleUI()" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">
         ← આખા વર્ગનું પરિણામ
-      </button>
-      <button onclick="printResultRegister()" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">
-        🖨️ આ વિદ્યાર્થીનું પરિણામ કાર્ડ Print
       </button>
     </div>
 
@@ -1164,17 +1161,6 @@ function printAllSubjectsInternal() {
             <span>H.W. (5) + ACT. (5) ઓટો ભરો</span>
           </label>
 
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="window.kavyamPrintInternalNow()"
-              class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold min-h-[40px]">
-              🖨️ ${window.intViewMode === "master" ? "Master PDF / Print" : "આ વિષયની PDF / Print"}
-            </button>
-            ${window.intViewMode === "subject" ? `
-              <button type="button" onclick="printAllSubjectsInternal()"
-                class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold min-h-[40px]">
-                🖨️ બધા વિષયોની PDF
-              </button>` : ""}
-          </div>
         </div>
       </div>
 
