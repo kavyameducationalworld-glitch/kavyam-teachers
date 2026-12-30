@@ -27,3 +27,12 @@ test('invalid, reversed and future dates',()=>{
   for(const p of [period('2024-02-30'),period(''),period('2024-03-01','2024-02-29'),period('2024-03-06'),period('2024-03-01','2024-03-07')])
     assert.throws(()=>total(p),RangeError);
 });
+test('calendar summary with inclusive days, gaps, overlap and month ends',()=>{
+  const parts=(...rows)=>days.parts(rows,'2025-06-20');
+  assert.deepEqual(parts(),[0,0,0]);
+  assert.deepEqual(parts(feb,feb),[0,1,0]);
+  assert.deepEqual(parts(period('2024-01-31','2024-02-28')),[0,1,0]);
+  assert.deepEqual(parts(period('2024-02-29','2025-02-27')),[1,0,0]);
+  assert.deepEqual(parts(period('2001-07-01')),[23,11,20]);
+  assert.deepEqual(parts(feb,period('2024-01-01','2024-01-03')),[0,1,1]);
+});
