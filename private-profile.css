@@ -32,3 +32,26 @@
  #privateProfile article{padding:10px}
  #privateProfile .pp-actions button{padding:8px;font-size:12px}
 }
+#privateProfile .pp-scroll{overflow-x:auto;margin:10px 0 16px;border:1px solid #dae4f0;border-radius:12px}
+#privateProfile table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap;font-size:13px}
+#privateProfile :is(td,th){padding:10px 12px;vertical-align:middle}
+#privateProfile thead{background:#253969;color:white}
+#privateProfile tbody tr+tr{border-top:1px solid #dae4f0}
+#privateProfile tbody tr:nth-child(even){background:#f6f9fe}
+#privateProfile tbody td:nth-child(2),#privateProfile tbody td:nth-child(3):not(:last-child){white-space:normal;min-width:105px}
+#privateProfile tfoot{background:#e1f5ee;color:#075a50;font-weight:bold}
+#privateProfile .pp-empty{text-align:center;color:#567;padding:24px}
+#privateProfile .pp-edit{display:block;text-align:left;color:#1949a1;text-decoration:underline;text-underline-offset:3px;white-space:normal;overflow-wrap:anywhere;background:transparent;padding:0}
+#privateProfile td button+button{margin-left:5px}
+@container (max-width:520px){
+ #privateProfile :is(td,th){padding:7px;font-size:12px}
+ #privateProfile .pp-actions small{margin:0}
+ #privateProfile .pp-scroll{scrollbar-width:thin}
+ #privateProfile .pp-jobs-table{table-layout:fixed;white-space:normal}
+ #privateProfile .pp-jobs-table :is(th,td){padding:8px 2px;min-width:0;text-align:center}
+ #privateProfile .pp-jobs-table thead th:first-child{width:9%}
+ #privateProfile .pp-jobs-table thead th:last-child{width:25%}
+ #privateProfile .pp-jobs-table .pp-edit{font-size:12px}
+ #privateProfile .pp-jobs-table tfoot th{text-align:left;padding-left:8px}
+}
+#privateProfile .pp-add{background:#253969;color:white;padding-inline:15px}

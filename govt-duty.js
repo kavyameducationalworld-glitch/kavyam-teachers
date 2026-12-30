@@ -1,5 +1,5 @@
 // govt-duty.js — Kavyam Educational World
-// Govt. Duty Module: Training, Board Paper Assessment, Election Duty, BLO, HLO, સિદ્ધિઓ / એવોર્ડ, અન્ય સરકારી ફરજ
+// Govt. Duty Module: Training, Board Paper Assessment, Election Duty, BLO, HLO, અન્ય સરકારી ફરજ
 // Features: Latest-First Sorting, Custom "Other" Input, Auto Photo Compression, Optional Order/Certificate Scan, A4 Print/PDF
 
 const DUTY_TABS = [
@@ -8,7 +8,6 @@ const DUTY_TABS = [
   { key: "election", label: "🗳️ Election Duty", printTitle: "ELECTION DUTY DETAILS" },
   { key: "blo", label: "📋 BLO", printTitle: "BLO (BOOTH LEVEL OFFICER) DETAILS" },
   { key: "hlo", label: "🏠 HLO", printTitle: "HLO (HOUSE LISTING OFFICER / CENSUS) DETAILS" },
-  { key: "achievement", label: "🏆 સિદ્ધિઓ / એવોર્ડ", printTitle: "સિદ્ધિઓ / એવોર્ડ વિગત (ACHIEVEMENT / AWARD)" },
   { key: "otherDuty", label: "📌 અન્ય સરકારી ફરજ", printTitle: "અન્ય સરકારી ફરજ વિગત (OTHER GOVT. DUTY)" }
 ];
 
@@ -140,6 +139,7 @@ function openScanPreview(recordId, docKey) {
 }
 
 function switchDutySubTab(sub) {
+  if (!DUTY_TABS.some(t => t.key === sub)) return;
   activeDutySubTab = sub;
   dutyFormOpen = false;
   editingDutyId = null;
