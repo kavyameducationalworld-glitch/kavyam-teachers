@@ -102,7 +102,16 @@
 .rgAddresses div:first-of-type{min-height:4.4em}
 @media screen and (max-width:680px){.rgAddresses{grid-template-columns:1fr}}
 @media print{
- .rgAddresses{font:10pt/1.25 Georgia,serif;color:black}
+ /* A4 leaves 274mm after margins. Reserve 11.5mm for the class heading. */
+ .rgAddressSheet+.rgAddressSheet{break-before:page}
+ #registerPaper .rgAddressSheet h2{font-size:11pt;line-height:1.2;margin:0 0 1.5mm}
+ .rgAddresses{font:10pt/1.18 Georgia,serif;color:black;grid-auto-rows:minmax(37.5mm,auto)}
+ .rgAddresses article{display:flex;flex-direction:column;box-sizing:border-box}
+ .rgAddresses header span,.rgAddresses strong{padding:.65mm 1.6mm}
+ .rgAddresses article div{padding:.35mm 1.6mm;gap:1.6mm}
+ .rgAddresses article div:first-of-type{min-height:0;flex:1 0 auto}
+ .rgAddresses article span{min-width:0}
+ .rgAddresses div b{min-width:4.3em}
  .rgAddresses article,.rgAddresses header{border-color:black}
 }
 
