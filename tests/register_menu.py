@@ -5,6 +5,8 @@ from playwright.sync_api import sync_playwright,expect
 
 def route(r):
     u=r.request.url
+    if u=='https://links.swiftchat.ai/r0pKQ8':
+        return r.fulfill(body='Mock Xamta',content_type='text/html')
     if u=='https://links.swiftchat.ai/aW65Au':
         return r.fulfill(body='Mock SwiftChat Lite',content_type='text/html')
     if u.startswith("https://cdn.tailwindcss.com"):
@@ -83,6 +85,24 @@ with sync_playwright() as pw:
             expect(link).to_be_visible()
         p.click('#subBtn-regTable')
         expect(tabs.first).to_have_attribute('aria-pressed','true')
+        for role in ['Class Teacher','Subject Teacher']:
+            p.evaluate('role=>{appData.teacher.role=role;applyRoleVisibility()}',role)
+            p.click(prefix+'anyaMarksheet')
+            xamta=p.get_by_role('link',name='Xamta Online Marks')
+            expect(xamta).to_have_attribute('href','https://links.swiftchat.ai/r0pKQ8')
+            expect(xamta).to_be_visible()
+            assert xamta.evaluate('a=>a.scrollWidth<=a.clientWidth && a.getBoundingClientRect().right<=innerWidth')
+            if role=='Class Teacher' and w in (390,1440):
+                xamta.locator('..').screenshot(path=shots/f'xamta-{w}.png')
+            before=p.evaluate('JSON.stringify(appData.marks)')
+            with p.expect_popup() as popup:
+                xamta.click()
+            expect(popup.value.locator('body')).to_have_text('Mock Xamta')
+            assert popup.value.evaluate('window.opener===null && !document.referrer')
+            popup.value.close()
+            assert p.evaluate('JSON.stringify(appData.marks)')==before
+        p.evaluate("appData.teacher.role='Class Teacher';applyRoleVisibility();switchMainTab('vargMarksheet')")
+        expect(xamta).to_have_count(0)
         print(w,'PASS')
     assert not errors,errors
     b.close()

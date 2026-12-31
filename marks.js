@@ -1061,11 +1061,16 @@ function renderSubjectBookUI() {
 
   body.innerHTML = `
     <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3">
-      <div class="grid grid-cols-2 sm:grid-cols-4 bg-slate-100 p-1 rounded-xl gap-1">
+      <div class="grid grid-cols-2 md:grid-cols-5 bg-slate-100 p-1 rounded-xl gap-1">
         <button onclick="sbTab='entry';if(sbExam==='Internal')sbExam='First';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "entry" ? "bg-indigo-600 text-white" : "text-slate-600"}">📝 ગુણ એન્ટ્રી</button>
         <button onclick="onSbExamSelect('Internal')" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "internal" ? "bg-indigo-600 text-white" : "text-slate-600"}">🧮 આંતરિક (20)</button>
         <button onclick="sbTab='pdf';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "pdf" ? "bg-indigo-600 text-white" : "text-slate-600"}">🖨️ A4 PDF</button>
         <button onclick="sbTab='new';renderSubjectBookUI()" class="py-2 px-2 rounded-lg text-xs font-extrabold ${sbTab === "new" ? "bg-indigo-600 text-white" : "text-slate-600"}">➕ નવો વર્ગ</button>
+        <a href="https://links.swiftchat.ai/r0pKQ8" target="_blank" rel="noopener noreferrer"
+           class="swiftChatLink no-print col-span-2 md:col-span-1 flex items-center justify-center gap-2 px-2 py-2 rounded-lg text-white font-extrabold min-h-[44px]">
+          <img src="./swiftchat.png" width="30" height="30" alt="" class="shrink-0 rounded-lg border border-white bg-white">
+          <span class="text-sm leading-tight text-left">Xamta<span class="block text-xs">Online Marks</span></span>
+        </a>
       </div>
 
       ${books.length && sbTab !== "new" ? `
