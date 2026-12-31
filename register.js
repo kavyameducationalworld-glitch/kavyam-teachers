@@ -1,18 +1,29 @@
 // Register views use the active class only. No student data is sent to another service.
 const RegisterDesk = (() => {
   const $ = id => document.getElementById(id);
-  const tabs = ['Main','Subject wise','G.R. No wise','Board Form','માહિતી સુધારો','Cast wise','Address'];
+  const tabs = ['Main','Subject wise','G.R. No wise','Board Form','માહિતી સુધારો','Cast wise','Address','વિદ્યાર્થી યાદી'];
   const esc = v => escapeNoticeHtml(String(v ?? ''));
   const digits = v => String(v ?? '').trim().replace(/[૦-૯]/g,c=>'૦૧૨૩૪૫૬૭૮૯'.indexOf(c));
   const numberKey = v => digits(v).replace(/^0+(?=\d+$)/,'').toLowerCase();
   const date = v => String(v||'').replace(/^(\d{4})-(\d\d)-(\d\d).*$/, '$3-$2-$1');
   const collator = new Intl.Collator('en-IN',{numeric:true,sensitivity:'base'});
-  let tab=4, filter='', group='category', query='', chosen='', printable=false;
+  let tab=0, filter='', group='category', query='', chosen='', printable=false;
+  const reportTypes=[1,2,5];
+  function open(studentList=false){
+    tab=studentList?7:0;
+    filter=query=chosen='';
+    render();
+  }
   function reset(){
+    $('subView-students').hidden=true;
+    $('studentSearchInput').value='';
+    $('studentFullProfileView').replaceChildren();
+    $('studentMasterList').replaceChildren();
+    $('studentExcelFile').value='';
     $('boardMaker')?.remove();
     $('registerOutput').hidden=false;
     BulkStudents.reset();
-    tab=4; filter=query=chosen=''; group='category'; printable=false;
+    tab=0; filter=query=chosen=''; group='category'; printable=false;
     ['registerOutput','registerFilters','registerTabs','regTableCount'].forEach(id=>$(id).replaceChildren());
     $('registerPaper')?.remove();
   }
@@ -103,11 +114,13 @@ const RegisterDesk = (() => {
     const list=getActiveStudents();
     $('regTableCount').textContent=list.length;
     $('registerTabs').replaceChildren();
-    [4,0,1,2,5,6,3].forEach(i=>{
-      const label=tabs[i];
+    const reports=reportTypes.includes(tab);
+    [0,4,7,1,6,3].forEach(i=>{
+      const label=i===1?'રિપોર્ટ':tabs[i];
       const b=document.createElement('button');b.textContent=label;b.type='button';
-      b.setAttribute('aria-pressed',String(i===tab));
-      b.onclick=()=>{if(tab!==i){tab=i;filter=query=chosen='';render()}};
+      b.dataset.view=i;
+      b.setAttribute('aria-pressed',String(i===1?reports:i===tab));
+      b.onclick=()=>{if(b.getAttribute('aria-pressed')!=='true'){tab=i;filter=query=chosen='';render()}};
       $('registerTabs').append(b);
     });
     $('registerFilters').replaceChildren();
@@ -116,6 +129,18 @@ const RegisterDesk = (() => {
     $('boardMaker')?.remove();
     printable=false; $('registerPrint').disabled=true;
     $('registerPrint').hidden=false;
+    $('subView-students').hidden=tab!==7;
+    $('registerPrint').parentElement.hidden=tab===7;
+    if(tab===0&&list.length)$('registerFilters').textContent='વિગત જોવા વિદ્યાર્થીના નામ પર ક્લિક કરો.';
+    if(tab===7){
+      out.hidden=true;
+      renderStudentMasterList();
+      return;
+    }
+    if(reports)select('રિપોર્ટનો પ્રકાર',reportTypes.map(i=>[i,tabs[i]]),tab,value=>{
+      tab=Number(value);
+      filter='';
+    });
     if(tab===4)return BulkStudents.render();
     if(tab===3){
       board(list);
@@ -212,5 +237,5 @@ const RegisterDesk = (() => {
     window.addEventListener('afterprint',()=>paper.remove(),{once:true});
     window.print();
   }
-  return {render,reset,print};
+  return {open,render,reset,print};
 })();

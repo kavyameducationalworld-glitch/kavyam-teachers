@@ -123,10 +123,10 @@
   </style>
 <style>.class-only-nav.hidden,[hidden]{display:none!important} #roleWelcome::backdrop{background:#071531bb} #classTeacherOnlyFields select:disabled,#tRole:disabled,#tDiv:disabled{background:#eef2f7;color:#334155}</style>
 <link rel="stylesheet" href="./master.css?v=berry1">
-  <link rel="stylesheet" href="./register.css?v=portal10">
+  <link rel="stylesheet" href="./register.css?v=register12">
   <link rel="stylesheet" href="./govt-duty.css?v=portal10">
   <link rel="stylesheet" href="./income-tax.css?v=menu11">
-  <link rel="stylesheet" href="./portal-menu.css?v=11">
+  <link rel="stylesheet" href="./portal-menu.css?v=register12">
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100">
 
@@ -347,11 +347,10 @@
         <!-- ===================================================== -->
         <section id="view-register" class="tab-view hidden space-y-4">
 
-          <!-- 5 Main Sub-Tabs inside વર્ગ રજીસ્ટર -->
-          <div class="registerSections grid grid-cols-2 sm:grid-cols-5 bg-slate-800 p-1 rounded-2xl gap-1">
-            <button onclick="switchRegisterSub('regTable')" id="subBtn-regTable" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-xs transition min-h-[40px]">📋 વર્ગ રજીસ્ટર</button>
+          <!-- 4 Main Sub-Tabs inside વર્ગ રજીસ્ટર -->
+          <div class="registerSections grid grid-cols-2 sm:grid-cols-4 bg-slate-800 p-1 rounded-2xl gap-1">
+            <button onclick="switchRegisterSub('regTable')" id="subBtn-regTable" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-xs transition min-h-[40px]">📋 વર્ગ રજીસ્ટર (<span id="regTableCount">0</span>)</button>
             <button onclick="switchRegisterSub('attendance')" id="subBtn-attendance" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]">✅ હાજરી</button>
-            <button onclick="switchRegisterSub('students')" id="subBtn-students" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]">👨‍🎓 વિદ્યાર્થી યાદી</button>
             <button onclick="switchRegisterSub('summary')" id="subBtn-summary" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]">📊 સંખ્યા પત્રક</button>
             <button onclick="switchRegisterSub('teachers')" id="subBtn-teachers" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300">વિષય શિક્ષકો</button>
           </div>
@@ -372,12 +371,56 @@
 
           <!-- SUB-VIEW 3A (DEFAULT): વર્ગ રજીસ્ટર ટેબલ -->
           <div id="subView-regTable" class="space-y-3">
-            <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-sm font-extrabold text-indigo-950">📋 વર્ગ રજીસ્ટર (<span id="regTableCount">0</span> વિદ્યાર્થી)</h2>
-              <button onclick="switchRegisterSub('students')" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">+ વિદ્યાર્થી ઉમેરો / શોધો</button>
-            </div>
             <section id="registerDesk">
               <div id="registerTabs" aria-label="રજીસ્ટરની યાદીઓ"></div>
+              <div id="subView-students" class="space-y-4 p-3" hidden>
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm md:text-base font-extrabold text-slate-800">વિદ્યાર્થી યાદી</h2>
+                    <button onclick="openStudentFormModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-800 text-white text-xs font-extrabold active:scale-95 min-h-[40px]">
+                      + નવો વિદ્યાર્થી ઉમેરો
+                    </button>
+                  </div>
+
+                  <div class="flex flex-wrap gap-2 items-center">
+                    <input type="search" id="studentSearchInput" oninput="renderStudentMasterList()" onkeydown="if(event.key==='Enter'){event.preventDefault();searchStudentFullProfile();}"
+                      placeholder="🔍 રોલ નં., GR, નામ અથવા UID લખો..." class="flex-1 min-w-[200px] rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold min-h-[44px]">
+                    <button type="button" onclick="searchStudentFullProfile()" class="px-5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold min-h-[44px]">
+                      🔍 Search
+                    </button>
+                  </div>
+
+                  <details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-xs max-w-md">
+                    <summary class="font-extrabold text-indigo-800 cursor-pointer">🎂 ઉંમર ગણવાની તારીખ (Exact Age)</summary>
+                    <div class="flex items-center gap-2 mt-2">
+                      <input type="date" id="ageCalcDateInput" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold">
+                      <button onclick="saveAgeCalcDate()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">સાચવો</button>
+                    </div>
+                  </details>
+                </div>
+
+                <details><summary class="cursor-pointer font-bold text-indigo-800 text-sm">Excel Import / Blank Template</summary>
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm font-extrabold text-indigo-950">📥 Excel દ્વારા વિદ્યાર્થી Import & Blank Template</h2>
+                    <button onclick="downloadStudentExcel('blank')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-indigo-900 text-white text-xs font-extrabold active:scale-95 min-h-[40px]">
+                      📄 Blank Template ડાઉનલોડ
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2">
+                    <input type="file" id="studentExcelFile" accept=".xlsx" class="flex-1 min-w-[200px] text-xs text-slate-700 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-white">
+                    <button type="button" onclick="importStudentExcel()" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold min-h-[40px]">
+                      ⬆️ Excel Import કરો
+                    </button>
+                  </div>
+                </div>
+                </details>
+                <!-- 50+ Full Student Information Single Page Card (Shown on Search) -->
+                <div id="studentFullProfileView" class="hidden space-y-3"></div>
+
+                <!-- Existing Student Master List Below -->
+                <div id="studentMasterList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+              </div>
               <div class="rgTools">
                 <div id="registerFilters"></div>
                 <button type="button" id="registerPrint" onclick="RegisterDesk.print()">પ્રિન્ટ / Save PDF</button>
@@ -481,9 +524,6 @@
               <div class="lg:col-span-7 xl:col-span-8 space-y-3">
                 <div class="flex items-center justify-between bg-white rounded-2xl px-4 py-3 border border-slate-200 shadow-xs">
                   <h2 class="text-sm font-extrabold text-slate-800">સક્રિય વિદ્યાર્થીઓ (<span id="studentCountLbl">0</span>)</h2>
-                  <button onclick="openStudentFormModal()" class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold active:scale-95 transition min-h-[38px]">
-                    + નવો વિદ્યાર્થી
-                  </button>
                 </div>
                 <div id="studentCardsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
               </div>
@@ -583,56 +623,6 @@
             </div>
           </div>
 
-          <!-- SUB-VIEW 3C: વિદ્યાર્થી યાદી (Excel Import Top + Master Search 50+ Below) -->
-          <div id="subView-students" class="hidden space-y-4">
-            <!-- Top: Excel Import & Blank Template -->
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-sm font-extrabold text-indigo-950">📥 Excel દ્વારા વિદ્યાર્થી Import & Blank Template</h2>
-                <button onclick="downloadStudentExcel('blank')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-indigo-900 text-white text-xs font-extrabold active:scale-95 min-h-[40px]">
-                  📄 Blank Template ડાઉનલોડ
-                </button>
-              </div>
-              <div class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2">
-                <input type="file" id="studentExcelFile" accept=".xlsx" class="flex-1 min-w-[200px] text-xs text-slate-700 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-white">
-                <button type="button" onclick="importStudentExcel()" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold min-h-[40px]">
-                  ⬆️ Excel Import કરો
-                </button>
-              </div>
-            </div>
-
-            <!-- Middle: વિદ્યાર્થી માસ્ટર (Search Box + Search Button + નવો વિદ્યાર્થી ઉમેરો) -->
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-sm md:text-base font-extrabold text-slate-800">🎓 વિદ્યાર્થી માસ્ટર</h2>
-                <button onclick="openStudentFormModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-800 text-white text-xs font-extrabold active:scale-95 min-h-[40px]">
-                  + નવો વિદ્યાર્થી ઉમેરો
-                </button>
-              </div>
-
-              <div class="flex flex-wrap gap-2 items-center">
-                <input type="search" id="studentSearchInput" oninput="renderStudentMasterList()" onkeydown="if(event.key==='Enter'){event.preventDefault();searchStudentFullProfile();}"
-                  placeholder="🔍 રોલ નં., GR, નામ અથવા UID લખો..." class="flex-1 min-w-[200px] rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold min-h-[44px]">
-                <button type="button" onclick="searchStudentFullProfile()" class="px-5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold min-h-[44px]">
-                  🔍 Search
-                </button>
-              </div>
-
-              <details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-xs max-w-md">
-                <summary class="font-extrabold text-indigo-800 cursor-pointer">🎂 ઉંમર ગણવાની તારીખ (Exact Age)</summary>
-                <div class="flex items-center gap-2 mt-2">
-                  <input type="date" id="ageCalcDateInput" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold">
-                  <button onclick="saveAgeCalcDate()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">સાચવો</button>
-                </div>
-              </details>
-            </div>
-
-            <!-- 50+ Full Student Information Single Page Card (Shown on Search) -->
-            <div id="studentFullProfileView" class="hidden space-y-3"></div>
-
-            <!-- Existing Student Master List Below -->
-            <div id="studentMasterList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
-          </div>
         </section>
 
         <!-- ===================================================== -->
@@ -1504,7 +1494,9 @@ const isLocked = isCurrentDateLocked();
     }
 
     function switchRegisterSub(sub) {
-      ["regTable", "attendance", "students", "summary", "teachers"].forEach(k => {
+      const studentList=sub==='students';
+      if(studentList)sub='regTable';
+      ["regTable", "attendance", "summary", "teachers"].forEach(k => {
         const active = k === sub;
         const view = document.getElementById(`subView-${k}`);
         const btn = document.getElementById(`subBtn-${k}`);
@@ -1515,11 +1507,10 @@ const isLocked = isCurrentDateLocked();
             : "py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]";
         }
       });
-      if (sub === "regTable" && typeof renderClassRegisterTable === "function") renderClassRegisterTable();
+      if (sub === "regTable") RegisterDesk.open(studentList);
       if (sub === "teachers") renderSubjectTeachersSummary();
       if (sub === "summary") setSummaryMode(summaryMode);
       if (sub === "attendance") switchAttendanceInner("daily");
-      if (sub === "students" && typeof renderStudentMasterList === "function") renderStudentMasterList();
     }
 
     function switchAttendanceInner(mode) {
@@ -1584,7 +1575,7 @@ const isLocked = isCurrentDateLocked();
   <script src="./creator.js?v=qa4"></script>
   <script src="./formulas.js?v=math1"></script>
   <script src="./publishing.js?v=menu11"></script>
-  <link rel="stylesheet" href="./demo.css?v=1">
+  <link rel="stylesheet" href="./demo.css?v=register12">
   <script src="./portal-demo.js?v=menu11"></script>
   <script src="./admin.js?v=daily1"></script>
   <link rel="stylesheet" href="./correction9.css?v=awards1">
@@ -1596,6 +1587,6 @@ const isLocked = isCurrentDateLocked();
   <script src="./govt-duty.js?v=portal10"></script>
   <script src="./resources.js?v=menu11"></script>
   <script src="./bulk.js?v=1"></script>
-  <script src="./register.js?v=portal10"></script>
+  <script src="./register.js?v=register12"></script>
 </body>
 </html>
