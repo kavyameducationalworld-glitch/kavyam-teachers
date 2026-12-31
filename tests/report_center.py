@@ -84,10 +84,11 @@ with sync_playwright() as pw:
             pdf=p.pdf(path=shots/'addresses.pdf',prefer_css_page_size=True,format='Letter')
             with fitz.open(stream=pdf,filetype='pdf') as document:
                 records=[]
+                assert len(document)==4
                 for page in document:
                     assert abs(page.rect.width-595)<1 and abs(page.rect.height-842)<1
                     labels=[word[4] for word in page.get_text('words') if word[4].startswith('TEST-')]
-                    assert labels and len(labels)==page.get_text().count('Name')
+                    assert len(labels)==page.get_text().count('Name')==(14 if page.number<3 else 8)
                     records.extend(labels)
                 assert sorted(records)==sorted(f'TEST-{i}' for i in range(1,51))
                 print('Address A4 portrait, all 50 records PASS')

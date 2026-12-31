@@ -229,6 +229,20 @@ const RegisterDesk = (() => {
     copy.querySelector('#rgSearch')?.replaceWith('Search');
     copy.querySelectorAll('tbody button').forEach(b=>b.replaceWith('Copy'));
     copy.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+    // Paginate only the print copy. Repeat the class heading on each sheet.
+    const addresses=copy.querySelector('.rgAddresses');
+    if(addresses){
+      const cards=[...addresses.children];
+      copy.replaceChildren();
+      for(let start=0;start<cards.length;start+=14){
+        const sheet=document.createElement('section');
+        sheet.className='rgAddressSheet';
+        const grid=addresses.cloneNode(false);
+        grid.append(...cards.slice(start,start+14));
+        sheet.append(grid);
+        copy.append(sheet);
+      }
+    }
     for(const part of [...copy.children]){
       const heading=document.createElement('h2');
       heading.textContent=[appData.teacher.school,getCurrentClassLabel(),appData.teacher.year].filter(Boolean).join('  •  ');
