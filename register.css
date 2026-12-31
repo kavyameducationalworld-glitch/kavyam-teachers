@@ -37,7 +37,9 @@
  .rgBoard td{padding:2px}
 }
 #registerPaper{display:none}
+@page addressList{size:A4 portrait;margin:7mm 7mm 16mm}
 @media print{
+ html:has(body > #registerPaper .rgAddresses){page:addressList}
  body:has(> #registerPaper)>:not(#registerPaper):not(.portalBrand){display:none!important}
  body:has(> #registerPaper),html:has(#registerPaper){height:auto!important;overflow:visible!important;background:white!important;margin:0!important}
  #registerPaper,#registerPaper *{visibility:visible!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
