@@ -58,15 +58,23 @@ with sync_playwright() as pw:
           window.saved=JSON.stringify([appData.students,appData.results,appData.marks]);
         }""",group)
         tabs=p.locator('#registerTabs button')
-        assert tabs.all_text_contents()==['માહિતી સુધારો','Main','Subject wise','G.R. No wise','Cast wise','Address','Board Form']
-        tabs.nth(2).click()
-        p.locator('#registerFilters select').select_option(label='હિન્દી')
+        assert tabs.all_text_contents()==['Main','માહિતી સુધારો','વિદ્યાર્થી યાદી','રિપોર્ટ','Address','Board Form']
+        expect(tabs.first).to_have_attribute('aria-pressed','true')
+        tabs.nth(3).click()
+        report=p.get_by_label('રિપોર્ટનો પ્રકાર',exact=True)
+        for name in ['Cast wise','G.R. No wise','Subject wise']:
+            report.select_option(label=name)
+            expect(p.locator('.rgList tbody tr').first).to_be_visible()
+            p.click('#registerPrint')
+            expect(p.locator('#registerPaper tbody tr').first).to_be_attached()
+            p.evaluate("document.querySelector('#registerPaper')?.remove()")
+        p.get_by_label('વિષય',exact=True).select_option(label='હિન્દી')
         expect(p.locator('.rgList tbody tr')).to_have_count(25)
         assert p.locator('.rgList tbody tr').first.locator('td').all_text_contents()[-2:]==['હિન્દી','']
-        tabs.nth(6).click()
+        tabs.nth(5).click()
         p.fill('#rgQuery','1')
         expect(p.locator('.rgBoard tbody')).to_contain_text('ASHA')
-        tabs.nth(5).click()
+        tabs.nth(4).click()
         expect(p.locator('.rgAddresses article')).to_have_count(50)
         expect(p.locator('.rgAddresses article').first).to_contain_text('0000 0000 0000')
         if group=='10 General':

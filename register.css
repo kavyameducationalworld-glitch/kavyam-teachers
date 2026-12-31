@@ -1,8 +1,8 @@
 #registerDesk{background:white;border:1px solid #dbe2ec;border-radius:16px;overflow:hidden;color:#132746}
-#registerTabs,.rgTools,#registerFilters{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-#registerTabs{background:#eff3fb;padding:9px}
+.rgTools,#registerFilters{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#registerTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;background:#eff3fb;padding:9px}
 #registerTabs button,.rgTools button,.rgTools select,#rgMatches button{font-size:13px;font-weight:700;border-radius:9px;padding:10px 14px;min-height:40px}
-#registerTabs button{flex:auto;color:#334570}
+#registerTabs button{color:#334570;padding:9px 3px;line-height:1.4}
 #registerTabs button[aria-pressed=true]{color:white;background:#3730a3;box-shadow:0 2px 5px #15265530}
 .rgTools{justify-content:space-between;padding:10px 14px}
 #registerFilters{max-width:100%}
@@ -35,7 +35,6 @@
  #registerOutput{padding:0 5px 10px}
  .rgBoard{font-size:14px}
  .rgBoard td{padding:2px}
- #registerTabs button{padding:8px 9px}
 }
 #registerPaper{display:none}
 @media print{
@@ -129,4 +128,18 @@
  #rc .rcScroll th:first-child{grid-column:1/-1;max-width:none;padding:6px 10px}
  #rc .rcScroll td{padding:4px 2px}
  #rc .rcScroll button{width:100%;padding:6px 0;font-size:12px;margin:2px 0}
+}
+
+#registerFilters{color:#526380;font-size:12px;font-weight:600}
+@media screen{
+ #registerOutput .rgList:has(#classRegisterTableBody) h3{display:none}
+ #classRegisterTableBody tr{cursor:pointer}
+ #classRegisterTableBody tr:hover td{background:#eef2ff}
+}
+#registerFilters select[aria-label="રિપોર્ટનો પ્રકાર"]{background:#eef2ff;color:#312e81;border-color:#a5b4fc}
+#subView-students input{max-width:100%}
+@media(max-width:800px){
+ #registerTabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px}
+ #registerTabs button{font-size:12px}
+ #subView-students input[type=search],#subView-students input[type=file]{min-width:0;flex-basis:100%}
 }

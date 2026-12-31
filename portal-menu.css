@@ -14,7 +14,6 @@
 @media(max-width:639px){
  .pmTabs{flex-wrap:wrap}
  .pmTabs button{font-size:12px;flex-basis:29%}
- #subBtn-teachers{grid-column:1/-1}
  #payIdentity label{width:100%}
  #updateList{padding:0}
 }
