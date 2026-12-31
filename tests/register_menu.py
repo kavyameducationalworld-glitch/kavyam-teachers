@@ -83,6 +83,26 @@ with sync_playwright() as pw:
             p.get_by_role('button',name='સમરી કોપી').click()
             assert p.evaluate("window.copiedSummary.startsWith('VSK હાજરી')")
             expect(link).to_be_visible()
+        # Intercept all WhatsApp actions locally. Never navigate to a recipient.
+        p.evaluate("""()=>{
+            window.sentLinks=[];
+            window.open=url=>window.sentLinks.push(url);
+            appData.students.find(s=>s.roll==1).whatsapp='0000000000';
+            setDayAbsentSet(new Set([1]));
+            renderAttendanceUI();
+        }""")
+        for kind in ('Group','Parent','Summary'):
+            if kind=='Summary':p.click('#subBtn-summary')
+            button=p.locator('.wa'+kind)
+            expect(button).to_be_visible()
+            assert button.evaluate("b=>b.scrollWidth<=b.clientWidth && b.getBoundingClientRect().height>=44")
+            if w==390:
+                button.evaluate("b=>b.scrollIntoView({block:'center',behavior:'instant'})")
+                button.screenshot(path=shots/f'wa-{kind}.png')
+            button.click()
+        links=p.evaluate('window.sentLinks')
+        assert len(links)==3 and links[1].startswith('https://wa.me/910000000000?text=')
+        assert all(links[i].startswith('https://wa.me/?text=') for i in (0,2))
         p.click('#subBtn-regTable')
         expect(tabs.first).to_have_attribute('aria-pressed','true')
         for role in ['Class Teacher','Subject Teacher']:
