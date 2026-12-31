@@ -12,6 +12,9 @@ window.PrivateProfile=(()=>{
   function clear(){
     const s=session;
     session=null;
+    payHost.replaceChildren();
+    payHost.hidden=true;
+    payHost.inert=false;
     if(s){
       s.controller.abort();
       s.preview?.remove();
@@ -61,6 +64,8 @@ window.PrivateProfile=(()=>{
       s.data=structuredClone(s.saved);
       s.files.clear();
       s.dirty.clear();
+      renderPay(s);
+      window.PortalMenu?.fillIdentity();
       render(s);
     }catch{
       if(!live(s))return;
@@ -161,7 +166,7 @@ window.PrivateProfile=(()=>{
   }
   async function openFile(s,ref,download,legacy=false){
     if(!live(s)||s.busy)return;
-    s.busy=host.inert=true;
+    s.busy=payHost.inert=host.inert=true;
     try{
       let blob;
       if(legacy){
@@ -184,7 +189,7 @@ window.PrivateProfile=(()=>{
         dialog.showModal();
       }
     }catch{if(live(s))s.status.textContent='પ્રમાણપત્ર ખોલી શકાયું નથી.'}
-    finally{if(session===s)host.inert=false;s.busy=false}
+    finally{if(session===s)payHost.inert=host.inert=false;s.busy=false}
   }
   function achievement(s,grid,row){
     field(grid,row,'description','સિદ્ધિનું વર્ણન *',{area:true,required:true}).parentElement.className='pp-wide';
@@ -208,12 +213,12 @@ window.PrivateProfile=(()=>{
     pick.onchange=async()=>{
       const file=pick.files[0];
       if(!file)return;
-      s.busy=host.inert=true;
+      s.busy=payHost.inert=host.inert=true;
       try{
         await validateCertificate(file,file.name);
         if(live(s)){s.files.set(row,file);changed(s);render(s)}
       }catch(err){if(live(s)){pick.value='';s.status.textContent=err.message}}
-      finally{s.busy=false;if(session===s)host.inert=false}
+      finally{s.busy=false;if(session===s)payHost.inert=host.inert=false}
     };
     if(s.files.has(row)){
       node(panel,'p','સેવ માટે પસંદ કર્યું • '+s.files.get(row).name);
@@ -391,7 +396,7 @@ window.PrivateProfile=(()=>{
     if(!live(s)||s.busy||(removeIndex===null&&!validate(form,s)))return;
     const key=s.tab;
     const uploaded=[];
-    s.busy=host.inert=true;
+    s.busy=payHost.inert=host.inert=true;
     s.status.textContent='Driveમાં સેવ થાય છે…';
     try{
       // Save only this tab. Do not commit incomplete drafts from other tabs.
@@ -430,7 +435,65 @@ window.PrivateProfile=(()=>{
       // Check the stored revision before removing an unused upload.
       if(uploaded.length)await s.drive.discardUnused(uploaded);
       if(live(s))s.status.textContent='સેવની ખાતરી થઈ નથી. નેટવર્ક તપાસો અથવા ફરી લોડ કરો.';
-    }finally{s.busy=false;if(session===s)host.inert=false}
+    }finally{s.busy=false;if(session===s)payHost.inert=host.inert=false}
   }
-  return {clear,mount};
+  const payHost=document.getElementById('payIdentity');
+  function identity(){
+    if(!session||!live(session)||!session.saved)return {};
+    const {pan,code}=session.saved.pay||{};
+    return {pan:pan?'••••••'+pan.slice(-4):'',code:code||''};
+  }
+  function renderPay(s,edit=false){
+    const {pan,code}=identity();
+    payHost.hidden=false;
+    payHost.replaceChildren();
+    node(payHost,'h3','Salary & Tax • ખાનગી વિગતો');
+    node(payHost,'small','વૈકલ્પિક • ફક્ત તમારી ખાનગી Driveમાં સાચવાશે.');
+    if(!edit){
+      const row=node(payHost,'div',null,'paySummary');
+      node(row,'span','PAN • '+(pan||'—'));
+      node(row,'span','Employee Code • '+(code||'—'));
+      button(row,'ફેરફાર કરો',()=>renderPay(s,true));
+      return;
+    }
+    const form=node(payHost,'form');
+    form.innerHTML=`<label>PAN <input type="password" name="pan" autocomplete="new-password" maxlength="10" autocapitalize="characters"></label>
+      <label>Employee Code <input name="code" maxlength="40" autocomplete="off"></label>
+      <label><input type="checkbox" name="erase"> PAN કાઢો</label>
+      <button type="submit">ખાનગી વિગતો સાચવો</button>`;
+    const f=form.elements;
+    f.pan.placeholder=pan||'ABCDE1234F';
+    f.code.value=code;
+    f.erase.parentElement.hidden=!pan;
+    f.erase.onchange=()=>{f.pan.value='';f.pan.disabled=f.erase.checked};
+    button(form,'રદ કરો',()=>renderPay(s));
+    const msg=node(payHost,'p',pan?'PAN બદલવા માટે જ નવો નંબર લખો.':'');
+    msg.role='alert';
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(!live(s)||s.busy)return;
+      const value=f.pan.value.trim().toUpperCase();
+      if(value&&!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(value)){
+        msg.textContent='PANમાં પાંચ અક્ષર, ચાર અંક અને છેલ્લે એક અક્ષર લખો.';
+        return;
+      }
+      const next=structuredClone(s.saved);
+      next.pay={pan:f.erase.checked?'':value||s.saved.pay?.pan||'',code:f.code.value.trim()};
+      s.busy=host.inert=payHost.inert=true;
+      msg.textContent='સાચવી રહ્યા છીએ…';
+      try{
+        await s.drive.save(next);
+        if(!live(s))return;
+        s.saved=next;
+        renderPay(s);
+        window.PortalMenu?.fillIdentity();
+      }catch{
+        if(live(s))msg.textContent='સેવની ખાતરી થઈ નથી. ફરી લોડ કરીને તપાસો.';
+      }finally{
+        s.busy=false;
+        if(session===s)host.inert=payHost.inert=false;
+      }
+    };
+  }
+  return {clear,mount,identity};
 })();

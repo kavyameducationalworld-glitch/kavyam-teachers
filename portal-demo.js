@@ -62,7 +62,7 @@ const PortalDemo = (() => {
     const policy=doc.createElement('meta');policy.httpEquiv='Content-Security-Policy';
     policy.content="connect-src https://docs.google.com https://fonts.googleapis.com; form-action 'none'; object-src 'none'";
     doc.head.prepend(policy,base);
-    const child=doc.createElement('script');child.src='./demo-frame.js?v=c9';doc.body.append(child);
+    const child=doc.createElement('script');child.src='./demo-frame.js?v=menu11';doc.body.append(child);
     return '<!doctype html>'+doc.documentElement.outerHTML;
   }
   function leave(){

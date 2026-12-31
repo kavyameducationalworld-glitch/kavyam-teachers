@@ -125,7 +125,8 @@
 <link rel="stylesheet" href="./master.css?v=berry1">
   <link rel="stylesheet" href="./register.css?v=portal10">
   <link rel="stylesheet" href="./govt-duty.css?v=portal10">
-  <link rel="stylesheet" href="./income-tax.css?v=1">
+  <link rel="stylesheet" href="./income-tax.css?v=menu11">
+  <link rel="stylesheet" href="./portal-menu.css?v=11">
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100">
 
@@ -204,35 +205,26 @@
         <button onclick="switchMainTab('profile')" id="sideBtn-profile" class="side-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
           <span>👤</span><span>Profile</span>
         </button>
-        <button onclick="switchMainTab('teachers')" id="sideBtn-teachers" class="side-nav-btn class-only-nav w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
-          <span>👩‍🏫</span><span>વિષય શિક્ષકો</span>
-        </button>
         <button onclick="switchMainTab('register')" id="sideBtn-register" class="side-nav-btn class-only-nav w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
           <span>📋</span><span>વર્ગ રજીસ્ટર</span>
         </button>
-        <button onclick="switchMainTab('vargMarksheet')" id="sideBtn-vargMarksheet" class="side-nav-btn class-only-nav w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
-          <span>📊</span><span>વર્ગ માર્કશીટ</span>
-        </button>
         <button onclick="switchMainTab('result')" id="sideBtn-result" class="side-nav-btn class-only-nav w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
-          <span>🏆</span><span>રીઝલ્ટ</span>
+          <span>🏆</span><span>પરિણામ</span>
         </button>
         <button onclick="switchMainTab('anyaMarksheet')" id="sideBtn-anyaMarksheet" class="side-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
           <span>📑</span><span id="sideAnyaLabel">અન્ય માર્કશીટ</span>
         </button>
         <button onclick="switchMainTab('circulars')" id="sideBtn-circulars" class="side-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
-          <span>📜</span><span>પરિપત્રો અને અન્ય Updates</span>
+          <span>📜</span><span>પરિપત્રો અને Updates</span>
         </button>
         <button onclick="switchMainTab('textbook')" id="sideBtn-textbook" class="side-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
-          <span>📚</span><span>Textbook</span>
-        </button>
-        <button onclick="switchMainTab('boardpaper')" id="sideBtn-boardpaper" class="side-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
-          <span>📄</span><span>Board Question Paper</span>
+          <span>📚</span><span>Study Material</span>
         </button>
         <button onclick="switchMainTab('govtduty')" id="sideBtn-govtduty" class="side-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
           <span>🏛️</span><span>Govt. Duty</span>
         </button>
         <button onclick="switchMainTab('incomeTax')" id="sideBtn-incomeTax" class="side-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
-          <span>₹</span><span>Income Tax Calculator</span>
+          <span>₹</span><span>Salary &amp; Tax</span>
         </button>
       </nav>
 
@@ -276,6 +268,13 @@
         <!-- ===================================================== -->
         <!-- TAB 1: 👤 PROFILE                                      -->
         <!-- ===================================================== -->
+        <div id="groupTabs" class="no-print" hidden></div>
+        <section id="view-salary" class="tab-view hidden">
+          <article class="portalPanel"><h2>Salary • પગાર</h2>
+            <p id="salaryIdentity"></p>
+            <p>પગારનું ફોર્મેટ નક્કી થયા પછી અહીં માસિક પગારની એન્ટ્રી ઉમેરીશું.</p>
+          </article>
+        </section>
         <section id="view-profile" class="tab-view hidden">
           <div class="max-w-2xl bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-xs space-y-3.5">
             <div class="flex items-center justify-between gap-2">
@@ -339,13 +338,24 @@
               </button>
             </div>
           </div>
+          <section id="payIdentity" hidden></section>
           <section id="privateProfile" hidden></section>
         </section>
 
         <!-- ===================================================== -->
-        <!-- TAB 2: 👩‍🏫 વિષય શિક્ષકો (Class Teacher Only)           -->
+        <!-- TAB 3: 📋 વર્ગ રજીસ્ટર (Default Table / હાજરી / યાદી)   -->
         <!-- ===================================================== -->
-        <section id="view-teachers" class="tab-view hidden space-y-4">
+        <section id="view-register" class="tab-view hidden space-y-4">
+
+          <!-- 5 Main Sub-Tabs inside વર્ગ રજીસ્ટર -->
+          <div class="registerSections grid grid-cols-2 sm:grid-cols-5 bg-slate-800 p-1 rounded-2xl gap-1">
+            <button onclick="switchRegisterSub('regTable')" id="subBtn-regTable" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-xs transition min-h-[40px]">📋 વર્ગ રજીસ્ટર</button>
+            <button onclick="switchRegisterSub('attendance')" id="subBtn-attendance" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]">✅ હાજરી</button>
+            <button onclick="switchRegisterSub('students')" id="subBtn-students" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]">👨‍🎓 વિદ્યાર્થી યાદી</button>
+            <button onclick="switchRegisterSub('summary')" id="subBtn-summary" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]">📊 સંખ્યા પત્રક</button>
+            <button onclick="switchRegisterSub('teachers')" id="subBtn-teachers" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300">વિષય શિક્ષકો</button>
+          </div>
+        <section id="subView-teachers" class="hidden space-y-4">
           <div class="max-w-2xl bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-xs space-y-3">
             <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
               <div>
@@ -359,19 +369,6 @@
             <div id="subjectTeachersSummaryBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
           </div>
         </section>
-
-        <!-- ===================================================== -->
-        <!-- TAB 3: 📋 વર્ગ રજીસ્ટર (Default Table / હાજરી / યાદી)   -->
-        <!-- ===================================================== -->
-        <section id="view-register" class="tab-view hidden space-y-4">
-
-          <!-- 4 Main Sub-Tabs inside વર્ગ રજીસ્ટર -->
-          <div class="max-w-3xl grid grid-cols-2 sm:grid-cols-4 bg-slate-800 p-1 rounded-2xl gap-1">
-            <button onclick="switchRegisterSub('regTable')" id="subBtn-regTable" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-xs transition min-h-[40px]">📋 વર્ગ રજીસ્ટર</button>
-            <button onclick="switchRegisterSub('attendance')" id="subBtn-attendance" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]">✅ હાજરી</button>
-            <button onclick="switchRegisterSub('students')" id="subBtn-students" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]">👨‍🎓 વિદ્યાર્થી યાદી</button>
-            <button onclick="switchRegisterSub('summary')" id="subBtn-summary" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-300 transition min-h-[40px]">📊 સંખ્યા પત્રક</button>
-          </div>
 
           <!-- SUB-VIEW 3A (DEFAULT): વર્ગ રજીસ્ટર ટેબલ -->
           <div id="subView-regTable" class="space-y-3">
@@ -653,14 +650,10 @@
         </section>
 
         <!-- ===================================================== -->
-        <!-- TAB 7: 📜 પરિપત્રો અને અન્ય Updates (હાલ Blank)       -->
+        <!-- TAB 7: 📜 પરિપત્રો અને અન્ય Updates       -->
         <!-- ===================================================== -->
         <section id="view-circulars" class="tab-view hidden space-y-4">
-          <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 space-y-1.5">
-            <div class="text-3xl">📜</div>
-            <h2 class="text-sm font-extrabold text-slate-800">પરિપત્રો અને અન્ય Updates</h2>
-            <p class="text-xs text-slate-500">આ વિભાગ ટૂંક સમયમાં અહીં ઉપલબ્ધ થશે.</p>
-          </div>
+          <div id="updateList" class="portalPanel"></div>
         </section>
 
         <!-- ===================================================== -->
@@ -720,26 +713,18 @@
 
     <!-- MOBILE FIXED 2-ROW DARK BOTTOM NAVIGATION BAR -->
     <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950 border-t border-slate-700 shadow-[0_-4px_16px_rgba(0,0,0,0.3)] px-1.5 py-1.5">
-      <div id="mobileBottomNavGrid" class="grid grid-cols-5 gap-1">
+      <div id="mobileBottomNavGrid" class="grid grid-cols-4 gap-1">
         <button onclick="switchMainTab('profile')" id="navBtn-profile" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
           <span class="text-sm leading-none">👤</span>
           <span class="mob-nav-lbl mt-0.5 truncate max-w-full">Profile</span>
-        </button>
-        <button onclick="switchMainTab('teachers')" id="navBtn-teachers" class="bottom-nav-btn class-only-nav flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
-          <span class="text-sm leading-none">👩‍🏫</span>
-          <span class="mob-nav-lbl mt-0.5 truncate max-w-full">શિક્ષકો</span>
         </button>
         <button onclick="switchMainTab('register')" id="navBtn-register" class="bottom-nav-btn class-only-nav flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
           <span class="text-sm leading-none">📋</span>
           <span class="mob-nav-lbl mt-0.5 truncate max-w-full">રજીસ્ટર</span>
         </button>
-        <button onclick="switchMainTab('vargMarksheet')" id="navBtn-vargMarksheet" class="bottom-nav-btn class-only-nav flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
-          <span class="text-sm leading-none">📊</span>
-          <span class="mob-nav-lbl mt-0.5 truncate max-w-full">વર્ગ માર્ક</span>
-        </button>
         <button onclick="switchMainTab('result')" id="navBtn-result" class="bottom-nav-btn class-only-nav flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
           <span class="text-sm leading-none">🏆</span>
-          <span class="mob-nav-lbl mt-0.5 truncate max-w-full">રીઝલ્ટ</span>
+          <span class="mob-nav-lbl mt-0.5 truncate max-w-full">પરિણામ</span>
         </button>
         <button onclick="switchMainTab('anyaMarksheet')" id="navBtn-anyaMarksheet" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
           <span class="text-sm leading-none">📑</span>
@@ -751,11 +736,7 @@
         </button>
         <button onclick="switchMainTab('textbook')" id="navBtn-textbook" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
           <span class="text-sm leading-none">📚</span>
-          <span class="mob-nav-lbl mt-0.5 truncate max-w-full">Textbook</span>
-        </button>
-        <button onclick="switchMainTab('boardpaper')" id="navBtn-boardpaper" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
-          <span class="text-sm leading-none">📄</span>
-          <span class="mob-nav-lbl mt-0.5 truncate max-w-full">Board Paper</span>
+          <span class="mob-nav-lbl mt-0.5 truncate max-w-full">Study Material</span>
         </button>
         <button onclick="switchMainTab('govtduty')" id="navBtn-govtduty" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
           <span class="text-sm leading-none">🏛️</span>
@@ -763,7 +744,7 @@
         </button>
         <button onclick="switchMainTab('incomeTax')" id="navBtn-incomeTax" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
           <span class="text-sm leading-none">₹</span>
-          <span class="mob-nav-lbl mt-0.5 truncate max-w-full">Income Tax Calculator</span>
+          <span class="mob-nav-lbl mt-0.5 truncate max-w-full">Salary &amp; Tax</span>
         </button>
       </div>
     </nav>
@@ -868,6 +849,7 @@
 
     let adminExpires=0;
     function logoutUser(remote=false) {
+      window.PortalMenu?.clear();
       window.TaxDesk?.clear();
       window.PrivateProfile?.clear();
       TeacherPin.signedOut(remote);
@@ -886,6 +868,8 @@
     }
 
     async function enterApp() {
+      window.PortalMenu?.clear();
+      window.TaxDesk?.clear();
       window.PrivateProfile?.clear();
       document.getElementById('appShell').inert = true;
       document.querySelectorAll('.tab-view').forEach(v=>v.classList.add('hidden'));
@@ -1470,7 +1454,14 @@ const isLocked = isCurrentDateLocked();
       }
       if (!appData.teacher.roleConfirmed && !isAdminUser()) tab = 'profile';
       if (activeMainTab === 'profile' && tab !== 'profile' && profileEditing) hydrateProfileUI();
-      if (tab === 'incomeTax') window.TaxDesk.mount();
+      const teacherList = tab === 'teachers';
+      if (teacherList) tab='register';
+      const parentTab = PortalMenu.show(tab);
+      if (tab === 'incomeTax' || tab === 'salary') {
+        window.PrivateProfile?.mount();
+        if (tab === 'incomeTax') window.TaxDesk.mount();
+        PortalMenu.fillIdentity();
+      }
       activeMainTab = tab;
 
       document.querySelectorAll(".tab-view").forEach(v => v.classList.add("hidden"));
@@ -1484,7 +1475,7 @@ const isLocked = isCurrentDateLocked();
         b.classList.remove("bg-indigo-600", "text-white", "ring-1", "ring-amber-300");
         b.classList.add("bg-slate-800", "text-slate-200");
       });
-      const navBtn = document.getElementById(`navBtn-${tab}`);
+      const navBtn = document.getElementById(`navBtn-${parentTab}`);
       if (navBtn) {
         navBtn.classList.remove("bg-slate-800", "text-slate-200");
         navBtn.classList.add("bg-indigo-600", "text-white", "ring-1", "ring-amber-300");
@@ -1495,15 +1486,14 @@ const isLocked = isCurrentDateLocked();
         b.classList.remove("bg-indigo-600", "text-white", "shadow-sm");
         b.classList.add("bg-slate-900/70", "text-slate-200");
       });
-      const sideBtn = document.getElementById(`sideBtn-${tab}`);
+      const sideBtn = document.getElementById(`sideBtn-${parentTab}`);
       if (sideBtn) {
         sideBtn.classList.remove("bg-slate-900/70", "text-slate-200");
         sideBtn.classList.add("bg-indigo-600", "text-white", "shadow-sm");
       }
 
       if (tab === "profile") window.PrivateProfile?.mount();
-      if (tab === "teachers" && typeof renderSubjectTeachersSummary === "function") renderSubjectTeachersSummary();
-      if (tab === "register") switchRegisterSub("regTable");
+      if (tab === "register") switchRegisterSub(teacherList?"teachers":"regTable");
       if (tab === "vargMarksheet" && typeof openSplitMarksheet === "function") openSplitMarksheet("class");
       if (tab === "anyaMarksheet" && typeof openSplitMarksheet === "function") openSplitMarksheet("subject");
       if (tab === "result" && typeof openDedicatedResultTab === "function") openDedicatedResultTab();
@@ -1514,7 +1504,7 @@ const isLocked = isCurrentDateLocked();
     }
 
     function switchRegisterSub(sub) {
-      ["regTable", "attendance", "students", "summary"].forEach(k => {
+      ["regTable", "attendance", "students", "summary", "teachers"].forEach(k => {
         const active = k === sub;
         const view = document.getElementById(`subView-${k}`);
         const btn = document.getElementById(`subBtn-${k}`);
@@ -1526,6 +1516,7 @@ const isLocked = isCurrentDateLocked();
         }
       });
       if (sub === "regTable" && typeof renderClassRegisterTable === "function") renderClassRegisterTable();
+      if (sub === "teachers") renderSubjectTeachersSummary();
       if (sub === "summary") setSummaryMode(summaryMode);
       if (sub === "attendance") switchAttendanceInner("daily");
       if (sub === "students" && typeof renderStudentMasterList === "function") renderStudentMasterList();
@@ -1582,7 +1573,8 @@ const isLocked = isCurrentDateLocked();
   <link rel="stylesheet" href="./private-profile.css?v=duration1">
   <script src="./experience.js?v=duration1"></script>
   <script src="./private-drive.js?v=1"></script>
-  <script src="./private-profile.js?v=duration2"></script>
+  <script src="./portal-menu.js?v=11"></script>
+  <script src="./private-profile.js?v=menu11"></script>
   <script src="./teacher-pin.js?v=1"></script>
   <script src="./print-brand.js?v=2"></script>
   <script src="./dates.js?v=1"></script>
@@ -1591,18 +1583,18 @@ const isLocked = isCurrentDateLocked();
   <script src="./marks.js?v=boardOrder1"></script>
   <script src="./creator.js?v=qa4"></script>
   <script src="./formulas.js?v=math1"></script>
-  <script src="./publishing.js?v=daily1"></script>
+  <script src="./publishing.js?v=menu11"></script>
   <link rel="stylesheet" href="./demo.css?v=1">
-  <script src="./portal-demo.js?v=c9"></script>
+  <script src="./portal-demo.js?v=menu11"></script>
   <script src="./admin.js?v=daily1"></script>
   <link rel="stylesheet" href="./correction9.css?v=awards1">
   <script src="./correction9.js?v=rev9a"></script>
-  <script src="./results.js?v=portal10"></script>
+  <script src="./results.js?v=menu11"></script>
   <script src="./reports.js?v=portal10"></script>
   <script src="./tax-engine.js?v=1"></script>
-  <script src="./income-tax.js?v=1"></script>
+  <script src="./income-tax.js?v=menu11"></script>
   <script src="./govt-duty.js?v=portal10"></script>
-  <script src="./resources.js?v=boardgroups1"></script>
+  <script src="./resources.js?v=menu11"></script>
   <script src="./bulk.js?v=1"></script>
   <script src="./register.js?v=portal10"></script>
 </body>
