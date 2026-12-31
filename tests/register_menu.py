@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright,expect
 
 def route(r):
     u=r.request.url
-    if u=='https://web.convegenius.ai/':
+    if u=='https://links.swiftchat.ai/aW65Au':
         return r.fulfill(body='Mock SwiftChat Lite',content_type='text/html')
     if u.startswith("https://cdn.tailwindcss.com"):
         return r.fulfill(path=os.environ["TAILWIND_JS"],content_type="application/javascript")
@@ -67,8 +67,8 @@ with sync_playwright() as pw:
         if w in (390,1440):
             # Check the direct link and local copy without sending any data.
             p.evaluate("window.copiedSummary=null;window.copyTextFallback=text=>window.copiedSummary=text")
-            link=p.get_by_role('link',name='SwiftChat ખોલો')
-            expect(link).to_have_attribute('href','https://web.convegenius.ai/')
+            link=p.get_by_role('link',name='SMART Attendance')
+            expect(link).to_have_attribute('href','https://links.swiftchat.ai/aW65Au')
             with p.expect_popup() as popup:
                 link.click()
             expect(popup.value.locator('body')).to_have_text('Mock SwiftChat Lite')
