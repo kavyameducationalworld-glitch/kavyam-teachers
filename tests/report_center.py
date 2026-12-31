@@ -1,6 +1,7 @@
-"""Run from repo with Playwright, Chromium and TAILWIND_JS cached locally."""
+"""Run from repo with Playwright, Chromium, PyMuPDF and TAILWIND_JS cached locally."""
 from pathlib import Path
 import os, subprocess, tempfile
+import fitz
 from playwright.sync_api import sync_playwright,expect
 
 def route(r):
@@ -79,7 +80,17 @@ with sync_playwright() as pw:
         expect(p.locator('.rgAddresses article').first).to_contain_text('0000 0000 0000')
         if group=='10 General':
             p.click('#registerPrint')
-            p.pdf(path=shots/'addresses.pdf',prefer_css_page_size=True,format='A4')
+            # Force a conflicting printer default to verify that CSS selects A4.
+            pdf=p.pdf(path=shots/'addresses.pdf',prefer_css_page_size=True,format='Letter')
+            with fitz.open(stream=pdf,filetype='pdf') as document:
+                records=[]
+                for page in document:
+                    assert abs(page.rect.width-595)<1 and abs(page.rect.height-842)<1
+                    labels=[word[4] for word in page.get_text('words') if word[4].startswith('TEST-')]
+                    assert labels and len(labels)==page.get_text().count('Name')
+                    records.extend(labels)
+                assert sorted(records)==sorted(f'TEST-{i}' for i in range(1,51))
+                print('Address A4 portrait, all 50 records PASS')
             p.evaluate("document.querySelector('#registerPaper')?.remove()")
         p.evaluate("document.querySelector('#registerDesk').hidden=true")
         expect(p.locator('#resultTabHost button').filter(has_text='Print')).to_have_count(1)

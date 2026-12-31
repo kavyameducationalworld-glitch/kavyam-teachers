@@ -128,6 +128,7 @@ const RegisterDesk = (() => {
     out.hidden=false;
     $('boardMaker')?.remove();
     printable=false; $('registerPrint').disabled=true;
+    $('registerPrint').textContent=tab===6?'A4 Portrait • પ્રિન્ટ / Save PDF':'પ્રિન્ટ / Save PDF';
     $('registerPrint').hidden=false;
     $('subView-students').hidden=tab!==7;
     $('registerPrint').parentElement.hidden=tab===7;
