@@ -163,7 +163,7 @@
           <span class="text-2xl shrink-0">⚡</span>
           <div>
             <p class="font-extrabold text-amber-200 text-sm">૧૦ સેકન્ડમાં હાજરી + WhatsApp</p>
-            <p class="text-indigo-200 text-xs mt-0.5">ગેરહાજર રોલ લખતાં જ SwiftChat સમરી અને ગ્રુપ/વાલી મેસેજ તૈયાર.</p>
+            <p class="text-indigo-200 text-xs mt-0.5">હાજરીની સમરી અને ગ્રુપ/વાલી મેસેજ તૈયાર કરો. SwiftChat સીધું ખોલો.</p>
           </div>
         </div>
         <div class="bg-white/10 border border-white/15 rounded-2xl p-4 flex items-center gap-3.5">
@@ -511,7 +511,7 @@
                       📋 સમરી કોપી
                     </button>
                     <!-- Direct App Link / Universal Link. The OS opens SwiftChat or falls back to SwiftChat Lite. -->
-                    <a href="https://web.convegenius.ai/" target="_blank" rel="noopener noreferrer" onclick="copyVskSummary(true)" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold active:scale-95 transition min-h-[44px]">
+                    <a href="https://web.convegenius.ai/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold active:scale-95 transition min-h-[44px]">
                       ↗️ SwiftChat ખોલો
                     </a>
                   </div>
@@ -1383,7 +1383,7 @@ const isLocked = isCurrentDateLocked();
       document.body.removeChild(ta);
     }
 
-    function copyVskSummary(silent = false) {
+    function copyVskSummary() {
       const dt = formatDDMMYYYY(currentDate);
       const tot = document.getElementById("sumTotal").textContent;
       const pre = document.getElementById("sumPresent").textContent;
@@ -1394,7 +1394,7 @@ const isLocked = isCurrentDateLocked();
       const gA = document.getElementById("sumGirlsA").textContent;
       const txt = `VSK હાજરી (${dt}) - ${getCurrentClassLabel()}\nકુલ: ${tot} | હાજર: ${pre} | ગેરહાજર: ${abs}\nકુમાર: હાજર ${bP}, ગેરહાજર ${bA}\nકન્યા: હાજર ${gP}, ગેરહાજર ${gA}` + ("\n"+document.getElementById("pendingGenderDaily").textContent).trimEnd();
       copyTextFallback(txt);
-      showToast(silent ? "SwiftChat ખુલી રહ્યું છે (સમરી કોપી થઈ)" : "VSK સમરી કોપી થઈ ગઈ!", "📋");
+      showToast("VSK સમરી કોપી થઈ ગઈ!", "📋");
     }
 
     function sendGroupWhatsApp() {

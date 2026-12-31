@@ -66,7 +66,7 @@ with sync_playwright() as pw:
         p.click('#subBtn-attendance')
         if w in (390,1440):
             # Check the direct link and local copy without sending any data.
-            p.evaluate("window.copyTextFallback=text=>window.copiedSummary=text")
+            p.evaluate("window.copiedSummary=null;window.copyTextFallback=text=>window.copiedSummary=text")
             link=p.get_by_role('link',name='SwiftChat ખોલો')
             expect(link).to_have_attribute('href','https://web.convegenius.ai/')
             with p.expect_popup() as popup:
@@ -74,6 +74,8 @@ with sync_playwright() as pw:
             expect(popup.value.locator('body')).to_have_text('Mock SwiftChat Lite')
             assert popup.value.evaluate('window.opener===null && !document.referrer')
             popup.value.close()
+            assert p.evaluate("window.copiedSummary===null")
+            p.get_by_role('button',name='સમરી કોપી').click()
             assert p.evaluate("window.copiedSummary.startsWith('VSK હાજરી')")
             expect(link).to_be_visible()
         p.click('#subBtn-regTable')
