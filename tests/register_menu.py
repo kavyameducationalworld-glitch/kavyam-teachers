@@ -5,6 +5,8 @@ from playwright.sync_api import sync_playwright,expect
 
 def route(r):
     u=r.request.url
+    if u=='https://web.convegenius.ai/':
+        return r.fulfill(body='Mock SwiftChat Lite',content_type='text/html')
     if u.startswith("https://cdn.tailwindcss.com"):
         return r.fulfill(path=os.environ["TAILWIND_JS"],content_type="application/javascript")
     if u.startswith("https://test.local/"):
@@ -62,6 +64,20 @@ with sync_playwright() as pw:
         expect(p.locator('.rgList h3')).to_contain_text('G.R. No wise')
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
         p.click('#subBtn-attendance')
+        if w in (390,1440):
+            # Check the direct link and local copy without sending any data.
+            p.evaluate("window.copiedSummary=null;window.copyTextFallback=text=>window.copiedSummary=text")
+            link=p.get_by_role('link',name='SwiftChat ખોલો')
+            expect(link).to_have_attribute('href','https://web.convegenius.ai/')
+            with p.expect_popup() as popup:
+                link.click()
+            expect(popup.value.locator('body')).to_have_text('Mock SwiftChat Lite')
+            assert popup.value.evaluate('window.opener===null && !document.referrer')
+            popup.value.close()
+            assert p.evaluate("window.copiedSummary===null")
+            p.get_by_role('button',name='સમરી કોપી').click()
+            assert p.evaluate("window.copiedSummary.startsWith('VSK હાજરી')")
+            expect(link).to_be_visible()
         p.click('#subBtn-regTable')
         expect(tabs.first).to_have_attribute('aria-pressed','true')
         print(w,'PASS')
