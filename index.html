@@ -55,6 +55,12 @@
     .tb-books {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px;overflow-wrap:anywhere}
     .tb-books>p {font-size:13px;text-align:center;padding:18px;color:#475569}
     @media(prefers-reduced-motion:no-preference){.tb-content{animation:bookOpen .2s ease-out} @keyframes bookOpen{from{opacity:0;transform:translateY(-4px)}}}
+    /* SwiftChat app colours, with the green accent at the trailing edge. */
+    .swiftChatLink {
+      background:linear-gradient(145deg,#386af6 72%,#00ba34 72%);
+      text-shadow:0 1px 3px #103887;
+    }
+    .swiftChatLink:hover {filter:brightness(.92)}
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -511,8 +517,9 @@
                       📋 સમરી કોપી
                     </button>
                     <!-- SwiftChat routes this public bot link by device. Do not append student data. -->
-                    <a href="https://links.swiftchat.ai/aW65Au" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold active:scale-95 transition min-h-[44px]">
-                      ↗️ SwiftChat
+                    <a href="https://links.swiftchat.ai/aW65Au" target="_blank" rel="noopener noreferrer" class="swiftChatLink flex items-center justify-center gap-2 py-2 px-2 rounded-xl text-white text-sm font-extrabold active:scale-95 transition min-h-[44px]">
+                      <img src="./swiftchat.png" width="30" height="30" alt="" class="rounded-lg bg-white border border-white shrink-0">
+                      SwiftChat
                     </a>
                   </div>
                 </div>

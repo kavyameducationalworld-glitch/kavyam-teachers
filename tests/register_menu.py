@@ -69,6 +69,9 @@ with sync_playwright() as pw:
             p.evaluate("window.copiedSummary=null;window.copyTextFallback=text=>window.copiedSummary=text")
             link=p.get_by_role('link',name='SwiftChat')
             expect(link).to_have_attribute('href','https://links.swiftchat.ai/aW65Au')
+            assert link.locator('img').evaluate('img=>img.complete && img.naturalWidth===512')
+            assert link.evaluate('a=>a.scrollWidth<=a.clientWidth')
+            link.screenshot(path=shots/f'swiftchat-{w}.png')
             with p.expect_popup() as popup:
                 link.click()
             expect(popup.value.locator('body')).to_have_text('Mock SwiftChat Lite')
