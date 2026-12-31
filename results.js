@@ -317,7 +317,7 @@ function renderResultModuleUI() {
         </div>
         ${nine ? '<button onclick="openCorrection9(resSelectedStudentId)" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold min-h-[40px]">✎ Correction Window</button>' : ''}
         <button onclick="ReportCentre.open()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold min-h-[40px]">
-          🖨️ પરિણામ Print / PDF
+          🖨️ પરિણામ Print / PDF • યાદી
         </button>
       </div>
 

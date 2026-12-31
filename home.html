@@ -576,9 +576,19 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
       blueprintImp:       "https://sites.google.com/view/kavyam-educational-world/kavyam-classes"
     };
 
+    // Give the portal entry document a release-specific URL even when the menu comes from Sheets.
+    function portalLink(value) {
+      if (!value) return value;
+      const url = new URL(value,document.baseURI);
+      if (url.origin === 'https://kavyameducationalworld-glitch.github.io' &&
+          ['/kavyam-teachers/', '/kavyam-teachers/index.html'].includes(url.pathname)) {
+        url.searchParams.set('v','portal10');
+      }
+      return url.href;
+    }
     document.querySelectorAll("[data-link]").forEach(el => {
       const key = el.getAttribute("data-link");
-      if (SITE_LINKS[key]) el.setAttribute("href", SITE_LINKS[key]);
+      if (SITE_LINKS[key]) el.setAttribute("href", portalLink(SITE_LINKS[key]));
     });
   </script>
 <template id="yt-template">
@@ -700,7 +710,7 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
     const mainUrls={};
     for(const [id,el] of Object.entries(main)){
       const r=rows.find(x=>x.id===id);
-      const href=safe(r?.url);
+      const href=portalLink(safe(r?.url));
       el.style.display=r?.on && href && r.title?'':'none';
       if(!r||!href)continue;
       mainUrls[id]=href;
@@ -718,7 +728,7 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
     for(const r of rows.sort((a,b)=>a.order-b.order)){
       if(!r.on||!r.title||Object.hasOwn(main,r.id))continue;
       const n=Object.hasOwn(templates,r.section)?r.section:'Resources';
-      const href=r.url?safe(r.url):mainUrls[parent[n]];
+      const href=r.url?portalLink(safe(r.url)):mainUrls[parent[n]];
       if(!href)continue;
       const a=templates[n].cloneNode(true);
       a.removeAttribute('data-link');
