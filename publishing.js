@@ -144,6 +144,7 @@ const Publishing=(()=>{
   let list=[],index=0,before='',dirty=false;
   $('content').innerHTML=`<article style="background:linear-gradient(115deg,#f3faff,#dcf1ff)">
    <h2>Education Updates</h2>
+   <small>બોર્ડના સમાચાર માટે <a href="https://www.gsebeservice.com/Web/circular" target="_blank" rel="noreferrer">GSEB પરિપત્રો ↗</a> તપાસો. Official URLમાં બોર્ડની લિંક આપીને Published કરશો તો શિક્ષકોને GSEB Updatesમાં પણ દેખાશે.</small>
    <div class="row">${btn('load','Google Sheet જોડો','primary')}
     <a href="./education-updates.html" target="_blank" rel="noopener">વિદ્યાર્થીનું પેજ ↗</a>
     ${link('https://docs.google.com/spreadsheets/d/'+book+'/edit#gid=1262730','શીટ ખોલો')}</div>

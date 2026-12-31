@@ -22,10 +22,10 @@ function applyRoleVisibility(preview) {
   if (sideAnya) sideAnya.textContent = isSubject ? "માર્કશીટ" : "અન્ય માર્કશીટ";
   if (navAnya) navAnya.textContent = isSubject ? "માર્કશીટ" : "અન્ય માર્ક";
 
-  // Mobile bottom nav layout (5 buttons fit in 1 row for Subject Teacher, 9 buttons in 2 rows for Class Teacher)
+  // Mobile bottom nav layout (two rows for either role)
   const mobGrid = document.getElementById("mobileBottomNavGrid");
   if (mobGrid) {
-    mobGrid.className = "grid grid-cols-5 gap-1";
+    mobGrid.className = "grid gap-1 " + (isSubject ? "grid-cols-3" : "grid-cols-4");
   }
 }
 

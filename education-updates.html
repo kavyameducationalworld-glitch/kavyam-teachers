@@ -62,6 +62,21 @@ summary:after{position:absolute;right:11px;top:calc(50% - 14px)}
 (function(){
 'use strict';
 const get=id=>document.getElementById(id), box=get('updates'),status=get('status'),q=get('query'),cat=get('category');
+const mode=new URLSearchParams(location.search).get('mode');
+if(['latest','circular','gseb'].includes(mode)){
+ document.querySelector('.home').hidden=true;
+ document.querySelector('header a').remove();
+ if(mode!=='latest'){
+  get('title').textContent=mode==='gseb'?'GSEB Updates':'પરિપત્રો';
+  document.querySelector('header small').textContent='પ્રકાશિત સૂચનાઓ';
+ }
+ if(mode==='circular')cat.hidden=true;
+}
+function matchesMode(row){
+ if(mode==='circular')return row.category==='Circular';
+ if(mode!=='gseb')return true;
+ return row.source&&/(^|\.)(gseb\.org|gsebeservice\.com)$/.test(new URL(row.source).hostname);
+}
 const desired=new URLSearchParams(location.search).get('item')||'';
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
 const ymd=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
@@ -113,6 +128,7 @@ function render(data){
   const val=n=>row.c[n]&&row.c[n].v!=null?row.c[n].v:'',str=n=>String(val(n)).trim();
   return {title:str(0),category:str(1)||'Other',start:date(val(2)),end:date(val(3)),invalid:!!val(3)&&!date(val(3)),status:str(4),body:str(5),source:url(str(6)),apply:url(str(7)),order:i};
  }).filter(r=>r.status==='Published'&&r.title&&r.start&&r.start<=day&&!r.invalid&&(!r.end||r.end>=day))
+ .filter(matchesMode)
  .sort((a,b)=>b.start.localeCompare(a.start)||b.order-a.order);
  const next=JSON.stringify(rows);today=day;
  if(started&&!error&&signature===next)return;

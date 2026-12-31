@@ -33,6 +33,49 @@ with sync_playwright() as pw:
       document.querySelector('#appShell').classList.remove('hidden');
       window.syncWithDrive=async()=>{};
     }""")
+    def news(r):
+        import json
+        rows=[]
+        for name,kind,domain,state in [('Board','Circular','www.gseb.org','Published'),
+              ('Other','Exam','gseb.org.invalid','Published'),('Draft','Circular','gseb.org','Draft')]:
+            rows.append({'c':[{'v':v} for v in [name,kind,43500,'',state,'','https://'+domain,'']]})
+        data=json.dumps({'status':'ok','table':{'rows':rows}})
+        r.fulfill(body='kavyamPublished1('+data+')',content_type='application/javascript')
+    p.route('**/gviz/tq?**',news)
+    p.evaluate('applyRoleVisibility()')
+    for w in [360,390,768,1440]:
+        p.set_viewport_size(dict(width=w,height=890))
+        prefix='#navBtn-' if w<1024 else '#sideBtn-'
+        expect(p.locator('[id^="'+prefix[1:]+'"]:visible')).to_have_count(8)
+        p.click(prefix+'result')
+        assert p.locator('.pmTabs:visible button').evaluate_all('els=>els.map(b=>b.dataset.route)')==['marks','First','Second','Internal','Board']
+        p.click('[data-route=marks]:visible')
+        expect(p.locator('#marksModuleBody')).to_be_visible()
+        assert p.evaluate('mkMainMode')=='class'
+        p.click('[data-route=First]:visible')
+        expect(p.locator('[data-route=First]:visible')).to_have_attribute('aria-pressed','true')
+        p.click(prefix+'incomeTax')
+        p.click('[data-route=salary]')
+        expect(p.locator('#salaryIdentity')).to_contain_text('Demo Teacher')
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        if w in [390,1440]:p.screenshot(path=shots/f'salary-{w}.png')
+    p.click('#sideBtn-textbook')
+    p.click('[data-route=boardpaper]')
+    expect(p.locator('#view-boardpaper')).to_be_visible()
+    p.click('#sideBtn-circulars')
+    for mode,count in [('latest',2),('circular',1),('gseb',1)]:
+        if mode!='latest':p.click('[data-route='+mode+']')
+        notices=p.frame_locator('#updateList iframe').locator('details')
+        expect(notices).to_have_count(count)
+        expect(notices.last).to_contain_text('Board')
+    p.evaluate("appData.teacher.std='9';switchMainTab('result')")
+    p.click('[data-route=Annual]:visible')
+    assert p.evaluate('resExam')=='Annual'
+    p.evaluate("appData.teacher.role='Subject Teacher';applyRoleVisibility();switchMainTab('register')")
+    expect(p.locator('.side-nav-btn:visible')).to_have_count(6)
+    assert p.evaluate('activeMainTab')=='anyaMarksheet'
+    p.evaluate("appData.teacher.std='10';appData.teacher.role='Class Teacher';applyRoleVisibility()")
+    print('Grouped navigation, role restrictions and updates PASS')
     p.set_viewport_size(dict(width=1440,height=920))
     p.click('#sideBtn-result')
     p.locator('#resultTabHost button').filter(has_text='આંતરિક').first.click()
@@ -93,7 +136,7 @@ with sync_playwright() as pw:
     page.close()
     p.on('dialog',lambda d:d.accept())
     tax.locator('[data-op=reset]').click()
-    expect(field('employee')).to_have_value('')
+    expect(field('employee')).to_have_value('Demo Teacher')
     expect(total('annual')).to_have_text('₹0')
     field('basic').fill('1300000')
     p.click('#navBtn-govtduty')

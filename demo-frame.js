@@ -274,6 +274,7 @@ function escapeNoticeHtml(value){
     $('appShell').inert=false;
     if(+std>10){
       document.body.classList.add('demoSenior');
+      $('subBtn-teachers')?.remove();
       $('subjectSummaryBody').closest('table').parentElement.hidden=true;
       $('tStd').add(new Option(std,std));
       if(stream==='Science')$('tStream').add(new Option(stream,stream));

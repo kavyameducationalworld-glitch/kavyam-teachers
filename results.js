@@ -282,7 +282,7 @@ function renderResultModuleUI() {
   const nine = std === "9";
 
   if (!students.length) {
-    body.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300">પહેલા વિદ્યાર્થી યાદીમાં વિદ્યાર્થી ઉમેરો.</div>`;
+    body.innerHTML = `${PortalMenu.examTabs(resExam)}<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300">પહેલા વિદ્યાર્થી યાદીમાં વિદ્યાર્થી ઉમેરો.</div>`;
     return;
   }
 
@@ -297,24 +297,10 @@ function renderResultModuleUI() {
   const statusCounts = {};
   computed.forEach(r => { statusCounts[r.status] = (statusCounts[r.status] || 0) + 1; });
 
-  const examLabels = {
-    Annual: "🏆 વાર્ષિક (અંતિમ)",
-    Board: "🏆 બોર્ડ (અંતિમ)",
-    First: "પ્રથમ પરીક્ષા",
-    Second: "બીજી પરીક્ષા",
-    Internal: "આંતરિક (20)"
-  };
-
   body.innerHTML = `
     <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3 no-print">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full sm:w-auto flex-1">
-          ${exams.map(ex => `
-            <button onclick="revised9=false;resExam='${ex}';resSelectedStudentId='';renderResultModuleUI()"
-              class="py-2 px-2.5 rounded-xl text-xs font-extrabold transition min-h-[40px] ${resExam === ex ? "bg-indigo-600 text-white shadow-xs" : "bg-slate-800 text-slate-200"}">
-              ${examLabels[ex]}
-            </button>`).join("")}
-        </div>
+        ${PortalMenu.examTabs(resExam)}
         ${nine ? '<button onclick="openCorrection9(resSelectedStudentId)" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold min-h-[40px]">✎ Correction Window</button>' : ''}
         <button onclick="ReportCentre.open()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold min-h-[40px]">
           🖨️ પરિણામ Print / PDF • યાદી

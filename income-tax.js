@@ -3,7 +3,7 @@ window.TaxDesk=(()=>{
   const host=()=>document.getElementById('view-incomeTax');
   const money=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
   const rs=n=>'₹'+money.format(n);
-  const employees=[['employee','Employee Name • કર્મચારીનું નામ'],['code','Employee Code • કોડ'],['office','Department / Office Name • વિભાગ']];
+  const employees=[['employee','Employee Name • કર્મચારીનું નામ'],['code','Employee Code • કોડ'],['office','Department / Office Name • વિભાગ'],['pan','PAN • છેલ્લા 4 અક્ષર']];
   const inputs=[
     ['basic','Basic Salary','મૂળ પગાર • Annual basic pay'],
     ['da','Dearness Allowance (DA)','મોંઘવારી ભથ્થું • Full DA'],
@@ -54,7 +54,7 @@ window.TaxDesk=(()=>{
       <h2>INCOME TAX CALCULATOR</h2><p>Enter all amounts on an annual basis in Indian Rupees.</p></div>
       <form autocomplete="off" novalidate>
       <section><h3>Employee Details • કર્મચારીની માહિતી <small>Optional</small></h3>
-      <div class="txGrid">${employees.map(([key,label])=>`<label>${label}<input name="${key}" maxlength="70" autocomplete="off"></label>`).join('')}
+      <div class="txGrid">${employees.map(([key,label])=>`<label>${label}<input name="${key}" maxlength="70" ${key==='pan'?'readonly':''} autocomplete="off"></label>`).join('')}
       <label>Financial Year<input readonly value="FY ${rules.year}"></label><label>Tax Regime<input readonly value="New Regime"></label></div></section>
       <section><h3>A • Salary Income / પગાર</h3><p>Enter employer NPS only in box 10. પગારમાં NPSનો ફાળો બે વાર ન ગણવો.</p>
       ${grid(inputs.slice(0,5))}</section>
@@ -74,6 +74,7 @@ window.TaxDesk=(()=>{
       <a href="https://www.incometaxindia.gov.in/income-tax-act-2025" target="_blank" rel="noreferrer">Income-tax Act, 2025</a> ·
       <a href="https://www.indiabudget.gov.in/doc/memo.pdf" target="_blank" rel="noreferrer">Budget 2026–27</a></section>`;
     const form=root.querySelector('form'),f=form.elements,out=root.querySelector('.txOutput'),alert=root.querySelector('[role=alert]');
+    window.PortalMenu?.fillIdentity();
     const extra=root.querySelector('.txGains');
     const controls=[...form.querySelectorAll('.txAmount input')];
     const value=el=>Number(el.value.replaceAll(',',''));
