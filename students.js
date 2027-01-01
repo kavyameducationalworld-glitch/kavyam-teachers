@@ -151,7 +151,7 @@ function renderStudentMasterList() {
           <div class="flex flex-wrap items-center gap-1 mt-1 text-[10px] font-bold text-slate-500">
             <span class="px-1.5 py-0.5 rounded bg-slate-100">GR: ${s.grNo || "-"}</span>
             <span class="px-1.5 py-0.5 rounded bg-slate-100">${s.gender || "લિંગ બાકી"} • ${s.category}</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-100">${s.thirdLang || ""}${String(appData.teacher.std) === "10" ? " • " + (s.mathsType || "Basic") : ""}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-100">${String(appData.teacher.std)==="9" ? "હિન્દી અને સંસ્કૃત" : s.thirdLang || ""}${String(appData.teacher.std) === "10" ? " • " + (s.mathsType || "Basic") : ""}</span>
             ${ageTxt ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">🎂 ${ageTxt}</span>` : ""}
             ${inactive ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">${s.status}</span>` : ""}
           </div>
@@ -224,7 +224,7 @@ function openStudentFormModal(id = null) {
       <div class="grid grid-cols-2 gap-2 pt-2">
         ${isTen ? sel("fFirstLang","1 · પ્રથમ ભાષા (01 / 04)",["Gujarati","English"],s?.firstLang || "Gujarati","updateSL()") +
         '<div>2 · બીજી ભાષા<div id="slLabel" class="font-bold py-2"></div></div>' : ""}
-        ${sel("fThirdLang", isTen ? "3 · હિન્દી / સંસ્કૃત (17)" : "તૃતીય ભાષા", ["હિન્દી", "સંસ્કૃત"], s?.thirdLang || "હિન્દી")}
+        ${String(appData.teacher.std)==="9" ? '<div>ભાષાઓ<div class="font-bold py-2">હિન્દી અને સંસ્કૃત</div></div>' : sel("fThirdLang", isTen ? "3 · હિન્દી / સંસ્કૃત (17)" : "તૃતીય ભાષા", ["હિન્દી", "સંસ્કૃત"], s?.thirdLang || "હિન્દી")}
         ${isTen ? sel("fMathsType","4 · ગણિત Basic (18) / Standard (12)",["Basic","Standard"],s?.mathsType || "Basic") +
         '<div>5 · વિજ્ઞાન (11)</div><div>6 · સામાજિક વિજ્ઞાન (10)</div>' : ""}
         ${isTen || !isVoc ? sel("fOptionalSub", isTen ? "7 · PT (40), Computer (24), Music (38), Drawing (37)" : "વૈકલ્પિક વિષય", ["P.T.", "Computer", "Drawing", "Music"], s?.optionalSub || "P.T.") : ""}
@@ -336,7 +336,7 @@ async function handleSaveStudentMaster(e) {
     gender: v("fGender"), category: v("fCategory"), religion: v("fReligion"),
     minority:v("fMinority"), minorityType:v("fMinorityType"),
     subCaste: v("fSubCaste"), birthDate: v("fDob"),
-    firstLang:v("fFirstLang"), thirdLang: v("fThirdLang"), optionalSub: v("fOptionalSub") || "Vocational",
+    firstLang:v("fFirstLang"), thirdLang: v("fThirdLang") || appData.students.find(s=>s.id===editingStudentId)?.thirdLang, optionalSub: v("fOptionalSub") || "Vocational",
     mathsType: v("fMathsType") || "Basic", vocationalTrade: v("fVocTrade"),
     joiningDate: v("fJoinDate"), prevSchoolType: v("fPrevType"), primarySchoolType: v("fPrimaryType"),
     prevSchool: appData.students.find(x=>x.id===editingStudentId)?.prevSchool || "",
@@ -428,9 +428,10 @@ function renderStrengthSummary() {
   const mins = ["મુસ્લિમ", "ખ્રિસ્તી", "પારસી", "જૈન", "શીખ", "બૌદ્ધ", "અન્ય"];
   renderSummaryRows("minoritySummaryBody", mins.map(m => [m, list.filter(s => s.religion === m)]), "કુલ લઘુમતી", "bg-amber-50 text-amber-950 border-amber-200");
 
+  const bothLanguages = String(appData.teacher.std)==="9";
   const subRows = [
-    ["હિન્દી", list.filter(s => s.thirdLang === "હિન્દી")],
-    ["સંસ્કૃત", list.filter(s => s.thirdLang === "સંસ્કૃત")],
+    ["હિન્દી", bothLanguages ? list : list.filter(s => s.thirdLang === "હિન્દી")],
+    ["સંસ્કૃત", bothLanguages ? list : list.filter(s => s.thirdLang === "સંસ્કૃત")],
     ["P.T.", list.filter(s => s.optionalSub === "P.T.")],
     ["Computer", list.filter(s => s.optionalSub === "Computer")],
     ["Drawing", list.filter(s => s.optionalSub === "Drawing")],
@@ -534,13 +535,14 @@ async function downloadStudentExcel(mode) {
     showToast("Excel ફાઇલ તૈયાર થઈ રહી છે...", "⏳");
     const wb = await loadExcelJS();
     const sh = wb.addWorksheet("Students", { views: [{ state: "frozen", xSplit: 2, ySplit: 1 }] });
-    sh.columns = EXCEL_COLS.map(c => ({ header: c.header, key: c.key, width: Math.max(15, c.header.length + 5), style: { numFmt: "@" } }));
+    const columns = EXCEL_COLS.filter(c => String(appData.teacher.std)!=="9" || c.key!=="thirdLang");
+    sh.columns = columns.map(c => ({ header: c.header, key: c.key, width: Math.max(15, c.header.length + 5), style: { numFmt: "@" } }));
     sh.getRow(1).height = 26;
 
     const pinkFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE4E6" } };
     const headFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } };
 
-    EXCEL_COLS.forEach((c, idx) => {
+    columns.forEach((c, idx) => {
       const hCell = sh.getCell(1, idx + 1);
       hCell.font = { bold: true, color: { argb: c.req ? "FF881337" : "FFFFFFFF" } };
       hCell.fill = c.req ? pinkFill : headFill;
@@ -562,14 +564,14 @@ async function downloadStudentExcel(mode) {
     });
 
     if (mode === "filled") {
-      getActiveStudents().forEach(s => sh.addRow(EXCEL_COLS.map(c => c.note==="DD-MM-YYYY" ? portalDay(s[c.key]) : s[c.key] || "")));
+      getActiveStudents().forEach(s => sh.addRow(columns.map(c => c.note==="DD-MM-YYYY" ? portalDay(s[c.key]) : s[c.key] || "")));
     }
 
     const g = wb.addWorksheet("Guide");
     g.columns = [{ width: 26 }, { width: 16 }, { width: 48 }];
     g.addRow(["કોલમ (Field)", "નિયમ", "વિગત / વિકલ્પો"]);
     g.getRow(1).font = { bold: true };
-    EXCEL_COLS.forEach(c => {
+    columns.forEach(c => {
       g.addRow([c.header, c.req ? "ફરજિયાત (Required)" : "વૈકલ્પિક", c.opts ? c.opts.join(" / ") : (c.note || "Text")]);
     });
 

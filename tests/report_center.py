@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     p.goto("https://test.local/index.html")
     # Run the portal's synthetic fixture only, without its frame messaging or Drive sync.
     source=Path('demo-frame.js').read_text()
-    p.add_script_tag(content=source[source.index('  function sample('):source.index('  function checks(')])
+    p.add_script_tag(content=source[source.index('  function sample('):source.index('  function run(')])
     p.evaluate("""()=>{
       document.body.replaceChildren(document.querySelector('#regTableCount'),document.querySelector('#registerDesk'),document.querySelector('#resultTabHost'));
       window.print=()=>{};
@@ -54,6 +54,8 @@ with sync_playwright() as pw:
     for group in ['9 General','9 Vocational','10 General','10 Vocational']:
         print(group)
         nine=group.startswith('9')
+        failures=p.evaluate('group=>{const rows=[];checks(group,rows);return rows.filter(r=>!r.ok)}',group)
+        assert not failures,failures
         p.evaluate("""group=>{
           sample(group);
           appData.teacher.role='Class Teacher';
@@ -79,6 +81,26 @@ with sync_playwright() as pw:
                 path=shots/(fn+'.pdf')
                 dl.value.save_as(path)
                 check_credit(path)
+        if nine:
+            assert p.evaluate("""()=>{
+              const subs=getClassSubjects(), students=getActiveStudents();
+              for(const exam of ['First','Second']){
+                for(const student of students){
+                  const r=computeStudentResult(student,subs,exam);
+                  if(r.subjects.length!==7 || r.subjects.some(x=>x.kind!=='core') ||
+                     !['HINDI','SANSKRIT'].every(id=>r.subjects.some(x=>x.id===id)))return false;
+                }
+                const top=students[0];
+                const r=computeStudentResult(top,subs,exam);
+                if(r.total!==350 || r.max!==350)return false;
+                for(const lang of ['HINDI','SANSKRIT']){
+                  const missing=computeStudentResult(top,subs,exam,{[exam+' / '+lang]:''});
+                  if(missing.status!=='PENDING')return false;
+                }
+              }
+              return ['P.T.','Computer','Drawing','Trade'].every(subject=>
+                !getSbExamList({std:'9',subject}).some(x=>['First','Second'].includes(x)));
+            }""")
         tabs=p.locator('#registerTabs button')
         assert tabs.all_text_contents()==['Main','માહિતી સુધારો','વિદ્યાર્થી યાદી','રિપોર્ટ','Address','Board Form']
         expect(tabs.first).to_have_attribute('aria-pressed','true')
@@ -91,7 +113,7 @@ with sync_playwright() as pw:
             expect(p.locator('#registerPaper tbody tr').first).to_be_attached()
             p.evaluate("document.querySelector('#registerPaper')?.remove()")
         p.get_by_label('વિષય',exact=True).select_option(label='હિન્દી')
-        expect(p.locator('.rgList tbody tr')).to_have_count(25)
+        expect(p.locator('.rgList tbody tr')).to_have_count(50 if nine else 25)
         assert p.locator('.rgList tbody tr').first.locator('td').all_text_contents()[-2:]==['હિન્દી','']
         tabs.nth(5).click()
         p.fill('#rgQuery','1')
@@ -124,6 +146,13 @@ with sync_playwright() as pw:
             if group=='9 General' and width in [390,1280]:
                 p.locator('#rc').screenshot(path=shots/f'centre-{width}.png')
         assert bool(p.locator('#rc .rcAlt').count())==nine
+        if nine:
+            for subject in ['હિન્દી','સંસ્કૃત']:
+                row=p.locator('.rcScroll tbody tr').filter(has_text=subject).first
+                for i in [0,1]:
+                    exam_page=preview(row.locator('td').nth(i).locator('button').first)
+                    expect(exam_page.locator('tbody tr')).to_have_count(50)
+                    exam_page.close()
         row=p.locator('.rcScroll tbody tr').nth(1)
         for index in range(4):
             cell=row.locator('td').nth(index)

@@ -89,13 +89,13 @@ function escapeNoticeHtml(value){
     if(+std>10)return;
     const subs=getClassSubjects(),final=nine?'Annual':'Board';
     const result=(student,exam)=>computeStudentResult(student,subs,exam);
-    check('દરેકને 6 મુખ્ય વિષય અને એક જ ત્રીજી ભાષા',50,students.filter(s=>subs.filter(x=>x.kind==='core'&&x.match(s)).length===6&&subs.filter(x=>['SANSKRIT','HINDI'].includes(x.id)&&x.match(s)).length===1).length);
+    check(nine?'દરેકને 7 મુખ્ય વિષય સાથે હિન્દી અને સંસ્કૃત':'દરેકને 6 મુખ્ય વિષય અને એક જ ત્રીજી ભાષા',50,students.filter(s=>subs.filter(x=>x.kind==='core'&&x.match(s)).length===(nine?7:6)&&subs.filter(x=>['SANSKRIT','HINDI'].includes(x.id)&&x.match(s)).length===(nine?2:1)).length);
     check('વૈકલ્પિક વિષય ધરાવતા વિદ્યાર્થીઓ',nine&&voc?0:50,students.filter(s=>subs.filter(x=>x.kind==='opt'&&x.match(s)).length===1).length);
     check('વિદ્યાર્થીની પસંદગીનો એક જ Trade',voc?50:0,students.filter(s=>{
       const trades=subs.filter(x=>x.kind==='trade'&&x.match(s));
       return trades.length===1&&trades[0].name===s.vocationalTrade;
     }).length);
-    const finalMax=(6+Number(voc))*100;
+    const finalMax=((nine?7:6)+Number(voc))*100;
     if(nine){
       const preview=values=>computeStudentResult(top,subs,final,values);
       const maths=values=>preview(values).subjects.find(x=>x.id==='MATHS').mark;
@@ -105,10 +105,10 @@ function escapeNoticeHtml(value){
       const extra=subs.find(x=>x.kind!=='core'&&x.match(top));
       const revised=preview({['Annual / '+extra.id]:'10'});
       check('Correction • '+extra.name+' 10 + 20, ગ્રેસ પહેલાં',30,revised.subjects.find(x=>x.id===extra.id).mark);
-      check('Correction • '+extra.name+'ના સુધારાથી મુખ્ય કુલ',voc?630:600,revised.total);
+      check('Correction • '+extra.name+'ના સુધારાથી મુખ્ય કુલ',voc?730:700,revised.total);
     }
     for(const exam of ['First','Second',final]){
-      const max=exam===final?finalMax:nine?300:finalMax*.8;
+      const max=exam===final?finalMax:nine?350:finalMax*.8;
       const r=result(top,exam);
       check(exam+' • રોલ 1 પૂરા ગુણ',max+'/'+max+' PASS A1',r.total+'/'+r.max+' '+r.status+' '+r.grade);
       check(exam+' • રોલ 2 ઓછા ગુણ','FAIL',result(low,exam).status);
