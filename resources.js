@@ -321,8 +321,6 @@ const textbookSections = [
 ];
 
 function renderResourceFiltersAndLists() {
-  populateSelectOptions("tbStdFilter", textbookSections.map(x => x.label), "બધા ધોરણ");
-  populateSelectOptions("tbSubFilter", resTextbooks.map(x => x.Subject), "બધા વિષયો");
   populateSelectOptions("bpStdFilter", resBoardPapers.map(x => x.Std), "બધા ધોરણ");
   renderTextbooksList();
   renderBoardPapersList();
@@ -331,14 +329,12 @@ function renderResourceFiltersAndLists() {
 function renderTextbooksList() {
   const box = document.getElementById("textbooksListBox");
   if (!box) return;
-  const std = document.getElementById("tbStdFilter")?.value || "";
-  const sub = document.getElementById("tbSubFilter")?.value || "";
 
   const previous=box.querySelector('details[open]')?.dataset.label;
   const activeMedium=box.querySelector('details[open] [data-medium][aria-pressed=true]')?.dataset.medium;
-  const sections=textbookSections.filter(group=>!std||group.label===std).map(group=>({
+  const sections=textbookSections.map(group=>({
     ...group,
-    books:resTextbooks.filter(book=>book.Std===group.grade && (!sub||book.Subject===sub)
+    books:resTextbooks.filter(book=>book.Std===group.grade
       && (!group.stream||!book.Stream||book.Stream==='Both'||book.Stream===group.stream))
   })).filter(group=>group.books.length);
   box.replaceChildren();
@@ -346,10 +342,11 @@ function renderTextbooksList() {
     box.textContent='કોઈ પાઠ્યપુસ્તક મળ્યું નથી.';
     return;
   }
-  for(const {grade,label,books} of sections){
+  for(const {grade,label,stream,books} of sections){
     const section=document.createElement('details');
     section.dataset.std=grade;
     section.dataset.label=label;
+    if(stream)section.dataset.stream=stream;
     section.innerHTML=`<summary><span></span><small></small><i aria-hidden="true"></i></summary>
       <div class="tb-content">
         <div class="tb-medium" role="group" aria-label="માધ્યમ">
@@ -378,9 +375,9 @@ function renderTextbooksList() {
       if(!section.open)box.querySelectorAll('details[open]').forEach(other=>other.open=false);
     };
     box.append(section);
-    if(std||label===previous||sub&&sections.length===1)section.open=true;
+    if(label===previous)section.open=true;
     const medium=activeMedium||(appData.teacher?.medium==='English'?'English':'Gujarati');
-    selectMedium(sub&&!books.some(book=>inMedium(book,medium))?books[0].Medium:medium);
+    selectMedium(medium);
   }
 }
 

@@ -23,13 +23,17 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     styles = ''.join(re.findall(r'<style[^>]*>(.*?)</style>', (source/'index.html').read_text(), re.S))
-    page.set_content('<style>'+styles+'</style><select id="tbStdFilter"></select><select id="tbSubFilter"></select><div id="textbooksListBox"></div>')
+    html = (source/'index.html').read_text()
+    section_html = re.search(r'<section id="view-textbook".*?</section>',html,re.S).group()
+    page.set_content('<style>'+styles+'</style>'+section_html)
+    assert not page.locator('#view-textbook select').count()
     page.add_script_tag(content='var appData={teacher:{}};'+(source/'resources.js').read_text())
     page.evaluate('csv=>{resTextbooks=parseGvizCSV(csv);renderResourceFiltersAndLists()}', csv)
     labels = ['Standard - 9', 'Standard - 10', '11 - Science', '11 - Arts & Commerce',
               '12 - Science', '12 - Arts & Commerce']
     assert page.locator('summary span').all_text_contents() == labels
-    assert page.locator('#tbStdFilter option').all_text_contents()[1:] == labels
+    colors = page.locator('summary').evaluate_all('nodes=>nodes.map(n=>getComputedStyle(n).backgroundImage)')
+    assert len(set(colors)) == 6
     for width in (360,390,768,1440):
         page.set_viewport_size(dict(width=width,height=800))
         for index,label in enumerate(labels):
@@ -51,15 +55,9 @@ with sync_playwright() as pw:
         if width==390 and os.getenv('BOOK_SHOT'):
             page.locator('#textbooksListBox').screenshot(path=os.environ['BOOK_SHOT'])
         print(width,'PASS')
-    for label in labels:
-        page.select_option('#tbStdFilter', label)
-        page.evaluate('renderTextbooksList()')
-        assert page.locator('details[open] summary span').all_text_contents() == [label]
-    page.select_option('#tbStdFilter','')
-    for subject,stream in [('Economics','Arts & Commerce'),('Physics','Science')]:
-        page.select_option('#tbSubFilter',subject)
-        page.evaluate('renderTextbooksList()')
-        assert '12 - '+stream in page.locator('summary span').all_text_contents()
-        assert all(stream in s for s in page.locator('summary span').all_text_contents())
+    page.locator('summary').last.click()
+    page.evaluate('renderResourceFiltersAndLists()')
+    assert page.locator('details[open] summary span').inner_text() == labels[-1]
+    assert page.locator('details[open] [aria-pressed=true]').inner_text() == 'English Medium'
     assert not errors,errors
     browser.close()

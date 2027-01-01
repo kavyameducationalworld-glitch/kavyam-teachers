@@ -51,6 +51,11 @@
     #boardPapersListBox .bp-subjects summary i {border-color:currentColor}
     #boardPapersListBox .tb-books {padding:8px}
     .tb-content {padding:10px}
+    #textbooksListBox [data-std="9"] summary {background:linear-gradient(112deg,#93341a,#b44a18)}
+    #textbooksListBox [data-std="11"][data-stream="Science"] summary {background:linear-gradient(112deg,#075598,#0876b5)}
+    #textbooksListBox [data-std="12"][data-stream="Science"] summary {background:linear-gradient(112deg,#143572,#1858a3)}
+    #textbooksListBox [data-std="11"][data-stream="Arts-Commerce"] summary {background:linear-gradient(112deg,#7836ad,#9945b0)}
+    #textbooksListBox [data-std="12"][data-stream="Arts-Commerce"] summary {background:linear-gradient(112deg,#481c78,#703097)}
     #textbooksListBox summary small, #textbooksListBox summary i {flex-shrink:0;white-space:nowrap}
     @media(max-width:420px) {
       #textbooksListBox summary {padding:14px 10px;gap:8px;font-size:14px}
@@ -690,14 +695,6 @@
             <div class="flex items-center justify-between">
               <h2 class="text-sm md:text-base font-extrabold text-indigo-950">📚 પાઠ્યપુસ્તકો (Textbooks)</h2>
               <button type="button" onclick="loadHomeResources(true)" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">↻ રિફ્રેશ</button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-xl">
-              <select id="tbStdFilter" onchange="renderTextbooksList()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold min-h-[42px]">
-                <option value="">બધા ધોરણ</option>
-              </select>
-              <select id="tbSubFilter" onchange="renderTextbooksList()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold min-h-[42px]">
-                <option value="">બધા વિષયો</option>
-              </select>
             </div>
             <div id="textbooksListBox">
               <p class="text-xs text-slate-400 text-center py-4 md:col-span-2">લોડ થઈ રહ્યું છે...</p>
@@ -1619,7 +1616,7 @@ const isLocked = isCurrentDateLocked();
   <script src="./tax-engine.js?v=1"></script>
   <script src="./income-tax.js?v=menu11"></script>
   <script src="./govt-duty.js?v=portal10"></script>
-  <script src="./resources.js?v=sections21"></script>
+  <script src="./resources.js?v=sections22"></script>
   <script src="./bulk.js?v=1"></script>
   <script src="./register.js?v=address14"></script>
 </body>
