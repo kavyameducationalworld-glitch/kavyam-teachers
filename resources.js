@@ -335,7 +335,8 @@ function renderTextbooksList() {
   }
 
   const previous=box.querySelector('details[open]')?.dataset.std;
-  const activeMedium=box.querySelector('[aria-pressed="true"]')?.dataset.medium;
+  const activeMedium=box.querySelector('details[open] [data-medium][aria-pressed=true]')?.dataset.medium;
+  const activeStream=box.querySelector('details[open] [data-stream][aria-pressed=true]')?.dataset.stream;
   const standards=[...new Set([...(std||sub?[]:['9','10','11','12']),...filtered.map(x=>x.Std)])]
     .sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
   box.replaceChildren();
@@ -343,38 +344,55 @@ function renderTextbooksList() {
     const books=filtered.filter(item=>item.Std===grade);
     const section=document.createElement('details');
     section.dataset.std=grade;
+    const senior=grade==='11'||grade==='12';
     section.innerHTML=`<summary><span></span><small></small><i aria-hidden="true"></i></summary>
       <div class="tb-content">
         <div class="tb-medium" role="group" aria-label="માધ્યમ">
           <button type="button" data-medium="Gujarati">ગુજરાતી માધ્યમ</button>
           <button type="button" data-medium="English">English Medium</button>
         </div>
+        ${senior ? `<div class="tb-stream" role="group" aria-label="પ્રવાહ">
+          <button type="button" data-stream="Science">Science</button>
+          <button type="button" data-stream="Arts-Commerce">Arts-Commerce</button>
+        </div>` : ''}
         <div class="tb-books" aria-live="polite"></div>
       </div>`;
     section.querySelector('summary span').textContent='ધોરણ '+(grade||'–');
     const count=books.filter(b=>{const id=extractDriveFileId(b.DriveLink);return id&&id!=='YOUR_FILE_ID'}).length;
     section.querySelector('small').textContent=count+' PDF';
     const buttons=section.querySelectorAll('.tb-medium button'),list=section.querySelector('.tb-books');
-    function selectMedium(medium){
+    const streams=section.querySelectorAll('.tb-stream button');
+    let medium=activeMedium||(appData.teacher?.medium==='English'?'English':'Gujarati');
+    let stream=activeStream||(/^(11|12)$/.test(appData.teacher?.std)&&appData.teacher?.stream==='General'
+      ?'Arts-Commerce':'Science');
+    const inMedium=b=>[medium.toLowerCase(),'both'].includes((b.Medium||'Gujarati').toLowerCase());
+    const inStream=b=>!senior||!b.Stream||b.Stream==='Both'||b.Stream===stream;
+    function renderSelection(autoSelect){
+      if(autoSelect&&sub&&books.length&&!books.some(inMedium)){
+        medium=books[0].Medium||'Gujarati';
+      }
+      const available=books.filter(inMedium);
+      if(autoSelect&&sub&&available.length&&!available.some(inStream)){
+        stream=available[0].Stream;
+      }
       buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.medium===medium)));
-      const matching=books.filter(b=>{
-        const category=(b.Medium||'Gujarati').trim().toLowerCase();
-        return category===medium.toLowerCase()||category==='both';
-      });
+      streams.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stream===stream)));
+      const matching=available.filter(inStream);
       renderPdfItems(list,matching,false);
       if(!matching.length){
         const note=document.createElement('p');
-        note.textContent=medium==='English'?'No English medium books available yet.':'ગુજરાતી માધ્યમનાં પુસ્તકો હજી ઉપલબ્ધ નથી.';
+        note.textContent=medium==='English'?'No books for this selection.':'આ પસંદગી માટે પુસ્તક ઉપલબ્ધ નથી.';
         list.append(note);
       }
     }
-    buttons.forEach(b=>b.onclick=()=>selectMedium(b.dataset.medium));
+    buttons.forEach(b=>b.onclick=()=>{medium=b.dataset.medium;renderSelection(false);});
+    streams.forEach(b=>b.onclick=()=>{stream=b.dataset.stream;renderSelection(false);});
     section.querySelector('summary').onclick=()=>{
       if(!section.open)box.querySelectorAll('details[open]').forEach(other=>other.open=false);
     };
     box.append(section);
     if(std||grade===previous||sub&&standards.length===1)section.open=true;
-    selectMedium(grade===previous&&activeMedium?activeMedium:appData.teacher?.medium==='English'?'English':'Gujarati');
+    renderSelection(senior);
   }
 }
 
