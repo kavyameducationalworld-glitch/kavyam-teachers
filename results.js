@@ -101,7 +101,7 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
 
   const studentSubs = allSubs.filter(s => s.match(student));
   if(nine){
-    const slot=sub=>sub.kind==="trade"?ninthSlot(student):sub.slot;
+    const slot=sub=>sub.kind==="trade"?ninthSlot(student):sub.id==="MUSIC"?musicSlot(student):sub.slot;
     studentSubs.sort((a,b)=>slot(a)-slot(b));
   }else studentSubs.sort((a,b)=>subjectSlot(student,a)-subjectSlot(student,b));
   const result = {
@@ -121,7 +121,7 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
     grace: 0
   };
 
-  let incomplete = (nine ? annual && !!ninthSlot(student) : appData.teacher.stream==="Vocational") && !studentSubs.some(x=>x.kind==="trade"), absCount = 0, entries = 0;
+  let incomplete = (nine ? annual && !!ninthSlot(student) : board && appData.teacher.stream==="Vocational") && !studentSubs.some(x=>x.kind==="trade"), absCount = 0, entries = 0;
 
   for (const sub of studentSubs) {
     const getVal = ex => {
@@ -131,33 +131,19 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
     };
 
     const o = { id: sub.id, name: nine ? sub.name : studentSubjectLabel(student,sub), kind: sub.kind };
-    o.gradeOnly = std==="10" && sub.kind==="trade";
-    if (sub.kind==="trade" && annual) {
-      const th = getStudentMarkVal(student.id,exam+" Theory / "+sub.id);
-      const pr = getStudentMarkVal(student.id,exam+" Practical / "+sub.id);
-      if (annual && (Object.hasOwn(overrides,"Annual / "+sub.id) || mainCorrection9(student.id,"Annual / "+sub.id))) o.name += " · સુધારેલ કુલ";
-      else if (th!=="" || pr!=="") o.name += " · Th "+(th||"–")+"/"+(nine?40:50)+" + Pr "+(pr||"–")+"/"+(nine?40:30);
-    }
-
+    o.gradeOnly = sub.kind!=="core";
     if (!isFinal) {
-      if (nine && sub.kind !== "core") continue;
-      let v = getVal(exam);
-      if (blank(v) && !nine && sub.kind === "opt") {
-        const th = getStudentMarkVal(student.id, `${exam} Theory / ${sub.id}`);
-        const pr = getStudentMarkVal(student.id, `${exam} Practical / ${sub.id}`);
-        if (th === "AB" || pr === "AB") v = "AB";
-        else if (!blank(th) && !blank(pr)) v = String(Number(th) + Number(pr));
-      }
+      if (sub.kind !== "core") continue;
+      const v=getVal(exam);
       // Attendance is independent of whether the whole result is ready.
       if (exam === "First") {
         const recorded = x => !blank(x) && String(x).trim() !== "" && Number.isFinite(Number(x));
-        o.attended = recorded(v) || (sub.kind !== "core" && ["Theory", "Practical"].some(part =>
-          recorded(getStudentMarkVal(student.id, exam+" "+part+" / "+sub.id))));
+        o.attended = recorded(v);
       }
       if (blank(v)) incomplete = true;
       o.max = sub.maxFor(exam);
       o.mark = blank(v) ? null : (v === "AB" ? "AB" : Number(v));
-      const passMin = sub.kind === "opt" ? 33 : (nine ? 17 : 26);
+      const passMin = nine ? 17 : 26;
       o.fail = o.mark === "AB" || (o.mark !== null && o.mark < passMin);
       if (o.mark === "AB") absCount++;
       entries++;
@@ -178,24 +164,22 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
         o.need = Math.max(0, 33 - o.mark);
         o.fail = o.need > 0;
       }
-    } else if (sub.kind === "opt") {
-      o.th = getStudentMarkVal(student.id, `Board Theory / ${sub.id}`);
-      o.pr = getStudentMarkVal(student.id, `Board Practical / ${sub.id}`);
-      if (!o.th || !o.pr) incomplete = true;
-      o.fail = [o.th, o.pr].some(v => ["AB", "E1", "E2"].includes(v));
+    } else if (o.gradeOnly) {
+      Object.assign(o,electiveGrades(student.id,sub));
+      if(!o.th||!o.pr)incomplete=true;
     } else {
       o.board = getVal("Board");
       o.internal = getVal("Internal");
       o.rev = getVal("Revised");
       o.finalInt = blank(o.rev) ? o.internal : o.rev;
-      o.grace = !o.gradeOnly && boardGraceList.includes(sub.id);
+      o.grace = boardGraceList.includes(sub.id);
       entries++;
       if (o.board === "AB") absCount++;
       if (blank(o.board) || blank(o.finalInt)) {
         incomplete = true;
       } else {
         o.mark = num(o.board) + num(o.finalInt);
-        o.fail = !o.grace && ((sub.kind !== "trade" && num(o.board) < 26) || o.mark < 33);
+        o.fail = !o.grace && (num(o.board) < 26 || o.mark < 33);
         o.grade = o.board === "AB" ? "AB" : o.grace ? "D" : o.fail ? (o.mark > 20 ? "E1" : "E2") : resGrade(o.mark);
       }
     }
@@ -203,7 +187,7 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
   }
 
   const ss = result.subjects;
-  const core = ss.filter(s => s.kind !== "opt" && !s.gradeOnly);
+  const core = ss.filter(s => s.kind === "core");
   if (!ss.length) return result;
   if (exam === "First") result.appeared = ss.some(s => s.attended);
   if (nine && exam === "Second" && absCount > 0) return { ...result, status: "Absent" };
@@ -230,6 +214,10 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
       s.ach = passed ? Math.min(left, s.need || 0) : 0;
       left -= s.ach;
       s.grace = passed ? (s.need || 0) - s.ach : 0;
+    }
+    for(const s of ss.filter(s=>s.gradeOnly&&passed&&s.need)){
+      s.grade=resGrade(s.mark+s.ach+s.grace);
+      s.fail=false;
     }
     result.missing = missing;
     result.allowed = a;
@@ -379,7 +367,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
   let f1 = 0, f2 = 0, f3 = 0, fMore = 0, fTotal = 0;
   computed.forEach(r => {
     if (r.status === "Absent" || r.status === "PENDING") return;
-    const fc = r.subjects.filter(s => s.kind !== "opt" && s.fail).length;
+    const fc = r.status==="FAIL" ? r.subjects.filter(s => s.fail).length : 0;
     if (fc === 1) f1++;
     else if (fc === 2) f2++;
     else if (fc === 3) f3++;
@@ -388,7 +376,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
   });
 
   const subStats = subsList.map(sub => {
-    const elective = resExam === "Board" && sub.kind === "opt";
+    const elective = resExam === "Board" && sub.kind !== "core";
     const gradeCounts = () => Object.fromEntries(gradesOrder.map(g => [g, 0]));
     const gMap = gradeCounts(), practical = elective ? gradeCounts() : null;
     let p = 0, f = 0, absentCount = 0, pendingCount = 0;
@@ -422,7 +410,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
 
   const finalExam = ["Annual","Board"].includes(resExam);
   const mixedMax=new Set(computed.map(r=>r.max).filter(Boolean)).size>1;
-  const maxOutOf = computed.find(r => r.max)?.max || ((String(t.std)==="9"?7:6) + (t.stream==="Vocational" && String(t.std)==="9" && finalExam ? 1:0)) * (finalExam?100:String(t.std)==="9"?50:80);
+  const maxOutOf = computed.find(r => r.max)?.max || (String(t.std)==="9"?7:6) * (finalExam?100:String(t.std)==="9"?50:80);
 
   return `
     <div class="res-summary-page ${resExam === "Board" ? "res-board-summary" : ""} bg-white rounded-2xl border-2 border-slate-800 p-3 space-y-2.5 text-[11px]">
@@ -599,11 +587,11 @@ function renderClassResultTable(computed, allSubs = []) {
               const subCells = subsList.map(sub => {
                 const sObj = r.subjects.find(x => x.id === sub.id);
                 if (!sObj) return `<td class="py-1.5 px-1 border border-slate-200 text-slate-300">–</td>`;
-                if (resExam === "Board" && sObj.kind === "opt") {
+                if (resExam === "Board" && sObj.gradeOnly) {
                   const txt = (sObj.th || sObj.pr) ? `${sObj.th || "-"}/${sObj.pr || "-"}` : "–";
                   return `<td class="py-1.5 px-1 border border-slate-200 ${sObj.fail ? "text-rose-600 bg-rose-50 font-extrabold" : "font-semibold"}">${txt}</td>`;
                 }
-                if (sObj.kind === "opt" || sObj.gradeOnly) {
+                if (sObj.gradeOnly) {
                   const gr = sObj.grade || (sObj.mark === "AB" ? "AB" : "–");
                   return `<td class="py-1.5 px-1 border border-slate-200 ${sObj.fail ? "text-rose-600 bg-rose-50 font-extrabold" : "font-extrabold text-indigo-800"}">${gr}</td>`;
                 }
@@ -710,6 +698,9 @@ function renderSingleStudentResult(student, r, allSubs) {
           </thead>
           <tbody>
             ${r.subjects.map(s => {
+              if(isAnnual && s.gradeOnly){
+                return `<tr><td class="border text-left px-2">${s.name}</td><td colspan="7" class="border">–</td><td class="border font-bold">${s.grade||"–"}</td></tr>`;
+              }
               if (isAnnual) {
                 const v = s.values || [];
                 const [f, sc, an, it] = s.kind === "core" ? v : ["–", "–", v[0] || "–", v[1] || "–"];
@@ -726,11 +717,8 @@ function renderSingleStudentResult(student, r, allSubs) {
                     <td class="py-1.5 px-1.5 font-extrabold border">${s.grade || "–"}</td>
                   </tr>`;
               }
-              if (isBoard && s.gradeOnly) {
-                return `<tr><td class="py-1.5 px-2 text-left font-bold border">${s.name}</td><td colspan="3" class="border">–</td><td class="border font-bold">${s.grade||"–"}</td><td class="border no-print">–</td></tr>`;
-              }
               if (isBoard) {
-                if (s.kind === "opt") {
+                if (s.gradeOnly) {
                   return `<tr><td class="py-1.5 px-2 text-left font-bold border">${s.name}</td><td colspan="4" class="py-1.5 border">Theory: <b>${s.th || "–"}</b> | Practical: <b>${s.pr || "–"}</b></td><td class="border no-print">–</td></tr>`;
                 }
                 return `
@@ -748,7 +736,7 @@ function renderSingleStudentResult(student, r, allSubs) {
                     </td>
                   </tr>`;
               }
-              if (s.kind === "opt" || s.gradeOnly) {
+              if (s.gradeOnly) {
                 return `
                   <tr>
                     <td class="py-1.5 px-2 text-left font-bold border">${s.name}</td>
@@ -889,6 +877,9 @@ function calcSubjectInternalRow(student, sub) {
   if (i2 !== "" && i2 != null) s5 = i2 === "AB" ? 0 : Number(i2);
   else if (rawS !== "" && rawS != null) s5 = rawS === "AB" ? 0 : (Number(rawS) * 5) / (maxS || 80);
 
+  if(sub.kind!=="core"){
+    return {f5:i1,s5:i2,hw:i3,act:i4,total:savedTot};
+  }
   const hasAnyExam = f5 !== null || s5 !== null;
   let hw = (i3 !== "" && i3 != null) ? (i3 === "AB" ? 0 : Number(i3)) : (hasAnyExam && window.intAutoHwAct ? 5 : null);
   let act = (i4 !== "" && i4 != null) ? (i4 === "AB" ? 0 : Number(i4)) : (hasAnyExam && window.intAutoHwAct ? 5 : null);
@@ -984,10 +975,10 @@ function buildSubjectInternalSheetHTML(students, allSubs, subKey) {
         <thead>
           <tr class="bg-slate-100 font-extrabold text-slate-900">
             <th class="border border-slate-800 py-1.5 px-2">Roll No</th>
-            <th class="border border-slate-800 py-1.5 px-2">FIRST (5)</th>
-            <th class="border border-slate-800 py-1.5 px-2">SECOND (5)</th>
-            <th class="border border-slate-800 py-1.5 px-2">H.W. (5)</th>
-            <th class="border border-slate-800 py-1.5 px-2">ACT. (5)</th>
+            <th class="border border-slate-800 py-1.5 px-2">${def.opt||def.trade?"Part 1":"FIRST"} (5)</th>
+            <th class="border border-slate-800 py-1.5 px-2">${def.opt||def.trade?"Part 2":"SECOND"} (5)</th>
+            <th class="border border-slate-800 py-1.5 px-2">${def.opt||def.trade?"Part 3":"H.W."} (5)</th>
+            <th class="border border-slate-800 py-1.5 px-2">${def.opt||def.trade?"Part 4":"ACT."} (5)</th>
             <th class="border border-slate-800 py-1.5 px-2 bg-indigo-50">TOTAL (20)</th>
           </tr>
         </thead>

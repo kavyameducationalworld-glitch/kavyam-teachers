@@ -62,7 +62,7 @@ const ReportCentre = (() => {
       for(const r of rows){
         const item=r.subjects.find(x=>x.id===sub.id);
         if(!item)continue;
-        const optional=sub.kind==='opt';
+        const optional=sub.kind!=='core';
         for(const part of optional?['th','pr']:['']){
           const label=studentSubjectLabel(r.student,sub)+(part==='th'?' Th':part?' Pr':'');
           if(!subjects.has(label))subjects.set(label,[]);
@@ -141,7 +141,15 @@ const ReportCentre = (() => {
       return printInternalHTML(pages.join(''),'portrait',title);
     }
     const pages=subs.map(sub=>{
-      const split=sub.kind==='trade'||isClassSplit50(sub,exam)||(sub.kind==='opt'&&exam==='Board');
+      const split=isSplitExam(sub,exam);
+      if(split && exam==='Board'){
+        const practical=splitLimits(sub,false)[1];
+        return sheet(sub.name+' • '+title,table(['Sr. No.','Roll No.','G.R. No.','Name','Seat No.','Th /50','Int /20','Pr /'+practical,'Th Grade','Pr Grade'],
+          number(sub.students.map(s=>{
+            const {th,pr}=electiveGrades(s.id,sub);
+            return [s.roll,s.grNo,s.name,boardNumber(s),...['Board Theory','Internal','Board Practical'].map(part=>getStudentMarkVal(s.id,part+' / '+sub.id)),th,pr];
+          }))));
+      }
       const rows=sub.students.map(s=>{
         const get=key=>getStudentMarkVal(s.id,key+' / '+sub.id);
         const key=exam+' / '+sub.id;
@@ -200,9 +208,9 @@ const ReportCentre = (() => {
     const count=fn=>students.filter(fn).length;
     const missing=[
       ['અધૂરાં પરિણામ',rows.filter(r=>r.status==='PENDING').length],
-      ['આંતરિક ગુણ',count(s=>subs.some(sub=>sub.match(s)&&(nine||sub.kind!=='opt')&&
+      ['આંતરિક ગુણ',count(s=>subs.some(sub=>sub.match(s)&&
         !String(getStudentMarkVal(s.id,'Internal / '+sub.id)??'').trim()&&
-        (nine||!String(getStudentMarkVal(s.id,'Revised / '+sub.id)??'').trim())))],
+        (nine||sub.kind!=='core'||!String(getStudentMarkVal(s.id,'Revised / '+sub.id)??'').trim())))],
       ['કેટેગરી',count(s=>!CATEGORIES.includes(s.category))],['લિંગ',count(s=>!studentGender(s.gender))],
       ['મોબાઇલ',count(s=>!phone(s))],['સરનામું',count(s=>!s.address)],
       ['સીટ નંબર',nine?0:count(s=>!boardNumber(s))]

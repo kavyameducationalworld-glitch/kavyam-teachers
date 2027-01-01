@@ -43,10 +43,10 @@ with sync_playwright() as pw:
               const subs=getClassSubjects(),student=appData.students[0];
               return ['First','Second','Board'].map(e=>{
                 const r=computeStudentResult(student,subs,e);
-                return [r.total,r.max,r.subjects.filter(x=>x.gradeOnly).map(x=>x.grade)];
+                return [r.total,r.max,r.subjects.filter(x=>x.gradeOnly).map(x=>x.th)];
               });
             }""")
-            assert check==[[m,m,['A1'] if voc else []] for m in [480,480,600]],check
+            assert check==[[m,m,(['A1']*(2 if voc else 1)) if m==600 else []] for m in [480,480,600]],check
             for i,opt in enumerate(['P.T.','Music','Drawing','Computer']):
                 p.evaluate("openStudentFormModal('demo_1')")
                 p.select_option('#fThirdLang','હિન્દી' if i%2 else 'સંસ્કૃત')

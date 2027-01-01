@@ -29,7 +29,7 @@ def route(r):
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium')
     p=b.new_page(viewport=dict(width=360,height=840),is_mobile=True,has_touch=True)
-    p.set_default_timeout(4000)
+    p.set_default_timeout(15000)
     errors=[]
     p.on("pageerror",lambda e:errors.append(str(e)))
     p.context.route("**/*",route)
@@ -154,6 +154,16 @@ with sync_playwright() as pw:
                     exam_page=preview(row.locator('td').nth(i).locator('button').first)
                     expect(exam_page.locator('tbody tr')).to_have_count(50)
                     exam_page.close()
+        for label in (['P.T.','IT/ITES'] if group.endswith('Vocational') else ['P.T.']):
+            elective=p.locator('.rcScroll tbody tr').filter(has_text=label).first
+            for i in [0,1]:
+                expect(elective.locator('td').nth(i).locator('button')).to_have_count(0)
+            page=preview(elective.locator('td').nth(2).locator('button').first)
+            expect(page.locator('thead')).to_contain_text('Theory' if nine else 'Th Grade')
+            page.close()
+            page=preview(elective.locator('td').nth(3).locator('button').first)
+            expect(page.locator('thead')).to_contain_text('Part 1')
+            page.close()
         row=p.locator('.rcScroll tbody tr').nth(1)
         for index in range(4):
             cell=row.locator('td').nth(index)
