@@ -1623,8 +1623,11 @@ function exportCanvasImagesToA4PDF(imgs, filename) {
   obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
   obj(2, `<< /Type /Pages /Count ${imgs.length} /Kids [${imgs.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] >>`);
   imgs.forEach((img, i) => {
-    const n = 3 + i * 3, cmd = "q 595.28 0 0 841.89 0 0 cm /Im Do Q";
-    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`);
+    const n = 3 + i * 3;
+    // Vector text stays crisp at 7pt. Right edge sits 7mm inside the A4 page.
+    const cmd = `q 595.28 0 0 841.89 0 0 cm /Im Do Q
+BT /Credit 7 Tf 0.4 g 459 20 Td (${schoolCredit}) Tj ET`;
+    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /Credit << /Type /Font /Subtype /Type1 /BaseFont /Times-Italic >> >> /XObject << /Im ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`);
     obj(n + 1, `<< /Type /XObject /Subtype /Image /Width 1800 /Height 2546 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n${img}\nendstream`);
     obj(n + 2, `<< /Length ${cmd.length} >>\nstream\n${cmd}\nendstream`);
   });
@@ -1650,7 +1653,6 @@ async function downloadSubjectBookPDF(bookId, title) {
   const passCount = present.filter(r => !mkIsFail(sbRowTotal(t, r), t.max)).length;
   const imgs = [];
   const red = "#cf1535", pink = "#e11d48";
-  const pageTotal = Math.max(1, Math.ceil(b.n / 70));
 
   for (let start = 0; start < b.n; start += 70) {
     const c = document.createElement("canvas");
@@ -1717,9 +1719,6 @@ async function downloadSubjectBookPDF(bookId, title) {
     box(0, y, 690, 88, `Examiner's Name:   ${appData.teacher.name || ""}`, 20);
     box(690, y + 35, 414, 53, "Signature: ______________________", 19);
 
-    await portalLogo.decode().catch(()=>{});
-    drawPrintBrand(g, 0, 1565, 1104, 42, `Page ${1 + start / 70} / ${pageTotal}`);
-
     imgs.push(atob(c.toDataURL("image/jpeg", 0.95).split(",")[1]));
   }
 
@@ -1741,7 +1740,6 @@ async function downloadSubjectBookInternalPDF(bookId) {
 
   const imgs = [];
   const red = "#cf1535", pink = "#e11d48";
-  const pageTotal = Math.max(1, Math.ceil(b.n / 70));
 
   for (let start = 0; start < b.n; start += 70) {
     const c = document.createElement("canvas");
@@ -1792,9 +1790,6 @@ async function downloadSubjectBookInternalPDF(bookId) {
     const y = 172 + 35 * h + 20;
     box(0, y, 650, 72, `Examiner's Name:   ${appData.teacher.name || ""}`, 20);
     box(650, y, 454, 72, "Signature: ______________________", 19);
-
-    await portalLogo.decode().catch(()=>{});
-    drawPrintBrand(g, 0, 1565, 1104, 42, `Page ${1 + start / 70} / ${pageTotal}`);
 
     imgs.push(atob(c.toDataURL("image/jpeg", 0.95).split(",")[1]));
   }
