@@ -165,7 +165,7 @@
 <style>.class-only-nav.hidden,[hidden]{display:none!important} #roleWelcome::backdrop{background:#071531bb} #classTeacherOnlyFields select:disabled,#tRole:disabled,#tDiv:disabled{background:#eef2f7;color:#334155}</style>
 <link rel="stylesheet" href="./master.css?v=berry1">
   <link rel="stylesheet" href="./register.css?v=address14">
-  <link rel="stylesheet" href="./govt-duty.css?v=portal10">
+  <link rel="stylesheet" href="./govt-duty.css?v=leave1">
   <link rel="stylesheet" href="./income-tax.css?v=menu11">
   <link rel="stylesheet" href="./portal-menu.css?v=register12">
 <style>
@@ -273,7 +273,7 @@
           <span>📚</span><span>Study Material</span>
         </button>
         <button onclick="switchMainTab('govtduty')" id="sideBtn-govtduty" class="side-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
-          <span>🏛️</span><span>Govt. Duty</span>
+          <span>🏛️</span><span>Govt. Duty &amp; Leave</span>
         </button>
         <button onclick="switchMainTab('incomeTax')" id="sideBtn-incomeTax" class="side-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-900/70 hover:bg-indigo-800 transition">
           <span>₹</span><span>Salary &amp; Tax</span>
@@ -324,7 +324,7 @@
         <section id="view-salary" class="tab-view hidden">
           <article class="portalPanel"><h2>Salary • પગાર</h2>
             <p id="salaryIdentity"></p>
-            <p>પગારનું ફોર્મેટ નક્કી થયા પછી અહીં માસિક પગારની એન્ટ્રી ઉમેરીશું.</p>
+            <div id="salaryLedger"></div>
           </article>
         </section>
         <section id="view-profile" class="tab-view hidden">
@@ -779,7 +779,7 @@
         </button>
         <button onclick="switchMainTab('govtduty')" id="navBtn-govtduty" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
           <span class="text-sm leading-none">🏛️</span>
-          <span class="mob-nav-lbl mt-0.5 truncate max-w-full">Govt. Duty</span>
+          <span class="mob-nav-lbl mt-0.5 truncate max-w-full">Govt. Duty &amp; Leave</span>
         </button>
         <button onclick="switchMainTab('incomeTax')" id="navBtn-incomeTax" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-slate-800 text-slate-200 font-bold">
           <span class="text-sm leading-none">₹</span>
@@ -888,6 +888,7 @@
 
     let adminExpires=0;
     function logoutUser(remote=false) {
+      window.clearDutyView?.();
       window.PortalMenu?.clear();
       window.TaxDesk?.clear();
       window.PrivateProfile?.clear();
@@ -907,6 +908,7 @@
     }
 
     async function enterApp() {
+      window.clearDutyView?.();
       window.PortalMenu?.clear();
       window.TaxDesk?.clear();
       window.PrivateProfile?.clear();
@@ -1608,11 +1610,11 @@ const isLocked = isCurrentDateLocked();
     <button class="mt-4" onclick="this.closest('dialog').close();logoutUser()">લૉગઆઉટ</button>
   </dialog>
   <!-- MODULES -->
-  <link rel="stylesheet" href="./private-profile.css?v=duration1">
+  <link rel="stylesheet" href="./private-profile.css?v=salary1">
   <script src="./experience.js?v=duration1"></script>
   <script src="./private-drive.js?v=1"></script>
   <script src="./portal-menu.js?v=11"></script>
-  <script src="./private-profile.js?v=menu11"></script>
+  <script src="./private-profile.js?v=salary1"></script>
   <script src="./teacher-pin.js?v=1"></script>
   <script src="./print-brand.js?v=2"></script>
   <script src="./dates.js?v=1"></script>
@@ -1631,7 +1633,7 @@ const isLocked = isCurrentDateLocked();
   <script src="./reports.js?v=portal10"></script>
   <script src="./tax-engine.js?v=1"></script>
   <script src="./income-tax.js?v=menu11"></script>
-  <script src="./govt-duty.js?v=portal10"></script>
+  <script src="./govt-duty.js?v=leave1"></script>
   <script src="./resources.js?v=sections22"></script>
   <script src="./bulk.js?v=1"></script>
   <script src="./register.js?v=address14"></script>

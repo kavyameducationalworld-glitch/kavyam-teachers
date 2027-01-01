@@ -14,3 +14,24 @@
 #govtDutyHost [data-duty]:hover{outline:2px solid currentColor}
 .dutyHint{font-size:12px;color:#475569}
 @media (min-width:1280px){.dutyHint{display:none}}
+#govtDutyHost .leaveBar{display:grid;grid-template-columns:repeat(7,1fr);background:#153354;color:white;border-radius:14px;overflow:hidden;text-align:center;font-size:13px}
+.leaveBar strong{grid-column:1/-1;padding:9px;background:#102644}
+.leaveBar span{padding:10px 2px;border:1px solid #ffffff15}
+.leaveBar b{display:block;font-size:21px;color:#a5ebff}
+.leaveBar span:nth-of-type(3){background:#076859}
+.leaveBar span:nth-of-type(3) b{color:white}
+#govtDutyHost .leaveForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;padding:12px;background:#f1f6fc;border-radius:14px;font-size:14px;font-weight:600}
+.leaveForm label{min-width:0}
+.leaveForm :is(select,input:not([type=checkbox])){display:block;width:100%;min-width:0;background:white;border:1px solid #a5b5cf;padding:9px;border-radius:9px}
+.leaveForm span{display:block;margin-top:8px}
+.leaveForm output{font-size:20px;color:#115e59}
+.leaveForm :is(div,label:last-of-type){grid-column:1/-1}
+.leaveForm [role=alert]{color:#a21b27}
+.leaveForm [role=alert]:empty{display:none}
+.leaveForm button{background:#4338ca;color:white;padding:11px 18px;border-radius:10px}
+.leaveForm button:last-child{background:#334155}
+@media(max-width:700px){
+ #govtDutyHost .leaveBar{grid-template-columns:repeat(12,1fr);font-size:12px}
+ .leaveBar span{grid-column:span 3}
+ .leaveBar span:nth-of-type(-n+3){grid-column:span 4}
+}

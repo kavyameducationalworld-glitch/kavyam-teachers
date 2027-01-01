@@ -8,7 +8,8 @@ const DUTY_TABS = [
   { key: "election", label: "🗳️ Election Duty", printTitle: "ELECTION DUTY DETAILS" },
   { key: "blo", label: "📋 BLO", printTitle: "BLO (BOOTH LEVEL OFFICER) DETAILS" },
   { key: "hlo", label: "🏠 HLO", printTitle: "HLO (HOUSE LISTING OFFICER / CENSUS) DETAILS" },
-  { key: "otherDuty", label: "📌 અન્ય સરકારી ફરજ", printTitle: "અન્ય સરકારી ફરજ વિગત (OTHER GOVT. DUTY)" }
+  { key: "otherDuty", label: "📌 અન્ય સરકારી ફરજ", printTitle: "અન્ય સરકારી ફરજ વિગત (OTHER GOVT. DUTY)" },
+  { key: "leave", label: "📅 રજા નોંધ", printTitle: "રજા નોંધ" }
 ];
 
 const DUTY_ROLE_OPTIONS = {
@@ -138,6 +139,13 @@ function openScanPreview(recordId, docKey) {
   win.document.close();
 }
 
+function clearDutyView() {
+  activeDutySubTab = "training";
+  dutyFormOpen = false;
+  editingDutyId = null;
+  document.getElementById("govtDutyHost")?.replaceChildren();
+}
+
 function switchDutySubTab(sub) {
   if (!DUTY_TABS.some(t => t.key === sub)) return;
   activeDutySubTab = sub;
@@ -181,9 +189,75 @@ function toggleBloOngoing() {
   }
 }
 
+const leaveTypes = ["CL","DL","EL","Special","EDL"];
+const clLimit = 15;
+
+function leavePeriod() {
+  const year = String(appData.teacher?.year || "").replace(/[૦-૯]/g, d => "૦૧૨૩૪૫૬૭૮૯".indexOf(d));
+  const match = year.match(/\b(\d{4})\b/);
+  const today = new Date();
+  const start = match ? Number(match[1]) : today.getFullYear() - (today.getMonth() < 5 ? 1 : 0);
+  return {min:start+"-06-01", max:(start+1)+"-05-31", label:"1 જૂન "+start+" – 31 મે "+(start+1)};
+}
+
+function leaveSummary(items, print=false) {
+  const totals = leaveTypes.map(type => items.reduce((n,r) => n + (r.role===type ? Number(r.days) : 0),0));
+  const cells = [["CL મળવાપાત્ર",clLimit],["CL લીધેલી",totals[0]],["CL બાકી",clLimit-totals[0]],
+    ...leaveTypes.slice(1).map((type,i)=>[type,totals[i+1]])];
+  if (print) return '<p style="text-align:center">'+cells.map(([k,v])=>k+' '+v).join(' | ')+'</p>';
+  return `<div class="leaveBar"><strong>રજા નોંધ · ${leavePeriod().label}</strong>
+    ${cells.map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join("")}</div>`;
+}
+
+function leaveForm(r) {
+  const {min,max} = leavePeriod();
+  return `<form class="leaveForm" onsubmit="saveLeave(event)" oninput="updateLeaveDays(this)">
+    <label>રજાનો પ્રકાર<select name="kind">${leaveTypes.map(t=>`<option ${t===r?.role?'selected':''}>${t}</option>`).join("")}</select></label>
+    <label>તારીખથી<input type="date" required name="start" min="${min}" max="${max}" value="${dutyEsc(r?.fromDate)}"></label>
+    <label>તારીખ સુધી<input type="date" required name="end" min="${min}" max="${max}" value="${dutyEsc(r?.toDate)}"></label>
+    <label>દિવસ <output name="count">${dutyEsc(r?.days || '–')}</output>
+    <span><input type="checkbox" name="half" ${Number(r?.days)%1 ? 'checked':''}> <b>½ દિવસ</b> <small>(એકથી વધુ દિવસ હોય તો કુલમાંથી ½ ઓછો)</small></span></label>
+    <label>કારણ<input name="reason" required maxlength="500" value="${dutyEsc(r?.remarks)}"></label>
+    <div role="alert"></div><div><button>સાચવો</button> <button type="button" onclick="toggleDutyForm()">રદ કરો</button></div>
+  </form>`;
+}
+
+function updateLeaveDays(form) {
+  const f = form.elements;
+  if (f.start.value && !f.end.value) f.end.value = f.start.value;
+  f.end.min = f.start.value || leavePeriod().min;
+  const days = 1 + (f.end.valueAsNumber - f.start.valueAsNumber)/86400000 - (f.half.checked ? 0.5 : 0);
+  f.count.value = days > 0 ? days : "–";
+  form.querySelector('[role=alert]').textContent = "";
+  return days;
+}
+
+async function saveLeave(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const f = form.elements;
+  const days = updateLeaveDays(form);
+  const role = f.kind.value;
+  const remarks = f.reason.value.trim();
+  const error = message => { form.querySelector('[role=alert]').textContent = message; };
+  if (!form.reportValidity() || !(days>0) || !leaveTypes.includes(role)) return;
+  if (!remarks) return error("રજાનું કારણ લખો.");
+  const items = getSortedDutyItems("leave");
+  const old = items.find(r=>r.id===editingDutyId);
+  if (editingDutyId && !old) return error("વર્ષ બદલાયું છે. નોંધ ફરી ખોલો.");
+  const used = items.reduce((n,r)=>n+(r!==old && r.role==="CL" ? Number(r.days):0),0);
+  if (role==="CL" && used+days>clLimit) return error("કુલ CL 15 દિવસથી વધુ થઈ શકતી નથી.");
+  const record = old || {id:crypto.randomUUID(),category:"leave",createdAt:new Date().toISOString()};
+  Object.assign(record,{role,fromDate:f.start.value,toDate:f.end.value,days,remarks});
+  if (!old) ensureGovtDutyStore().push(record);
+  switchDutySubTab("leave");
+  await syncWithDrive(true);
+}
+
 function getSortedDutyItems(category) {
+  const period = category === "leave" ? leavePeriod() : null;
   return ensureGovtDutyStore()
-    .filter(x => x.category === category)
+    .filter(x => x.category === category && (!period || (x.fromDate >= period.min && x.toDate <= period.max)))
     .sort((a, b) => {
       const da = a.fromDate || a.createdAt || "";
       const db = b.fromDate || b.createdAt || "";
@@ -576,6 +650,7 @@ function buildDutyFormHTML(cat, editing) {
 const dutyDates = [["fromDate","From Date"],["toDate","To Date"]];
 const trainingColumns = [["role","Role"], ...dutyDates, ["days","Days"], ["subject","વિષય"], ["venue","સ્થળ"]];
 const dutyColumns = {
+  leave: [["role","પ્રકાર"], ...dutyDates, ["days","દિવસ"], ["remarks","કારણ"]],
   training: trainingColumns,
   assessment: trainingColumns,
   election: [["electionType","Election Type"], ["role","Role"], ...dutyDates, ["venue","સ્થળ / બૂથ"]],
@@ -588,8 +663,10 @@ const dutyColumns = {
 
 function buildDutyTable(cat, items, printing = false) {
   const columns = [["serial","ક્રમ"], ...dutyColumns[cat]];
-  if (cat !== "otherDuty" || items.some(item => item.remarks)) columns.push(["remarks","Order No. / Remarks"]);
-  columns.push(["orderScan","Order"], ["certScan",cat === "blo" ? "Relieving" : "Certificate"]);
+  if (cat !== "leave") {
+    if (cat !== "otherDuty" || items.some(item => item.remarks)) columns.push(["remarks","Order No. / Remarks"]);
+    columns.push(["orderScan","Order"], ["certScan",cat === "blo" ? "Relieving" : "Certificate"]);
+  }
   if (!printing) columns.push(["actions","ફેરફાર"]);
 
   function cell(item, index, key) {
@@ -655,8 +732,9 @@ function printGovtDutyTab() {
     <div class="head-box">
       <h2>${dutyEsc(t.school || "BAI AVABAI HIGH SCHOOL, VALSAD")}</h2>
       <h3>${dutyEsc(tabMeta.printTitle)}</h3>
-      <p>Teacher: ${dutyEsc(t.name || "")} • Year: ${dutyEsc(t.year || "2026-27")}</p>
+      <p>Teacher: ${dutyEsc(t.name || "")} • Year: ${dutyEsc(cat==="leave" ? leavePeriod().label : t.year || "2026-27")}</p>
     </div>
+    ${cat==="leave" ? leaveSummary(items,true) : ""}
     ${buildDutyTable(cat, items, true)}
     <div class="sign-bar">
       <span>Teacher's Signature: _____________________</span>
@@ -682,12 +760,13 @@ function renderGovtDutyView() {
 
   const store = ensureGovtDutyStore();
   const items = getSortedDutyItems(activeDutySubTab);
-  const editing = editingDutyId ? store.find(x => x.id === editingDutyId) : null;
+  const editing = editingDutyId ? items.find(x => x.id === editingDutyId) : null;
 
   const tabCounts = {};
-  DUTY_TABS.forEach(t => { tabCounts[t.key] = store.filter(x => x.category === t.key).length; });
+  DUTY_TABS.forEach(t => { tabCounts[t.key] = t.key==="leave" ? getSortedDutyItems("leave").length : store.filter(x => x.category === t.key).length; });
 
-  const formHtml = dutyFormOpen ? buildDutyFormHTML(activeDutySubTab, editing) : "";
+  const isLeave = activeDutySubTab === "leave";
+  const formHtml = !dutyFormOpen ? "" : isLeave ? leaveForm(editing) : buildDutyFormHTML(activeDutySubTab, editing);
 
   host.innerHTML = `
     <div class="space-y-3.5">
@@ -709,13 +788,14 @@ function renderGovtDutyView() {
             </button>
           </div>
         </div>
+        ${isLeave ? leaveSummary(items) : ""}
         ${dutyFormOpen ? formHtml : `
           ${items.length ? '<p class="dutyHint">બાકીની વિગતો અને સુધારો જોવા ટેબલને ડાબી તરફ સરકાવો.</p>' : ''}
           <div class="dutyScroll" tabindex="0" role="region" aria-label="ફરજની નોંધ">
             ${buildDutyTable(activeDutySubTab, items)}
           </div>
           <button type="button" onclick="toggleDutyForm()" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold min-h-[40px]">
-            + નવી નોંધ
+            + નવી ${isLeave ? "રજા" : "નોંધ"}
           </button>`}
       </div>
     </div>

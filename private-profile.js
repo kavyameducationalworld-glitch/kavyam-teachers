@@ -14,6 +14,8 @@ window.PrivateProfile=(()=>{
     session=null;
     payHost.replaceChildren();
     payHost.hidden=true;
+    salaryHost.inert=false;
+    salaryHost.textContent='પગારની નોંધ માટે શિક્ષક ખાતાથી લૉગિન કરો.';
     payHost.inert=false;
     if(s){
       s.controller.abort();
@@ -30,6 +32,7 @@ window.PrivateProfile=(()=>{
     const s=session={user:googleUser,token:accessToken,controller,urls:new Set(),files:new Map(),
       drive:privateDrive(googleUser,accessToken,controller.signal),tab:'education',dirty:new Set()};
     host.hidden=false;
+    salaryHost.textContent='પગારની નોંધ વાંચી રહ્યા છીએ…';
     load(s);
   }
   function node(parent,tag,text,cls){
@@ -65,11 +68,13 @@ window.PrivateProfile=(()=>{
       s.files.clear();
       s.dirty.clear();
       renderPay(s);
+      renderSalary(s);
       window.PortalMenu?.fillIdentity();
       render(s);
     }catch{
       if(!live(s))return;
       host.replaceChildren();
+      salaryHost.textContent='નોંધ વાંચી શકાઈ નથી. Profileમાંથી ફરી પ્રયાસ કરો.';
       node(host,'p','ખાનગી વિગતો વાંચી શકાઈ નથી. સેવ બંધ છે.');
       button(host,'ફરી પ્રયાસ કરો',()=>load(s));
     }finally{s.busy=false}
@@ -494,6 +499,92 @@ window.PrivateProfile=(()=>{
         if(session===s)host.inert=payHost.inert=false;
       }
     };
+  }
+  const salaryHost=document.getElementById('salaryLedger');
+  const months=['એપ્રિલ','મે','જૂન','જુલાઈ','ઑગસ્ટ','સપ્ટેમ્બર','ઑક્ટોબર','નવેમ્બર','ડિસેમ્બર','જાન્યુઆરી','ફેબ્રુઆરી','માર્ચ'];
+  const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2});
+  function renderSalary(s,year,editing){
+    if(!live(s)||!s.saved)return;
+    const now=new Date();
+    const current=now.getFullYear()-Number(now.getMonth()<3);
+    const profile=Number(String(appData.teacher.year).replace(/[૦-૯]/g,d=>'૦૧૨૩૪૫૬૭૮૯'.indexOf(d)).match(/\d{4}/)?.[0])||current;
+    year=year??profile;
+    const ledger=s.saved.salaryYears||{};
+    const rows=ledger[year]||{};
+    salaryHost.replaceChildren();
+    const title=node(salaryHost,'label','નાણાકીય વર્ષ ');
+    const picker=node(title,'select');
+    const years=new Set([current,profile,...Object.keys(ledger).filter(k=>/^\d{4}$/.test(k)).map(Number)]);
+    for(const y of [...years].sort((a,b)=>b-a))picker.add(new Option(y+'–'+(y+1),y,false,y===year));
+    picker.onchange=()=>renderSalary(s,Number(picker.value));
+    node(salaryHost,'p','એપ્રિલથી માર્ચ • તમારી ખાનગી Google Driveમાં સાચવાશે.');
+    const table=node(salaryHost,'table');
+    const head=node(node(table,'thead'),'tr');
+    for(const label of ['મહિનો','મળેલો પગાર','નોંધ',''])node(head,'th',label);
+    const body=node(table,'tbody');
+    let paise=0;
+    months.forEach((name,i)=>{
+      const key=year+'-'+String(i+1).padStart(2,'0');
+      const item=rows[key];
+      const tr=node(body,'tr');
+      node(tr,'td',name+' '+(year+Number(i>=9)));
+      node(tr,'td',item?money.format(item.paise/100):'—');
+      node(tr,'td',item?.note||'');
+      paise+=item?.paise||0;
+      button(node(tr,'td'),item?'સુધારો':'ઉમેરો',()=>renderSalary(s,year,i)).disabled=editing!=null;
+    });
+    const total=node(node(node(table,'tfoot'),'tr'),'td','કુલ મળેલો પગાર  '+money.format(paise/100));
+    total.colSpan=4;
+    if(editing==null)return;
+    picker.disabled=true;
+    const key=year+'-'+String(editing+1).padStart(2,'0');
+    const old=rows[key];
+    const form=node(salaryHost,'form');
+    salaryHost.insertBefore(form,table);
+    node(form,'strong',months[editing]+' '+(year+Number(editing>=9)));
+    const amount=node(node(form,'label','મળેલો પગાર (₹)'),'input');
+    amount.name='received';
+    amount.inputMode='decimal';
+    amount.required=true;
+    amount.value=old?String(old.paise/100):'';
+    const note=node(node(form,'label','નોંધ'),'input');
+    note.maxLength=500;
+    note.name='note';
+    note.value=old?.note||'';
+    node(form,'button','સાચવો').type='submit';
+    button(form,'રદ કરો',()=>renderSalary(s,year));
+    if(old)button(form,'કાઢો',()=>{if(confirm('આ મહિનાની નોંધ કાઢવી છે?'))save(true)});
+    const status=node(form,'p','');
+    status.setAttribute('role','status');
+    form.onsubmit=e=>{e.preventDefault();save(false)};
+    form.scrollIntoView({block:'nearest'});
+    amount.focus();
+    async function save(remove){
+      if(!live(s)||s.busy||!form.isConnected)return;
+      const value=amount.value.trim().replace(/^(\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+)(?=\.|$)/,v=>v.replaceAll(',',''));
+      if(!remove&&!/^\d{1,11}(?:\.\d{1,2})?$/.test(value)){
+        status.textContent='માન્ય રકમ લખો. ઉદાહરણ 45000.50';
+        return;
+      }
+      const next=structuredClone(s.saved);
+      next.salaryYears??={};
+      const records=next.salaryYears[year]??={};
+      if(remove)delete records[key];
+      else records[key]={...old,paise:Math.round(Number(value)*100),note:note.value.trim()};
+      s.busy=host.inert=payHost.inert=salaryHost.inert=true;
+      status.textContent='સાચવી રહ્યા છીએ…';
+      try{
+        await s.drive.save(next);
+        if(!live(s))return;
+        s.saved=next;
+        renderSalary(s,year);
+      }catch{
+        if(live(s))status.textContent='સેવની ખાતરી થઈ નથી. ફરી પ્રયાસ કરો.';
+      }finally{
+        s.busy=false;
+        if(session===s)host.inert=payHost.inert=salaryHost.inert=false;
+      }
+    }
   }
   return {clear,mount,identity};
 })();
