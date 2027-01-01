@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Textbooks · Kavyam Classes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5fb;color:#14274a;font:16px/1.5 system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:clamp(12px,3vw,30px)}
+header{background:linear-gradient(115deg,#101d43,#274480);padding:22px;border-radius:20px;color:white;margin-bottom:20px}
+header a{color:#ffe28c;text-decoration:none;font-weight:700}
+h1{font-size:clamp(21px,4vw,32px);margin:12px 0 4px}
+header p{margin:0;color:#e2ecff;font-size:14px}
+#textbooksListBox,.tb-books{display:grid;gap:12px}
+details{border-radius:15px;background:white;box-shadow:0 3px 10px #21386a10}
+summary{display:flex;gap:8px;align-items:center;cursor:pointer;list-style:none;border-radius:14px;background:linear-gradient(110deg,var(--start),var(--end));color:white;padding:16px;font-weight:750}
+summary::-webkit-details-marker{display:none}
+summary small{margin-left:auto;white-space:nowrap;background:#ffffff24;padding:3px 10px;border-radius:16px;font-size:12px}
+summary i{border:solid white;border-width:0 2px 2px 0;width:9px;height:9px;transform:rotate(45deg);margin:0 4px 4px}
+[open] summary i{transform:rotate(225deg);margin-top:6px}
+[data-std="9"]{--start:#93341a;--end:#b44a18}
+[data-std="10"]{--start:#07544d;--end:#087e77}
+[data-std="11"][data-stream="Science"]{--start:#075598;--end:#0876b5}
+[data-std="12"][data-stream="Science"]{--start:#143572;--end:#1858a3}
+[data-std="11"][data-stream="Arts-Commerce"]{--start:#7836ad;--end:#9945b0}
+[data-std="12"][data-stream="Arts-Commerce"]{--start:#481c78;--end:#703097}
+.tb-content{padding:12px}
+.tb-medium{display:flex;background:#eff3fa;padding:4px;border-radius:12px;margin-bottom:12px}
+button{border:none;border-radius:9px;font:700 14px system-ui;min-height:44px;cursor:pointer;padding:6px 12px;color:white;background:#182e55}
+.tb-medium button{flex:1;background:transparent;color:#364765;padding:4px}
+.tb-medium [aria-pressed=true]{background:white;color:var(--start);box-shadow:0 1px 5px #16345e25}
+.tb-books{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.tb-books>div{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #dfe6f1;background:#f8faff;padding:12px;border-radius:12px}
+.tb-books p{margin:0;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.tb-books p+p{margin-top:4px;color:#51607b;font-size:12px;font-weight:500}
+.tb-books button{flex:none;font-size:13px}
+button:disabled{background:#e6ebf4;color:#536079;cursor:default}
+@media(max-width:420px){summary{font-size:14px;padding:14px 10px}.tb-content{padding:8px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<a href="https://sites.google.com/view/kavyam-educational-world/kavyam-classes">← Kavyam Classes</a>
+<h1>પાઠ્યપુસ્તકો · Textbooks</h1>
+<p>તમારું ધોરણ પસંદ કરો અને પછી માધ્યમ પસંદ કરો.</p>
+</header>
+<div id="textbooksListBox" aria-live="polite">પુસ્તકો લોડ થઈ રહ્યાં છે…</div>
+</main>
+<script src="./resources.js?v=sections22"></script>
+<script>
+const appData = {};
+async function loadBooks(){
+  const box=document.getElementById('textbooksListBox');
+  box.textContent='પુસ્તકો લોડ થઈ રહ્યાં છે…';
+  try {
+    resTextbooks=await fetchSheetTab('Textbooks');
+    renderTextbooksList();
+  } catch {
+    box.textContent='પુસ્તકો લોડ થઈ શક્યાં નથી.';
+    const retry=document.createElement('button');
+    retry.textContent='ફરી પ્રયાસ કરો';
+    retry.onclick=loadBooks;
+    box.append(retry);
+  }
+}
+loadBooks();
+</script>
+</body>
+</html>
