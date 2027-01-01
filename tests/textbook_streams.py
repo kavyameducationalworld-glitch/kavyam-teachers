@@ -23,33 +23,43 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     styles = ''.join(re.findall(r'<style[^>]*>(.*?)</style>', (source/'index.html').read_text(), re.S))
-    page.set_content('<style>'+styles+'</style><input id="tbSubFilter"><div id="textbooksListBox"></div>')
+    page.set_content('<style>'+styles+'</style><select id="tbStdFilter"></select><select id="tbSubFilter"></select><div id="textbooksListBox"></div>')
     page.add_script_tag(content='var appData={teacher:{}};'+(source/'resources.js').read_text())
-    page.evaluate('csv=>{resTextbooks=parseGvizCSV(csv);renderTextbooksList()}', csv)
-    assert page.locator('.tb-stream').count() == 2
+    page.evaluate('csv=>{resTextbooks=parseGvizCSV(csv);renderResourceFiltersAndLists()}', csv)
+    labels = ['Standard - 9', 'Standard - 10', '11 - Science', '11 - Arts & Commerce',
+              '12 - Science', '12 - Arts & Commerce']
+    assert page.locator('summary span').all_text_contents() == labels
+    assert page.locator('#tbStdFilter option').all_text_contents()[1:] == labels
     for width in (360,390,768,1440):
         page.set_viewport_size(dict(width=width,height=800))
-        for grade in ('9','10','11','12'):
-            section = page.locator(f'details[data-std="{grade}"]')
-            section.evaluate('s=>s.open=true')
-            senior = grade in ('11','12')
-            assert section.locator('[data-stream]').count() == (2 if senior else 0)
+        for index,label in enumerate(labels):
+            section = page.locator('details').nth(index)
+            summary = section.locator('summary')
+            summary.click()
+            assert page.locator('details[open]').count() == 1
+            assert summary.evaluate('b=>b.scrollWidth<=b.clientWidth')
+            assert section.locator('.tb-content > div:not(.tb-books) button').all_text_contents() == ['ગુજરાતી માધ્યમ','English Medium']
+            grade = ['9','10','11','11','12','12'][index]
+            stream = ['', '', 'Science','Arts-Commerce','Science','Arts-Commerce'][index]
             for medium in ('Gujarati','English'):
                 section.locator(f'[data-medium="{medium}"]').click()
-                for stream in (['Science','Arts-Commerce'] if senior else ['']):
-                    if senior:
-                        btn = section.locator(f'[data-stream="{stream}"]')
-                        btn.click()
-                        assert btn.get_attribute('aria-pressed') == 'true'
-                        assert btn.evaluate('b=>b.scrollWidth<=b.clientWidth && b.getBoundingClientRect().right<=innerWidth')
-                    expected = page.evaluate("""([g,m,s])=>resTextbooks.filter(b=>b.Std===g&&
-                        [m,'Both'].includes(b.Medium)&&(!s||[s,'Both'].includes(b.Stream))).map(b=>b.Title)""",
-                        [grade,medium,stream])
-                    assert section.locator('.tb-books > div p:first-child').all_text_contents() == expected
+                expected = page.evaluate("""([g,m,s])=>resTextbooks.filter(b=>b.Std===g&&
+                    [m,'Both'].includes(b.Medium)&&(!s||[s,'Both'].includes(b.Stream))).map(b=>b.Title)""",
+                    [grade,medium,stream])
+                assert section.locator('.tb-books > div p:first-child').all_text_contents() == expected
+        page.locator('details[open] summary').click()
+        if width==390 and os.getenv('BOOK_SHOT'):
+            page.locator('#textbooksListBox').screenshot(path=os.environ['BOOK_SHOT'])
         print(width,'PASS')
-    for subject,stream in [('Economics','Arts-Commerce'),('Physics','Science')]:
-        page.fill('#tbSubFilter',subject)
+    for label in labels:
+        page.select_option('#tbStdFilter', label)
         page.evaluate('renderTextbooksList()')
-        assert page.locator('details[data-std="12"] [aria-pressed=true][data-stream]').get_attribute('data-stream') == stream
+        assert page.locator('details[open] summary span').all_text_contents() == [label]
+    page.select_option('#tbStdFilter','')
+    for subject,stream in [('Economics','Arts & Commerce'),('Physics','Science')]:
+        page.select_option('#tbSubFilter',subject)
+        page.evaluate('renderTextbooksList()')
+        assert '12 - '+stream in page.locator('summary span').all_text_contents()
+        assert all(stream in s for s in page.locator('summary span').all_text_contents())
     assert not errors,errors
     browser.close()

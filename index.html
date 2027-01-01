@@ -51,10 +51,10 @@
     #boardPapersListBox .bp-subjects summary i {border-color:currentColor}
     #boardPapersListBox .tb-books {padding:8px}
     .tb-content {padding:10px}
-    .tb-stream {display:flex;gap:8px;margin:0 0 14px}
-    .tb-stream button {flex:1;min-height:44px;border:1px solid #cbd5e1;border-radius:10px;font-weight:700;font-size:13px;color:#334155}
-    .tb-stream [aria-pressed=true] {background:#4338ca;border-color:#4338ca;color:white}
-    .tb-stream button:focus-visible {outline:3px solid #818cf8;outline-offset:2px}
+    #textbooksListBox summary small, #textbooksListBox summary i {flex-shrink:0;white-space:nowrap}
+    @media(max-width:420px) {
+      #textbooksListBox summary {padding:14px 10px;gap:8px;font-size:14px}
+    }
     .tb-medium {display:grid;grid-template-columns:1fr 1fr;background:#eef2fa;padding:4px;border-radius:12px;gap:4px;margin-bottom:10px}
     .tb-medium button {border-radius:9px;min-height:42px;font-size:13px;font-weight:700;color:#384563}
     .tb-medium [aria-pressed=true] {background:white;color:#312e81;box-shadow:0 1px 5px #16345e25}
@@ -1619,7 +1619,7 @@ const isLocked = isCurrentDateLocked();
   <script src="./tax-engine.js?v=1"></script>
   <script src="./income-tax.js?v=menu11"></script>
   <script src="./govt-duty.js?v=portal10"></script>
-  <script src="./resources.js?v=streams20"></script>
+  <script src="./resources.js?v=sections21"></script>
   <script src="./bulk.js?v=1"></script>
   <script src="./register.js?v=address14"></script>
 </body>

@@ -311,8 +311,17 @@ function populateSelectOptions(selId, values, allLabel) {
   if (unique.includes(prev)) sel.value = prev;
 }
 
+const textbookSections = [
+  {grade:'9', label:'Standard - 9'},
+  {grade:'10', label:'Standard - 10'},
+  {grade:'11', stream:'Science', label:'11 - Science'},
+  {grade:'11', stream:'Arts-Commerce', label:'11 - Arts & Commerce'},
+  {grade:'12', stream:'Science', label:'12 - Science'},
+  {grade:'12', stream:'Arts-Commerce', label:'12 - Arts & Commerce'}
+];
+
 function renderResourceFiltersAndLists() {
-  populateSelectOptions("tbStdFilter", resTextbooks.map(x => x.Std), "બધા ધોરણ");
+  populateSelectOptions("tbStdFilter", textbookSections.map(x => x.label), "બધા ધોરણ");
   populateSelectOptions("tbSubFilter", resTextbooks.map(x => x.Subject), "બધા વિષયો");
   populateSelectOptions("bpStdFilter", resBoardPapers.map(x => x.Std), "બધા ધોરણ");
   renderTextbooksList();
@@ -325,59 +334,38 @@ function renderTextbooksList() {
   const std = document.getElementById("tbStdFilter")?.value || "";
   const sub = document.getElementById("tbSubFilter")?.value || "";
 
-  const filtered = resTextbooks.filter(x =>
-    (!std || x.Std === std) && (!sub || x.Subject === sub)
-  );
-
-  if (!filtered.length) {
-    box.innerHTML = `<p class="text-xs text-slate-400 text-center py-6 md:col-span-2">કોઈ પાઠ્યપુસ્તક મળ્યું નથી.</p>`;
+  const previous=box.querySelector('details[open]')?.dataset.label;
+  const activeMedium=box.querySelector('details[open] [data-medium][aria-pressed=true]')?.dataset.medium;
+  const sections=textbookSections.filter(group=>!std||group.label===std).map(group=>({
+    ...group,
+    books:resTextbooks.filter(book=>book.Std===group.grade && (!sub||book.Subject===sub)
+      && (!group.stream||!book.Stream||book.Stream==='Both'||book.Stream===group.stream))
+  })).filter(group=>group.books.length);
+  box.replaceChildren();
+  if(!sections.length){
+    box.textContent='કોઈ પાઠ્યપુસ્તક મળ્યું નથી.';
     return;
   }
-
-  const previous=box.querySelector('details[open]')?.dataset.std;
-  const activeMedium=box.querySelector('details[open] [data-medium][aria-pressed=true]')?.dataset.medium;
-  const activeStream=box.querySelector('details[open] [data-stream][aria-pressed=true]')?.dataset.stream;
-  const standards=[...new Set([...(std||sub?[]:['9','10','11','12']),...filtered.map(x=>x.Std)])]
-    .sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
-  box.replaceChildren();
-  for(const grade of standards){
-    const books=filtered.filter(item=>item.Std===grade);
+  for(const {grade,label,books} of sections){
     const section=document.createElement('details');
     section.dataset.std=grade;
-    const senior=grade==='11'||grade==='12';
+    section.dataset.label=label;
     section.innerHTML=`<summary><span></span><small></small><i aria-hidden="true"></i></summary>
       <div class="tb-content">
         <div class="tb-medium" role="group" aria-label="માધ્યમ">
           <button type="button" data-medium="Gujarati">ગુજરાતી માધ્યમ</button>
           <button type="button" data-medium="English">English Medium</button>
         </div>
-        ${senior ? `<div class="tb-stream" role="group" aria-label="પ્રવાહ">
-          <button type="button" data-stream="Science">Science</button>
-          <button type="button" data-stream="Arts-Commerce">Arts-Commerce</button>
-        </div>` : ''}
         <div class="tb-books" aria-live="polite"></div>
       </div>`;
-    section.querySelector('summary span').textContent='ધોરણ '+(grade||'–');
+    section.querySelector('summary span').textContent=label;
     const count=books.filter(b=>{const id=extractDriveFileId(b.DriveLink);return id&&id!=='YOUR_FILE_ID'}).length;
     section.querySelector('small').textContent=count+' PDF';
     const buttons=section.querySelectorAll('.tb-medium button'),list=section.querySelector('.tb-books');
-    const streams=section.querySelectorAll('.tb-stream button');
-    let medium=activeMedium||(appData.teacher?.medium==='English'?'English':'Gujarati');
-    let stream=activeStream||(/^(11|12)$/.test(appData.teacher?.std)&&appData.teacher?.stream==='General'
-      ?'Arts-Commerce':'Science');
-    const inMedium=b=>[medium.toLowerCase(),'both'].includes((b.Medium||'Gujarati').toLowerCase());
-    const inStream=b=>!senior||!b.Stream||b.Stream==='Both'||b.Stream===stream;
-    function renderSelection(autoSelect){
-      if(autoSelect&&sub&&books.length&&!books.some(inMedium)){
-        medium=books[0].Medium||'Gujarati';
-      }
-      const available=books.filter(inMedium);
-      if(autoSelect&&sub&&available.length&&!available.some(inStream)){
-        stream=available[0].Stream;
-      }
+    const inMedium=(book,medium)=>[medium.toLowerCase(),'both'].includes((book.Medium||'Gujarati').toLowerCase());
+    function selectMedium(medium){
       buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.medium===medium)));
-      streams.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stream===stream)));
-      const matching=available.filter(inStream);
+      const matching=books.filter(book=>inMedium(book,medium));
       renderPdfItems(list,matching,false);
       if(!matching.length){
         const note=document.createElement('p');
@@ -385,14 +373,14 @@ function renderTextbooksList() {
         list.append(note);
       }
     }
-    buttons.forEach(b=>b.onclick=()=>{medium=b.dataset.medium;renderSelection(false);});
-    streams.forEach(b=>b.onclick=()=>{stream=b.dataset.stream;renderSelection(false);});
+    buttons.forEach(b=>b.onclick=()=>selectMedium(b.dataset.medium));
     section.querySelector('summary').onclick=()=>{
       if(!section.open)box.querySelectorAll('details[open]').forEach(other=>other.open=false);
     };
     box.append(section);
-    if(std||grade===previous||sub&&standards.length===1)section.open=true;
-    renderSelection(senior);
+    if(std||label===previous||sub&&sections.length===1)section.open=true;
+    const medium=activeMedium||(appData.teacher?.medium==='English'?'English':'Gujarati');
+    selectMedium(sub&&!books.some(book=>inMedium(book,medium))?books[0].Medium:medium);
   }
 }
 
