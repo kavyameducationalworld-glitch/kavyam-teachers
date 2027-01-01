@@ -42,8 +42,11 @@ with sync_playwright() as pw:
         data=p.evaluate("""g=>{
           sample(g);
           delete appData.marks.bothLanguages9;
+          delete appData.marks.tenSlots9;
           for(const s of appData.students){
             const row=appData.marks.classMarks[s.id];
+            delete s.tradeSlot9;
+            for(const k of Object.keys(row))if(["DRAWING","P_T","COMPUTER"].includes(k.split(" / ")[1]))delete row[k];
             const missing=s.thirdLang==='હિન્દી'?'SANSKRIT':'HINDI';
             for(const k of Object.keys(row))if(k.endsWith(' / '+missing))delete row[k];
           }
@@ -70,6 +73,10 @@ with sync_playwright() as pw:
                     if (sid,exam,lang)!=('demo_4','Second','SANSKRIT'):
                         assert marks[sid][exam+' / '+lang]!=''
         assert marks['demo_3']['Annual / HINDI']=='AB'
+        assert marks["demo_1"]["Annual / P_T"] and marks["demo_1"]["Annual / COMPUTER"]
+        assert marks["demo_2"]["Annual / DRAWING"]
+        assert ("Annual / DRAWING" in marks["demo_1"]) == (group=="9 General")
+        assert ("Annual / COMPUTER" in marks["demo_2"]) == (group=="9 General")
         p.evaluate('PortalDemo.close()')
         launch.evaluate('b=>b.click()')
         expect(status).to_contain_text('Driveમાંથી',timeout=15000)

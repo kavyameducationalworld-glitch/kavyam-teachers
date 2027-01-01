@@ -112,9 +112,10 @@ with sync_playwright() as pw:
             p.click('#registerPrint')
             expect(p.locator('#registerPaper tbody tr').first).to_be_attached()
             p.evaluate("document.querySelector('#registerPaper')?.remove()")
-        p.get_by_label('વિષય',exact=True).select_option(label='હિન્દી')
+        hindi='હિન્દી (SL)' if nine else 'હિન્દી'
+        p.get_by_label('વિષય',exact=True).select_option(label=hindi)
         expect(p.locator('.rgList tbody tr')).to_have_count(50 if nine else 25)
-        assert p.locator('.rgList tbody tr').first.locator('td').all_text_contents()[-2:]==['હિન્દી','']
+        assert p.locator('.rgList tbody tr').first.locator('td').all_text_contents()[-2:]==[hindi,'']
         tabs.nth(5).click()
         p.fill('#rgQuery','1')
         expect(p.locator('.rgBoard tbody')).to_contain_text('ASHA')

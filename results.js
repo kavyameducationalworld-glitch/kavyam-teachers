@@ -100,7 +100,10 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
   const sum = arr => arr.reduce((a, b) => a + b, 0);
 
   const studentSubs = allSubs.filter(s => s.match(student));
-  if (!nine) studentSubs.sort((a,b)=>subjectSlot(student,a)-subjectSlot(student,b));
+  if(nine){
+    const slot=sub=>sub.kind==="trade"?ninthSlot(student):sub.slot;
+    studentSubs.sort((a,b)=>slot(a)-slot(b));
+  }else studentSubs.sort((a,b)=>subjectSlot(student,a)-subjectSlot(student,b));
   const result = {
     student,
     subjects: [],
@@ -118,7 +121,7 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
     grace: 0
   };
 
-  let incomplete = appData.teacher.stream==="Vocational" && (!nine || annual) && !studentSubs.some(x=>x.kind==="trade"), absCount = 0, entries = 0;
+  let incomplete = (nine ? annual && !!ninthSlot(student) : appData.teacher.stream==="Vocational") && !studentSubs.some(x=>x.kind==="trade"), absCount = 0, entries = 0;
 
   for (const sub of studentSubs) {
     const getVal = ex => {
@@ -290,8 +293,17 @@ function renderResultModuleUI() {
   if (!exams.includes(resExam)) resExam = exams[0];
 
   const allSubs = getClassSubjects();
-  while (INT_MASTER_COLS.at(-1)?.trade) INT_MASTER_COLS.pop();
+  INT_MASTER_COLS.splice(0,INT_MASTER_COLS.length,...INT_BASE_COLS);
   for (const sub of allSubs.filter(x=>x.kind==="trade")) INT_MASTER_COLS.push({key:sub.id,label:sub.name,full:sub.name,aliases:[],trade:true});
+  if(nine){
+    const ordered=allSubs.map(sub=>{
+      const def=INT_MASTER_COLS.find(d=>matchSubDef(sub,d));
+      if(!def || sub.slot>3)return def;
+      const suffix=sub.slot===1?" (FL)":" (SL)";
+      return {...def,label:def.label+suffix,full:def.full+suffix};
+    }).filter(Boolean);
+    INT_MASTER_COLS.splice(0,INT_MASTER_COLS.length,...ordered);
+  }
   const computed = resExam === "Internal" ? [] : assignRanks(students.map(s => computeStudentResult(s, allSubs, resExam, revisedExam9() ? ensureResultStore().overrides[s.id] : undefined)));
 
   const statusCounts = {};
@@ -345,6 +357,7 @@ function resShortSubLabel(sub) {
     SOCIAL_SCIENCE: "SS", HINDI: "Hin", SANSKRIT: "SK",
     P_T: "PT", COMPUTER: "Comp", DRAWING: "Draw", MUSIC: "Music"
   };
+  if(sub.slot<=3)return map[sub.id]+(sub.slot===1?" FL":" SL");
   return map[sub.id] || String(sub.name || "").slice(0, 8);
 }
 
@@ -407,6 +420,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
     .slice(0, 5);
 
   const finalExam = ["Annual","Board"].includes(resExam);
+  const mixedMax=new Set(computed.map(r=>r.max).filter(Boolean)).size>1;
   const maxOutOf = computed.find(r => r.max)?.max || ((String(t.std)==="9"?7:6) + (t.stream==="Vocational" && (String(t.std)==="10" || finalExam) ? 1:0)) * (finalExam?100:String(t.std)==="9"?50:80);
 
   return `
@@ -484,7 +498,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
                 <th class="border border-slate-800 px-1 py-1">Rank</th>
                 <th class="border border-slate-800 px-1 py-1">Roll</th>
                 <th class="border border-slate-800 px-1.5 py-1 text-left">Name</th>
-                <th class="border border-slate-800 px-1 py-1">/${maxOutOf}</th>
+                <th class="border border-slate-800 px-1 py-1">${mixedMax?"Marks":"/"+maxOutOf}</th>
                 <th class="border border-slate-800 px-1 py-1">%</th>
                 <th class="border border-slate-800 px-1 py-1">Gr</th>
               </tr>
@@ -495,7 +509,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
                   <td class="border border-slate-700 px-1 py-0.5 font-extrabold">${r.rank}</td>
                   <td class="border border-slate-700 px-1 py-0.5 font-bold">${r.student.roll}</td>
                   <td class="res-wrap-name border border-slate-700 px-1.5 py-0.5 text-left font-bold">${r.student.name}</td>
-                  <td class="border border-slate-700 px-1 py-0.5">${r.total ?? ""}</td>
+                  <td class="border border-slate-700 px-1 py-0.5">${mixedMax?r.total+"/"+r.max:r.total ?? ""}</td>
                   <td class="border border-slate-700 px-1 py-0.5">${r.pct != null ? r.pct.toFixed(2) : ""}</td>
                   <td class="border border-slate-700 px-1 py-0.5 font-bold">${r.grade || ""}</td>
                 </tr>`).join("") : `<tr><td colspan="6" class="border border-slate-700 py-2 text-slate-400">–</td></tr>`}
@@ -805,6 +819,7 @@ const INT_MASTER_COLS = [
   { key: "Music", label: "Music", full: "Music", aliases: ["music", "સંગીત"], opt: true }
 ];
 
+const INT_BASE_COLS = [...INT_MASTER_COLS];
 const INT_OPT_THPR = [
   { key: "PT", th: "PT Th", pr: "PT Pr" },
   { key: "Draw", th: "Dr Th", pr: "Dr Pr" },
@@ -891,6 +906,7 @@ function calcSubjectInternalRow(student, sub) {
 }
 
 function buildMasterInternalHTML(students, allSubs) {
+  const practicalColumns=String(appData.teacher.std)==="9"?[]:INT_OPT_THPR;
   const t = appData.teacher || {};
   return `
     <div id="internalPrintArea" class="bg-white rounded-2xl border border-slate-300 p-3 overflow-x-auto">
@@ -910,7 +926,7 @@ function buildMasterInternalHTML(students, allSubs) {
             <th class="border border-slate-800 px-1 py-1.5">G.R. No</th>
             <th class="border border-slate-800 px-2 py-1.5 text-left">Name</th>
             ${INT_MASTER_COLS.map(c => `<th class="border border-slate-800 px-1 py-1.5">${c.label}</th>`).join("")}
-            ${INT_OPT_THPR.map(o => `<th class="border border-slate-800 px-1 py-1.5">${o.th}</th><th class="border border-slate-800 px-1 py-1.5">${o.pr}</th>`).join("")}
+            ${practicalColumns.map(o => `<th class="border border-slate-800 px-1 py-1.5">${o.th}</th><th class="border border-slate-800 px-1 py-1.5">${o.pr}</th>`).join("")}
           </tr>
         </thead>
         <tbody>
@@ -924,7 +940,7 @@ function buildMasterInternalHTML(students, allSubs) {
                 const row = calcSubjectInternalRow(s, sub);
                 return `<td class="border border-slate-700 px-1 py-1 font-bold">${row ? row.total : ""}</td>`;
               }).join("")}
-              ${INT_OPT_THPR.map(o => {
+              ${practicalColumns.map(o => {
                 const sub = getStudentSubByKey(s, allSubs, o.key);
                 const th = sub ? (getStudentMarkVal(s.id, `Board Theory / ${sub.id}`) || "") : "";
                 const pr = sub ? (getStudentMarkVal(s.id, `Board Practical / ${sub.id}`) || "") : "";
@@ -934,7 +950,7 @@ function buildMasterInternalHTML(students, allSubs) {
           <tr class="font-extrabold">
             <td colspan="3" class="border border-slate-800 px-2 py-3 text-right">Signature</td>
             ${INT_MASTER_COLS.map(() => `<td class="border border-slate-800"></td>`).join("")}
-            ${INT_OPT_THPR.map(() => `<td class="border border-slate-800"></td><td class="border border-slate-800"></td>`).join("")}
+            ${practicalColumns.map(() => `<td class="border border-slate-800"></td><td class="border border-slate-800"></td>`).join("")}
           </tr>
         </tbody>
       </table>

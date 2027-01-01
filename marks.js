@@ -72,18 +72,32 @@ function getClassSubjects() {
     { id: "MUSIC", name: "Music", kind: "opt", match: s => s.optionalSub === "Music" }
   ];
 
-  if (isVoc) {
-    if (!isTen) subs.splice(7);
+  if (isNine) {
+    const english=appData.teacher.medium==="English";
+    const order=[...(english?["ENGLISH","GUJARATI"]:["GUJARATI","ENGLISH"]),
+      "HINDI","SANSKRIT","MATHS","SCIENCE","SOCIAL_SCIENCE","DRAWING","P_T","COMPUTER"];
+    subs.pop(); // Music is not in the Std 9 subject list.
+    for(const sub of subs){
+      sub.slot=order.indexOf(sub.id)+1;
+      if(sub.kind==="opt")sub.match=s=>ninthSlot(s)!==sub.slot;
+    }
+  }
+
+  if (isVoc || isNine) {
+    if (!isNine && !isTen) subs.splice(7);
     const trades = [...new Set(students.map(s => s.vocationalTrade).filter(Boolean))];
     trades.forEach(tr => {
       const tid = "TRADE_" + tr.toUpperCase().replace(/[^A-Z0-9]+/g, "_");
-      subs.push({ id: tid, name: tr, kind: "trade", match: s => s.vocationalTrade === tr });
+      const slot=isNine ? Math.min(...students.filter(s=>s.vocationalTrade===tr).map(ninthSlot)) : undefined;
+      subs.push({ slot, id: tid, name: tr, kind: "trade", match: s => s.vocationalTrade === tr });
     });
   }
 
+  if(isNine)subs.sort((a,b)=>a.slot-b.slot);
   return subs
     .map(sub => ({
       ...sub,
+      name:isNine && sub.slot<=3 ? sub.name+(sub.slot===1?" (FL)":" (SL)") : sub.name,
       teacher: cs[sub.name] || "",
       students: students.filter(sub.match),
       maxFor: exam => {
