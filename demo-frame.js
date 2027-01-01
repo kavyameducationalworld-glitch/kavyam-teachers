@@ -170,7 +170,7 @@ function escapeNoticeHtml(value){
         }).length);
       }
     }
-    const finalMax=((nine?7:6)+Number(voc))*100;
+    const finalMax=(nine?7+Number(voc):6)*100;
     if(nine){
       const preview=values=>computeStudentResult(top,subs,final,values);
       const maths=values=>preview(values).subjects.find(x=>x.id==='MATHS').mark;
