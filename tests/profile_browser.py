@@ -280,7 +280,7 @@ for t in ['register','result','anyaMarksheet','govtduty','circulars','textbook',
     assert p.evaluate('activeMainTab')==t
     if t=='govtduty':
         assert not p.locator('#view-govtduty').get_by_text('સિદ્ધિઓ',exact=False).count()
-        assert p.evaluate("DUTY_TABS.length===6 && appData.govtDuties[0].title==='Example Award'")
+        assert p.evaluate("DUTY_TABS.length===7 && appData.govtDuties[0].title==='Example Award'")
     if t=='register':
         p.click('#subBtn-teachers')
         expect(p.locator('#subView-teachers')).to_be_visible()
@@ -291,6 +291,17 @@ for t in ['register','result','anyaMarksheet','govtduty','circulars','textbook',
         expect(p.locator('#view-incomeTax [name=employee]')).to_have_value('Sample Teacher')
         p.click('[data-route=salary]')
         expect(p.locator('#salaryIdentity')).to_contain_text('PrivateCode')
+        salary=p.locator('#salaryLedger')
+        salary.locator('tbody button').first.click()
+        salary.locator('[name=received]').fill('45,000.50')
+        salary.locator('[name=note]').fill('PrivateSalary')
+        salary.locator('button[type=submit]').click()
+        expect(salary.locator('tfoot')).to_contain_text('45,000.50')
+        assert 'PrivateSalary' not in json.dumps(filedata(normal))
+        for width in (360,390,768,1280):
+            p.set_viewport_size(dict(width=width,height=1600))
+            assert salary.evaluate('e=>e.scrollWidth<=innerWidth')
+            if width==390 and os.getenv('SHOTS'):salary.screenshot(style=".fixed, .sticky {visibility:hidden!important}",path=os.path.join(os.environ['SHOTS'],'salary.png'))
 assert 'ABCDE1234F' not in str(master)+p.content()+json.dumps(filedata(normal))
 p.reload()
 expect(root).to_be_hidden()
@@ -333,6 +344,8 @@ faults.clear()
 root.locator('button').click()
 expect(root.locator('table')).to_contain_text('PrivateSample')
 print('Reload, logout, PIN lock, delayed response, second account and load failure OK')
+p.evaluate("appData.govtDuties.push({id:'leave',category:'leave',role:'CL',days:1,fromDate:'2026-07-01',toDate:'2026-07-01',remarks:'PrivateLeave'})")
+profile_snapshot=filedata(private)['records']
 # Old class records must return after a section switch.
 p.evaluate("appData.students.push(normalizeStudentRecord({id:'test',roll:1,firstName:'Example',surname:'Student'}))")
 p.evaluate('syncWithDrive()')
@@ -348,6 +361,16 @@ for role,div,year in [('Class Teacher','B','2027-28'),('Subject Teacher','','202
     expect(root.locator('table')).to_contain_text('PrivateSample')
     assert p.evaluate("appData.teacher.role")==role
     assert root.locator('nav button').count()==3
+    assert p.evaluate("getSortedDutyItems('leave').length")==int(year=='2026-27')
+    assert p.evaluate("appData.govtDuties.some(r=>r.id==='sample')")
+    assert filedata(private)['records']==profile_snapshot
+    p.evaluate("switchMainTab('salary')")
+    assert salary.locator('select').input_value()==year[:4]
+    if year=='2027-28':
+        expect(salary).not_to_contain_text('PrivateSalary')
+        salary.locator('select').select_option('2026')
+    expect(salary).to_contain_text('PrivateSalary')
+    p.evaluate("switchMainTab('profile')")
     if div:assert p.evaluate("appData.students.length")==int(div=='A')
     tab('awards')
     expect(root.locator('table').first).to_contain_text('PrivateAchievement')

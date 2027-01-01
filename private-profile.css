@@ -63,3 +63,24 @@
 }
 #privateProfile .pp-experience span{display:block;font-weight:700;letter-spacing:.05em;color:#ffe395;font-size:15px;margin-bottom:4px}
 #privateProfile .pp-experience strong{font-size:clamp(14px,5.5cqw,28px);font-variant-numeric:tabular-nums}
+#salaryLedger{margin-top:16px;font-size:14px}
+#salaryLedger p{font-size:13px;margin:8px 0;color:#475569}
+#salaryLedger table{width:100%;table-layout:fixed;text-align:left;border-collapse:collapse}
+#salaryLedger :is(th,td){padding:9px 6px;overflow-wrap:anywhere;border-bottom:1px solid #dce4ef}
+#salaryLedger thead{background:#193354;color:white}
+#salaryLedger tr:nth-child(even){background:#f5f8fe}
+#salaryLedger tfoot{background:#d0f6ea;font-weight:bold;color:#154f45}
+#salaryLedger button{background:#3646a4;color:white;font-weight:bold;border-radius:9px;padding:10px}
+#salaryLedger form{padding:14px;background:#eef4fc;border-radius:12px;margin:12px 0}
+#salaryLedger form label{display:block;margin:10px 0}
+#salaryLedger :is(input,select){border:1px solid #bac9dd;border-radius:9px;background:white;padding:10px}
+#salaryLedger input{display:block;width:100%}
+#salaryLedger form button{margin:3px}
+#salaryLedger button[type=button]:nth-of-type(3){background:#a21c41}
+@media(max-width:560px){
+ #salaryLedger{font-size:12px}
+ #salaryLedger :is(th,td){padding:7px 3px}
+ #salaryLedger button{padding:10px 5px}
+ #salaryLedger th:nth-child(2){width:32%}
+ #salaryLedger th:last-child{width:59px}
+}

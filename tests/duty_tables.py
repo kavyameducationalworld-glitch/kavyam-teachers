@@ -100,5 +100,50 @@ with sync_playwright() as pw:
         expect(host.locator('tbody tr')).to_have_count(51)
         p.evaluate('appData.govtDuties=[]')
         print(cat,'PASS')
+    p.evaluate("switchDutySubTab('leave')")
+    def leave(kind,start,end,half=False):
+        host.locator('[onclick="toggleDutyForm()"]').click()
+        host.locator('[name=kind]').select_option(kind)
+        host.locator('[name=start]').fill(start)
+        host.locator('[name=end]').fill(end)
+        if half:host.locator('[name=half]').check()
+        host.locator('[name=reason]').fill('Example')
+        host.locator('form button').first.click()
+    def totals():
+        return host.locator('.leaveBar b').all_text_contents()
+    leave('CL','2026-06-01','2026-06-15',True)
+    assert totals()[1:3]==['14.5','0.5']
+    leave('CL','2027-05-31','2027-05-31')
+    expect(host.locator('[role=alert]')).to_contain_text('15')
+    host.locator('[name=half]').check()
+    host.locator('form button').first.click()
+    for i,k in enumerate(['DL','EL','Special','EDL'],7):
+        leave(k,f'2026-{i:02}-01',f'2026-{i:02}-20')
+    assert totals()==['15','15','0','20','20','20','20']
+    host.locator('[data-duty=edit]').first.click()
+    host.locator('[name=half]').uncheck()
+    expect(host.locator('output')).to_have_text('1')
+    host.locator('form button').last.click()
+    host.locator('[data-duty=delete]').first.click()
+    assert totals()[2]=='0.5'
+    for w in (360,390,768,1440):
+        p.set_viewport_size(dict(width=w,height=840))
+        assert host.evaluate('e=>e.scrollWidth<=innerWidth')
+        if w==390:host.screenshot(path=shots/'leave.png')
+    p.evaluate("appData.teacher.year='2027-28';renderGovtDutyView()")
+    assert totals()==['15','0','15','0','0','0','0']
+    leave('CL','2027-05-31','2027-06-01')
+    assert not host.locator('form').evaluate('e=>e.checkValidity()')
+    p.evaluate("appData.teacher.year='2026-27';switchDutySubTab('leave')")
+    assert totals()[1]=='14.5'
+    with p.expect_popup() as win:
+        p.click('[onclick="printGovtDutyTab()"]')
+    page=win.value
+    expect(page.locator('body')).to_contain_text('CL બાકી 0.5')
+    expect(page.locator('tbody tr')).to_have_count(5)
+    page.close()
+    p.evaluate("clearDutyView()")
+    expect(host).to_be_empty()
+    print('leave PASS')
     assert not errors,errors
     b.close()
