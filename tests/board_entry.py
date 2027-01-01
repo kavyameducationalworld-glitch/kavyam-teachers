@@ -98,7 +98,7 @@ with sync_playwright() as pw:
     p.click('[data-board-tab=order]')
     order.get_by_text('મૂળ ક્રમ').first.click()
     order.locator('[data-save]').click()
-    expect(board.first).to_have_attribute('aria-label','ગુજરાતી (01) Board / 80')
+    expect(board.first).to_have_attribute('aria-label','ગુજરાતી FL (01) Board / 80')
     print('Four combinations, shared order, saved reload, default, responsive PASS')
     p.evaluate('appData.students=appData.students.slice(0,1);renderClassMarksUI()')
     p.click('[data-board-tab=order]')

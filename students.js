@@ -200,9 +200,24 @@ function renderStudentMasterList() {
 
 let editingStudentId = null;
 
-function updateSL() {
-  const label = document.getElementById("slLabel");
-  if (label) label.textContent = document.getElementById("fFirstLang").value === "English" ? "Gujarati SL (13)" : "English SL (16)";
+function tenthNames(s){
+  const ids=["GUJARATI","ENGLISH",s.thirdLang==="સંસ્કૃત"?"SANSKRIT":"HINDI","MATHS","SCIENCE","SOCIAL_SCIENCE",
+    ({"P.T.":"P_T",Computer:"COMPUTER",Music:"MUSIC",Drawing:"DRAWING"})[s.optionalSub]||"P_T"];
+  if(appData.teacher.medium==="English") [ids[0],ids[1]]=[ids[1],ids[0]];
+  const names=ids.map(id=>studentSubjectLabel(s,{id}));
+  if(appData.teacher.stream==="Vocational")names.push(s.vocationalTrade||"Trade પસંદ કરો");
+  return names;
+}
+function refreshTenthSubjects(){
+  const value=id=>document.getElementById(id)?.value;
+  const names=tenthNames({thirdLang:value("fThirdLang"),mathsType:value("fMathsType"),
+    optionalSub:value("fOptionalSub"),vocationalTrade:value("fVocTrade")});
+  document.getElementById("tenthPreview").replaceChildren(...names.map((name,i)=>{
+    const li=document.createElement("li");
+    li.className="rounded-lg p-2 text-xs font-bold "+(i===7?"bg-teal-700 text-white":"bg-white text-slate-800");
+    li.textContent=(i+1)+" · "+name;
+    return li;
+  }));
 }
 function openStudentFormModal(id = null) {
   editingStudentId = id;
@@ -272,16 +287,21 @@ function openStudentFormModal(id = null) {
           <ol id="ninthPreview" class="grid grid-cols-2 gap-1.5"></ol>
           <p class="text-xs text-slate-600">પ્રથમ અને બીજી પરીક્ષા માટે વિષય 1 થી 7.</p>
         </div>
+      ` : isTen ? `
+        <div id="tenSelection" class="space-y-2" onchange="refreshTenthSubjects()">
+          <div class="text-xs font-bold text-indigo-800">${appData.teacher.medium==="English"?"English":"Gujarati"} Medium · ${isVoc?"Vocational":"Regular"}</div>
+          <div class="grid grid-cols-2 gap-2">
+            ${sel("fThirdLang","3 · તૃતીય ભાષા",["સંસ્કૃત","હિન્દી"],s?.thirdLang||"હિન્દી")}
+            ${sel("fMathsType","4 · ગણિત",["Basic","Standard"],s?.mathsType||"Basic")}
+            ${sel("fOptionalSub","7 · વૈકલ્પિક વિષય",["P.T.","Music","Drawing","Computer"],s?.optionalSub||"P.T.")}
+            ${isVoc?sel("fVocTrade","8 · Vocational Trade *",["",...VOCATIONAL_TRADES,...LEGACY_TRADES.filter(x=>x===s?.vocationalTrade)],s?.vocationalTrade||""):""}
+          </div>
+          <ol id="tenthPreview" class="grid grid-cols-2 gap-1.5"></ol>
+          ${isVoc?'<p class="text-xs text-slate-600">શાળા કક્ષાએ ટ્રેડના ગુણ 50 થિયરી + 30 પ્રેક્ટિકલ + 20 આંતરિક. પરિણામમાં માત્ર ગ્રેડ.</p>':""}
+        </div>
       ` : `
-      <div class="grid grid-cols-2 gap-2 pt-2">
-        ${isTen ? sel("fFirstLang","1 · પ્રથમ ભાષા (01 / 04)",["Gujarati","English"],s?.firstLang || "Gujarati","updateSL()") +
-        '<div>2 · બીજી ભાષા<div id="slLabel" class="font-bold py-2"></div></div>' : ""}
-        ${sel("fThirdLang", isTen ? "3 · હિન્દી / સંસ્કૃત (17)" : "તૃતીય ભાષા", ["હિન્દી", "સંસ્કૃત"], s?.thirdLang || "હિન્દી")}
-        ${isTen ? sel("fMathsType","4 · ગણિત Basic (18) / Standard (12)",["Basic","Standard"],s?.mathsType || "Basic") +
-        '<div>5 · વિજ્ઞાન (11)</div><div>6 · સામાજિક વિજ્ઞાન (10)</div>' : ""}
-        ${isTen || !isVoc ? sel("fOptionalSub", isTen ? "7 · PT (40), Computer (24), Music (38), Drawing (37)" : "વૈકલ્પિક વિષય", ["P.T.", "Computer", "Drawing", "Music"], s?.optionalSub || "P.T.") : ""}
-      </div>
-      ${isVoc ? sel("fVocTrade", (isTen ? "8" : "7")+" · Vocational Trade *", ["", ...VOCATIONAL_TRADES, ...LEGACY_TRADES.filter(x=>x===s?.vocationalTrade)], s?.vocationalTrade || "") : ""}
+        ${sel("fThirdLang","તૃતીય ભાષા",["હિન્દી","સંસ્કૃત"],s?.thirdLang||"હિન્દી")}
+        ${isVoc?sel("fVocTrade","7 · Vocational Trade *",["",...VOCATIONAL_TRADES,...LEGACY_TRADES.filter(x=>x===s?.vocationalTrade)],s?.vocationalTrade||""):sel("fOptionalSub","વૈકલ્પિક વિષય",["P.T.","Computer","Drawing","Music"],s?.optionalSub||"P.T.")}
       `}
     </details>
 
@@ -355,7 +375,7 @@ function openStudentFormModal(id = null) {
   `;
 
   if(nine)refreshNinthSubjects();
-  else updateSL();
+  else if(isTen) refreshTenthSubjects();
   const modal = document.getElementById("studentModal");
   modal.classList.remove("hidden");
   modal.classList.add("flex");
@@ -392,7 +412,7 @@ async function handleSaveStudentMaster(e) {
     gender: v("fGender"), category: v("fCategory"), religion: v("fReligion"),
     minority:v("fMinority"), minorityType:v("fMinorityType"),
     subCaste: v("fSubCaste"), birthDate: v("fDob"),
-    firstLang:nine?appData.teacher.medium:v("fFirstLang"), thirdLang: v("fThirdLang") || appData.students.find(s=>s.id===editingStudentId)?.thirdLang, optionalSub: nine?(appData.students.find(s=>s.id===editingStudentId)?.optionalSub||"P.T."):v("fOptionalSub") || "Vocational",
+    firstLang:nine||String(appData.teacher.std)==="10"?appData.teacher.medium:v("fFirstLang"), thirdLang: v("fThirdLang") || appData.students.find(s=>s.id===editingStudentId)?.thirdLang, optionalSub: nine?(appData.students.find(s=>s.id===editingStudentId)?.optionalSub||"P.T."):v("fOptionalSub") || "Vocational",
     tradeSlot9: v("fSlot9"),
     mathsType: v("fMathsType") || "Basic", vocationalTrade: vocational?v("fVocTrade"):"",
     joiningDate: v("fJoinDate"), prevSchoolType: v("fPrevType"), primarySchoolType: v("fPrimaryType"),
@@ -594,7 +614,7 @@ async function downloadStudentExcel(mode) {
     showToast("Excel ફાઇલ તૈયાર થઈ રહી છે...", "⏳");
     const wb = await loadExcelJS();
     const sh = wb.addWorksheet("Students", { views: [{ state: "frozen", xSplit: 2, ySplit: 1 }] });
-    const columns = EXCEL_COLS.filter(c => String(appData.teacher.std)==="9" ? !["thirdLang","optionalSub","mathsType","firstLang"].includes(c.key) : c.key!=="tradeSlot9");
+    const columns = EXCEL_COLS.filter(c => String(appData.teacher.std)==="9" ? !["thirdLang","optionalSub","mathsType","firstLang"].includes(c.key) : c.key!=="tradeSlot9" && !(String(appData.teacher.std)==="10" && c.key==="firstLang"));
     sh.columns = columns.map(c => ({ header: c.header, key: c.key, width: Math.max(15, c.header.length + 5), style: { numFmt: "@" } }));
     sh.getRow(1).height = 26;
 
@@ -761,6 +781,7 @@ async function importStudentExcel(repair = false) {
       if (existingRolls.has(roll)) { skippedDup++; return; }
 
       const nine=String(appData.teacher.std)==="9";
+      if(String(appData.teacher.std)==="10")obj.firstLang=appData.teacher.medium;
       if(nine && obj.tradeSlot9 && (!["8","10"].includes(obj.tradeSlot9)||!obj.vocationalTrade))
         throw Error("Roll "+roll+" માટે ટ્રેડ અને ક્રમ 8 અથવા 10 તપાસો");
       if (nine ? obj.vocationalTrade : appData.teacher.stream === "Vocational") {

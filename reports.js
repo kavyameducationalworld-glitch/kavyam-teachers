@@ -68,7 +68,7 @@ const ReportCentre = (() => {
           if(!subjects.has(label))subjects.set(label,[]);
           const grade=part?item[part]:item.grade;
           const fail=part?['E1','E2'].includes(grade):item.fail;
-          subjects.get(label).push({student:r.student,grade,mark:item.mark,
+          subjects.get(label).push({student:r.student,grade,mark:item.gradeOnly?null:item.mark,
             status:!grade?'PENDING':grade==='AB'?'Absent':fail?'FAIL':'PASS'});
         }
       }

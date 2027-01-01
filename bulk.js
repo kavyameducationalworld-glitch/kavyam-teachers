@@ -31,7 +31,7 @@ const BulkStudents = (() => {
     const defs=EXCEL_COLS.filter(c=>c.key!=='roll' && c.key!=='tradeSlot9' &&
       (String(appData.teacher.std)!=='9'||!['vocationalTrade','optionalSub'].includes(c.key)) &&
       (String(appData.teacher.std)!=='9'||c.key!=='thirdLang') &&
-      (isTen()||!['mathsType','firstLang'].includes(c.key)) &&
+      c.key!=='firstLang' && (isTen()||c.key!=='mathsType') &&
       (voc||c.key!=='vocationalTrade') &&
       (isTen()||!voc||c.key!=='optionalSub')).map(c=>({...c}));
     const titles={subCaste:'Cast / Sub Cast',firstName:'First Name',primarySchoolType:'Primary School Type'};

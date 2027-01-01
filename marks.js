@@ -93,6 +93,7 @@ function getClassSubjects() {
     });
   }
 
+  if(isTen)subs.sort((a,b)=>subjectSlot({},a)-subjectSlot({},b));
   if(isNine)subs.sort((a,b)=>a.slot-b.slot);
   return subs
     .map(sub => ({
@@ -855,7 +856,7 @@ function bindBoardInputs(ws,student,subs){
       else if(bd!==''&&internal!==''){
         sum=Number(bd)+Number(internal);
         grade=sub.kind!=='trade'&&Number(bd)<26&&sum>20?'E1':mkCalcGrade(sum,100);
-        total+=sum;max+=100;
+        if(sub.kind!=='trade'){total+=sum;max+=100;}
       }
       row.cells[4].textContent=sum;
       row.cells[5].textContent=grade;

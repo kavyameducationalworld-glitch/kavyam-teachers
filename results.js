@@ -75,14 +75,14 @@ function getStudentAttendanceSummary(student) {
 }
 
 function subjectSlot(s,sub) {
-  const eng = s.firstLang==="English";
+  const eng = (String(appData.teacher.std)==="10"?appData.teacher.medium:s.firstLang)==="English";
   return ({GUJARATI:eng?2:1,ENGLISH:eng?1:2,HINDI:3,SANSKRIT:3,MATHS:4,SCIENCE:5,SOCIAL_SCIENCE:6})[sub.id] || (sub.kind==="trade"?8:7);
 }
 function studentSubjectLabel(s,sub) {
-  const eng = s.firstLang==="English";
-  return ({GUJARATI:eng?"ગુજરાતી SL (13)":"ગુજરાતી (01)", ENGLISH:eng?"English (04)":"English SL (16)",
-    SANSKRIT:"સંસ્કૃત (17)",MATHS:s.mathsType==="Standard"?"ગણિત Standard (12)":"ગણિત Basic (18)",
-    SCIENCE:"વિજ્ઞાન (11)", SOCIAL_SCIENCE:"સામાજિક વિજ્ઞાન (10)", P_T:"PT (40)",COMPUTER:"Computer (24)",MUSIC:"Music (38)",DRAWING:"Drawing (37)"})[sub.id] || sub.name;
+  const eng = (String(appData.teacher.std)==="10"?appData.teacher.medium:s.firstLang)==="English";
+  return ({GUJARATI:eng?"ગુજરાતી SL (13)":"ગુજરાતી FL (01)", ENGLISH:eng?"English FL (04)":"English SL (16)",
+    HINDI:"હિન્દી SL", SANSKRIT:"સંસ્કૃત (17)",MATHS:s.mathsType==="Standard"?"ગણિત Standard (14)":"ગણિત Basic (18)",
+    SCIENCE:"વિજ્ઞાન (11)", SOCIAL_SCIENCE:"સામાજિક વિજ્ઞાન (10)", P_T:"PT (40)",COMPUTER:"Computer Studies (24)",MUSIC:"Music (38)",DRAWING:"Drawing (37)"})[sub.id] || sub.name;
 }
 function computeStudentResult(student, allSubs, exam, previewOverrides) {
   const std = String(appData.teacher.std || "10");
@@ -131,7 +131,8 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
     };
 
     const o = { id: sub.id, name: nine ? sub.name : studentSubjectLabel(student,sub), kind: sub.kind };
-    if (sub.kind==="trade" && (!nine || annual)) {
+    o.gradeOnly = std==="10" && sub.kind==="trade";
+    if (sub.kind==="trade" && annual) {
       const th = getStudentMarkVal(student.id,exam+" Theory / "+sub.id);
       const pr = getStudentMarkVal(student.id,exam+" Practical / "+sub.id);
       if (annual && (Object.hasOwn(overrides,"Annual / "+sub.id) || mainCorrection9(student.id,"Annual / "+sub.id))) o.name += " · સુધારેલ કુલ";
@@ -187,7 +188,7 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
       o.internal = getVal("Internal");
       o.rev = getVal("Revised");
       o.finalInt = blank(o.rev) ? o.internal : o.rev;
-      o.grace = boardGraceList.includes(sub.id);
+      o.grace = !o.gradeOnly && boardGraceList.includes(sub.id);
       entries++;
       if (o.board === "AB") absCount++;
       if (blank(o.board) || blank(o.finalInt)) {
@@ -202,7 +203,7 @@ function computeStudentResult(student, allSubs, exam, previewOverrides) {
   }
 
   const ss = result.subjects;
-  const core = ss.filter(s => s.kind !== "opt");
+  const core = ss.filter(s => s.kind !== "opt" && !s.gradeOnly);
   if (!ss.length) return result;
   if (exam === "First") result.appeared = ss.some(s => s.attended);
   if (nine && exam === "Second" && absCount > 0) return { ...result, status: "Absent" };
@@ -421,7 +422,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
 
   const finalExam = ["Annual","Board"].includes(resExam);
   const mixedMax=new Set(computed.map(r=>r.max).filter(Boolean)).size>1;
-  const maxOutOf = computed.find(r => r.max)?.max || ((String(t.std)==="9"?7:6) + (t.stream==="Vocational" && (String(t.std)==="10" || finalExam) ? 1:0)) * (finalExam?100:String(t.std)==="9"?50:80);
+  const maxOutOf = computed.find(r => r.max)?.max || ((String(t.std)==="9"?7:6) + (t.stream==="Vocational" && String(t.std)==="9" && finalExam ? 1:0)) * (finalExam?100:String(t.std)==="9"?50:80);
 
   return `
     <div class="res-summary-page ${resExam === "Board" ? "res-board-summary" : ""} bg-white rounded-2xl border-2 border-slate-800 p-3 space-y-2.5 text-[11px]">
@@ -602,7 +603,7 @@ function renderClassResultTable(computed, allSubs = []) {
                   const txt = (sObj.th || sObj.pr) ? `${sObj.th || "-"}/${sObj.pr || "-"}` : "–";
                   return `<td class="py-1.5 px-1 border border-slate-200 ${sObj.fail ? "text-rose-600 bg-rose-50 font-extrabold" : "font-semibold"}">${txt}</td>`;
                 }
-                if (sObj.kind === "opt") {
+                if (sObj.kind === "opt" || sObj.gradeOnly) {
                   const gr = sObj.grade || (sObj.mark === "AB" ? "AB" : "–");
                   return `<td class="py-1.5 px-1 border border-slate-200 ${sObj.fail ? "text-rose-600 bg-rose-50 font-extrabold" : "font-extrabold text-indigo-800"}">${gr}</td>`;
                 }
@@ -725,6 +726,9 @@ function renderSingleStudentResult(student, r, allSubs) {
                     <td class="py-1.5 px-1.5 font-extrabold border">${s.grade || "–"}</td>
                   </tr>`;
               }
+              if (isBoard && s.gradeOnly) {
+                return `<tr><td class="py-1.5 px-2 text-left font-bold border">${s.name}</td><td colspan="3" class="border">–</td><td class="border font-bold">${s.grade||"–"}</td><td class="border no-print">–</td></tr>`;
+              }
               if (isBoard) {
                 if (s.kind === "opt") {
                   return `<tr><td class="py-1.5 px-2 text-left font-bold border">${s.name}</td><td colspan="4" class="py-1.5 border">Theory: <b>${s.th || "–"}</b> | Practical: <b>${s.pr || "–"}</b></td><td class="border no-print">–</td></tr>`;
@@ -744,7 +748,7 @@ function renderSingleStudentResult(student, r, allSubs) {
                     </td>
                   </tr>`;
               }
-              if (s.kind === "opt") {
+              if (s.kind === "opt" || s.gradeOnly) {
                 return `
                   <tr>
                     <td class="py-1.5 px-2 text-left font-bold border">${s.name}</td>
