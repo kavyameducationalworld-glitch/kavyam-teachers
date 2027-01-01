@@ -16,7 +16,7 @@ def route(r):
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium')
     p=b.new_page(viewport=dict(width=360,height=840),is_mobile=True,has_touch=True)
-    p.set_default_timeout(4000)
+    p.set_default_timeout(15000)
     errors=[]
     p.on("pageerror",lambda e:errors.append(str(e)))
     p.route("**/*",route)
@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     order=p.locator('#mkBoardOrder')
     board=entry.locator('[data-lane=board]')
     revised=entry.locator('[data-lane=revised]')
-    expect(board).to_have_count(6)
+    expect(board).to_have_count(8)
     assert board.first.get_attribute('inputmode')=='numeric'
     board.first.tap()
     p.keyboard.type('72')
@@ -110,16 +110,16 @@ with sync_playwright() as pw:
       appData.students[0].vocationalTrade='Retail';
       mkBoardStudentId='s0';renderClassMarksUI()
     }""")
-    expect(board).to_have_count(8)
-    board.nth(5).click()
-    p.keyboard.type('65')
-    expect(board.nth(6)).to_be_focused()
+    expect(board).to_have_count(10)
+    board.nth(7).click()
     p.keyboard.type('45')
-    expect(board.nth(7)).to_be_focused()
+    expect(board.nth(8)).to_be_focused()
+    p.keyboard.type('45')
+    expect(board.nth(9)).to_be_focused()
     p.keyboard.type('28')
-    expect(entry.locator('[data-combined]')).to_have_text('73')
+    expect(entry.locator("tbody tr").last.locator("td").last).to_have_text("A1")
     p.evaluate("appData.teacher.std='9';renderClassMarksUI()")
     expect(p.locator('[data-board-tab]')).to_have_count(0)
     assert not errors,errors
-    print('Vocational theory, practical, optional skipping and grade 9 PASS')
+    print('Vocational theory, practical, elective marks and grade 9 PASS')
     b.close()

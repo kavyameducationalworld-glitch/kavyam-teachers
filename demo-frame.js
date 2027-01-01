@@ -26,6 +26,7 @@ function escapeNoticeHtml(value){
         category:CATEGORIES[i%4],primarySchoolType:PRIMARY_TYPES[i%3],
         thirdLang:i%2?'હિન્દી':'સંસ્કૃત',mathsType:i%2?'Basic':'Standard',
         optionalSub:['P.T.','Computer','Music','Drawing'][i%4],
+        musicSlot9:nine && i%5===4?9:0,
         tradeSlot9:nine&&voc?(i%2?10:8):0,
         vocationalTrade:voc?(i%2?'Retail':'IT/ITES'):''
       }));
@@ -48,22 +49,15 @@ function escapeNoticeHtml(value){
         }
         const put=(exam,v)=>setStudentMarkVal(s.id,exam+' / '+sub.id,v);
         for(const exam of ['First','Second',nine?'Annual':'Board']){
-          if(!nine&&sub.kind==='opt'&&exam==='Board'){
-            for(const part of ['Theory','Practical'])put('Board '+part,mkCalcGrade(mark(100),100)||'AB');
-            continue;
-          }
           const max=sub.maxFor(exam);
-          if(!max)continue;
-          if(sub.kind==='trade'||isClassSplit50(sub,exam)){
-            const th=mark(nine?40:50),pr=mark(nine?40:max-50);
+          if(isSplitExam(sub,exam)){
+            const [th,pr]=splitLimits(sub).map(mark);
             put(exam+' Theory',th);put(exam+' Practical',pr);
-            put(exam,th==='AB'?'AB':Number(th)+Number(pr));
-          }else put(exam,mark(max));
+            if(nine)put(exam,th==='AB'?'AB':Number(th)+Number(pr));
+          }else if(max)put(exam,mark(max));
         }
-        if(nine||sub.kind!=='opt'){
-          for(let j=1;j<=4;j++)put('Internal '+j,mark(5));
-          put('Internal',s.roll===3?'AB':4*Number(mark(5)));
-        }
+        for(let j=1;j<=4;j++)put('Internal '+j,mark(5));
+        put('Internal',s.roll===3?'AB':4*Number(mark(5)));
       }
     }
     for(const [roll,value] of [[4,0],[5,''],[6,'AB'],[7,nine?16:25],[8,nine?17:26]]){
@@ -125,7 +119,7 @@ function escapeNoticeHtml(value){
       if(!match||!row)continue;
       const roll=Number(match[1]);
       for(const [slot,id] of [[8,'DRAWING'],[9,'P_T'],[10,'COMPUTER']]){
-        if(ninthSlot(s)===slot||Object.keys(row).some(k=>k.endsWith(' / '+id)))continue;
+        if(musicSlot(s)===slot||ninthSlot(s)===slot||Object.keys(row).some(k=>k.endsWith(' / '+id)))continue;
         const rate=roll===1?1:roll===2?.15:.42+((roll*13)%55)/100;
         const part=roll===3?'AB':String(Math.round(5*rate));
         row['Annual / '+id]=roll===3?'AB':String(Math.round(80*rate));
@@ -170,7 +164,7 @@ function escapeNoticeHtml(value){
         }).length);
       }
     }
-    const finalMax=(nine?7+Number(voc):6)*100;
+    const finalMax=nine?700:600;
     if(nine){
       const preview=values=>computeStudentResult(top,subs,final,values);
       const maths=values=>preview(values).subjects.find(x=>x.id==='MATHS').mark;
@@ -180,7 +174,7 @@ function escapeNoticeHtml(value){
       const extra=subs.find(x=>x.kind===(voc?'trade':'opt')&&x.match(top));
       const revised=preview({['Annual / '+extra.id]:'10'});
       check('Correction • '+extra.name+' 10 + 20, ગ્રેસ પહેલાં',30,revised.subjects.find(x=>x.id===extra.id).mark);
-      check('Correction • '+extra.name+'ના સુધારાથી મુખ્ય કુલ',voc?730:700,revised.total);
+      check('Correction • '+extra.name+'ના સુધારાથી મુખ્ય કુલ',700,revised.total);
     }
     for(const exam of ['First','Second',final]){
       const max=exam===final?finalMax:nine?350:finalMax*.8;
@@ -190,7 +184,9 @@ function escapeNoticeHtml(value){
       check(exam+' • રોલ 3 બધા વિષયમાં AB','Absent',result(absent,exam).status);
       if(voc){
         const trade=r.subjects.find(x=>x.kind==='trade');
-        check(exam+' • Trade '+(exam===final?(nine?'40+40+20':'50+30+20'):nine?'પરીક્ષા નથી':'50+30'),nine&&exam!==final?'—':exam===final?100:80,trade?.mark??'—');
+        if(exam!==final)check(exam+' • માત્ર મુખ્ય વિષયો',true,!trade);
+        else if(nine)check('Trade 50+30+20',100,trade.mark);
+        else check('Trade • Th + Internal /70 અને Pr /30','A1/A1',trade.th+'/'+trade.pr);
       }
     }
     const first=students.map(s=>result(s,'First'));
@@ -213,9 +209,9 @@ function escapeNoticeHtml(value){
     check('Unit Test 1 થી 5 • કુલ ગુણ','25,25,25,25,25',SB_UNIT_TESTS.map(name=>getOrCreateTest(book,name).max).join(','));
     if(voc){
       const tb={std,subject:'Trade',tests:[],n:1};
-      check('Trade પરીક્ષાઓ',nine?'Annual,Internal':'First,Second,Annual,Internal',getSbExamList(tb).join(','));
+      check('Trade પરીક્ષાઓ','Annual,Internal',getSbExamList(tb).join(','));
       const test=getOrCreateTest(tb,'Annual');
-      check('Theory + Practical',nine?'40+40':'50+30',test.split);
+      check('Theory + Practical','50+30',test.split);
       check('એક ભાગ ખાલી હોય તો કુલ ખાલી','',sbRowTotal(test,['20','']));
       check('એક ભાગ AB હોય તો કુલ AB','AB',sbRowTotal(test,['20','AB']));
       const tr=subs.find(x=>x.kind==='trade'&&x.match(top));
@@ -225,7 +221,8 @@ function escapeNoticeHtml(value){
         setStudentMarkVal(top.id,final+' Practical / '+tr.id,practical);
         setStudentMarkVal(top.id,final+' / '+tr.id,sbRowTotal(test,['0',String(practical)]));
         const t=result(top,final).subjects.find(x=>x.kind==='trade');
-        check('Trade • 0 + '+practical+' + 20, ગ્રેસ પહેલાં',practical===13?'33 PASS':'32 FAIL',t.mark+(t.fail?' FAIL':' PASS'));
+        if(!nine)check('Trade • થિયરી 20/70, પ્રેક્ટિકલ '+practical+'/30',true,t.fail);
+        else check('Trade • 0 + '+practical+' + 20, ગ્રેસ પહેલાં',practical===13?'33 PASS':'32 FAIL',t.mark+(t.need?' FAIL':' PASS'));
       }
       appData.marks.classMarks[top.id]=original;
     }
@@ -266,7 +263,7 @@ function escapeNoticeHtml(value){
       check('બોર્ડ ગણિત • 26 અને સુધારેલા આંતરિક 7','PASS',result(top,final).status);
       const opt=subs.find(x=>x.kind==='opt'&&x.match(top));
       for(const [grade,status] of [['E1','FAIL'],['','PENDING'],['D','PASS']]){
-        setStudentMarkVal(top.id,'Board Practical / '+opt.id,grade);
+        setStudentMarkVal(top.id,'Board Practical / '+opt.id,grade===''?'':grade==='D'?17:16);
         check('વૈકલ્પિક વિષય • થિયરી A1, પ્રેક્ટિકલ '+(grade||'ખાલી'),status,result(top,final).status);
       }
     }

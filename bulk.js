@@ -28,7 +28,7 @@ const BulkStudents = (() => {
   });
   function fields(){
     const voc=appData.teacher.stream==='Vocational';
-    const defs=EXCEL_COLS.filter(c=>c.key!=='roll' && c.key!=='tradeSlot9' &&
+    const defs=EXCEL_COLS.filter(c=>c.key!=='roll' && c.key!=='tradeSlot9' && c.key!=='musicSlot9' &&
       (String(appData.teacher.std)!=='9'||!['vocationalTrade','optionalSub'].includes(c.key)) &&
       (String(appData.teacher.std)!=='9'||c.key!=='thirdLang') &&
       c.key!=='firstLang' && (isTen()||c.key!=='mathsType') &&

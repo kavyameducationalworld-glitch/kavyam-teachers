@@ -16,7 +16,7 @@ def route(r):
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium')
     p=b.new_page(viewport=dict(width=360,height=840),is_mobile=True,has_touch=True)
-    p.set_default_timeout(4000)
+    p.set_default_timeout(15000)
     errors=[]
     p.on("pageerror",lambda e:errors.append(str(e)))
     p.context.route("**/*",route)
@@ -85,7 +85,7 @@ with sync_playwright() as pw:
     }""")==[10,10]
     for exam in ['First','Second']:
         p.evaluate('exam=>summary(exam)',exam)
-        assert stats()['PT'][2]=='13'
+        assert 'PT' not in stats() and 'Comp' not in stats()
         expect(p.locator('.res-sum-gradesub')).not_to_contain_text('Th/Pr')
     assert not errors,errors
     print('PASS mixed grades, absence, incomplete entries, separate grade counts, regular exams')

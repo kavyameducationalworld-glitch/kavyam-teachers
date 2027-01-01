@@ -76,10 +76,15 @@ function getClassSubjects() {
     const english=appData.teacher.medium==="English";
     const order=[...(english?["ENGLISH","GUJARATI"]:["GUJARATI","ENGLISH"]),
       "HINDI","SANSKRIT","MATHS","SCIENCE","SOCIAL_SCIENCE","DRAWING","P_T","COMPUTER"];
-    subs.pop(); // Music is not in the Std 9 subject list.
+    const music=students.map(musicSlot).filter(Boolean);
     for(const sub of subs){
+      if(sub.id==="MUSIC"){
+        sub.slot=music.length?Math.min(...music):9;
+        sub.match=s=>!!musicSlot(s);
+        continue;
+      }
       sub.slot=order.indexOf(sub.id)+1;
-      if(sub.kind==="opt")sub.match=s=>ninthSlot(s)!==sub.slot;
+      if(sub.kind==="opt")sub.match=s=>ninthSlot(s)!==sub.slot && musicSlot(s)!==sub.slot;
     }
   }
 
@@ -102,7 +107,7 @@ function getClassSubjects() {
       teacher: cs[sub.name] || "",
       students: students.filter(sub.match),
       maxFor: exam => {
-        if (!isTen && sub.kind !== "core" && ["First","Second"].includes(exam)) return 0;
+        if (sub.kind !== "core" && ["First","Second"].includes(exam)) return 0;
         if (exam === "Internal" || exam === "Revised") return 20;
         if (exam === "Annual") return 80;
         if (exam === "Board") return sub.kind === "opt" ? 0 : 80;
@@ -193,7 +198,7 @@ function renderClassMarksUI() {
   if (isTen && mkExam === "Annual") mkExam = "First";
 
   const visibleSubs = allSubs.filter(s => {
-    if (mkClassTab === "regular" && !isTen && s.kind !== "core" && (mkExam === "First" || mkExam === "Second")) return false;
+    if (mkClassTab === "regular" && s.kind !== "core" && (mkExam === "First" || mkExam === "Second")) return false;
     return s.students.length > 0;
   });
 
@@ -256,25 +261,40 @@ function renderClassMarksUI() {
 
 const MK_OPT_SUBJECT_NAMES = ["P.T.", "Computer", "Drawing", "Music"];
 
-function isClassSplit50(sub, exam) {
-  return String(appData.teacher.std) === "10" &&
-    (exam === "First" || exam === "Second") &&
-    sub?.kind === "opt";
+function isSplitExam(sub,exam){
+  return sub.kind!=="core" && (exam==="Annual" || exam==="Board");
 }
+function splitLimits(sub,nine=String(appData.teacher.std)==="9"){
+  return sub.kind==="trade"?[50,30]:nine?[40,40]:[50,50];
+}
+function electiveGrades(sid,sub){
+  const read=part=>getStudentMarkVal(sid,part+" / "+sub.id);
+  const internal=read("Internal"), theory=read("Board Theory"), practical=read("Board Practical");
+  return gradePair(theory,internal,practical,splitLimits(sub,false)[1]);
+}
+function gradePair(theory,internal,practical,max){
+  const valid=(x,max)=>x!=="" && Number.isFinite(Number(x)) && Number(x)>=0 && Number(x)<=max;
+  // Keep direct grades from older registers until their individual marks are entered.
+  const legacy=x=>/^[ABCE][12]$|^D$|^AB$/.test(x)?x:"";
+  const th=legacy(theory)||(valid(theory,50)&&valid(internal,20)?mkCalcGrade(Number(theory)+Number(internal),70):"");
 
-function isSbStd10OptSplit(book, title) {
-  return String(book?.std) === "10" &&
-    (title === "First" || title === "Second") &&
-    MK_OPT_SUBJECT_NAMES.includes(book?.subject);
+  const pr=legacy(practical)||(valid(practical,max)?mkCalcGrade(practical,max):"");
+  return {th,pr,fail:[th,pr].some(g=>["AB","E1","E2"].includes(g))};
 }
 
 // --- 1A. Regular Marks Entry + Excel Paste (With Std 10 Opt 50 Th + 50 Pr) ---
+function annualGrade(written,internal){
+  if(written==="AB"||internal==="AB")return "AB";
+  return written===""||internal===""?"":mkCalcGrade(Number(written)+Number(internal),100);
+}
+function failedGrade(grade){
+  return grade.split("/").some(g=>["E1","E2","AB"].includes(g));
+}
 function renderClassRegularEntry(sub) {
   const ws = document.getElementById("mkClassWorkspace");
   if (!sub) return;
-  const trade = sub.kind === "trade";
-  const split50 = trade || isClassSplit50(sub, mkExam);
-  const [thMax,prMax] = trade ? (String(appData.teacher.std)==="9" ? [40,40] : [50,30]) : [50,50];
+  const split50 = isSplitExam(sub, mkExam);
+  const [thMax,prMax] = splitLimits(sub);
   const max = sub.maxFor(mkExam);
   const fieldKey = `${mkExam} / ${sub.id}`;
   const thKey = `${mkExam} Theory / ${sub.id}`;
@@ -312,8 +332,8 @@ function renderClassRegularEntry(sub) {
           }
           const corrected = mainCorrection9(s.id,fieldKey);
           const isAB = corrected ? totVal==="AB" : totVal === "AB" || thVal === "AB" || prVal === "AB";
-          const grade = mkCalcGrade(totVal, max);
-          const fail = mkIsFail(totVal, max);
+          const grade = annualGrade(totVal,getStudentMarkVal(s.id,"Internal / "+sub.id));
+          const fail = failedGrade(grade);
           return `
             <div class="mk-split-card bg-white rounded-2xl p-3 border ${fail ? "border-rose-300 bg-rose-50/40" : "border-slate-200"} flex flex-wrap items-center justify-between gap-2" data-sid="${s.id}" data-tot="${totVal}">
               <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -461,8 +481,8 @@ function onClassSplitChange(inp,event) {
   }
 
   const gEl = document.getElementById("mkG-" + sid);
-  const grade = mkCalcGrade(tot, Number(inp.dataset.max));
-  const fail = mkIsFail(tot, Number(inp.dataset.max));
+  const grade = annualGrade(tot,getStudentMarkVal(sid,totkey.replace("Annual / ","Internal / ")));
+  const fail = failedGrade(grade);
   if (gEl) {
     gEl.textContent = grade || "–";
     gEl.className = `w-9 h-10 rounded-xl flex items-center justify-center text-xs font-extrabold ${!grade ? "bg-slate-100 text-slate-400" : fail ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-800"}`;
@@ -492,12 +512,13 @@ function updateClassSplitCounter() {
     if (v === "AB") ab++;
     else if (v !== "" && /^\d+$/.test(v)) {
       filled++;
-      if (mkIsFail(v, 100)) fail++; else pass++;
+      const grade=document.getElementById("mkG-"+c.dataset.sid)?.textContent.trim();
+      if(grade&&grade!=="–"){if(failedGrade(grade))fail++;else pass++;}
     }
   });
   const pending = cards.length - filled - ab;
   const el = document.getElementById("mkLiveCounter");
-  if (el) el.textContent = `કુલ ${cards.length} • ભરેલ ${filled} • પાસ ${pass} • નાપાસ ${fail} • AB ${ab} • બાકી ${pending}`;
+  if (el) el.textContent = `કુલ ${cards.length} • ભરેલ ${filled} • આંતરિક સહિત (સુધારા પહેલાં) પાસ ${pass} • નાપાસ ${fail} • AB ${ab} • બાકી ${pending}`;
 }
 
 function onClassMarkChange(inp,event) {
@@ -612,8 +633,7 @@ function applyClassExcelPaste(subId, max, isSplit = false) {
 function renderClassInternalEntry(sub) {
   const ws = document.getElementById("mkClassWorkspace");
   if (!sub) return;
-  const isTen = String(appData.teacher.std) === "10";
-  const autoFromExams = isTen || sub.kind === "core";
+  const autoFromExams = sub.kind === "core";
 
   ws.innerHTML = `
     <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 text-xs text-indigo-900 font-semibold">
@@ -642,13 +662,13 @@ function renderClassInternalEntry(sub) {
             const p2Auto = autoFromExams ? calcFiveFromExam(s.id, sub, "Second") : null;
             const p1Saved = getStudentMarkVal(s.id, `Internal 1 / ${sub.id}`);
             const p2Saved = getStudentMarkVal(s.id, `Internal 2 / ${sub.id}`);
-            const p3 = getStudentMarkVal(s.id, `Internal 3 / ${sub.id}`) || "5";
-            const p4 = getStudentMarkVal(s.id, `Internal 4 / ${sub.id}`) || "5";
+            const p3 = getStudentMarkVal(s.id, `Internal 3 / ${sub.id}`) || (autoFromExams?"5":"");
+            const p4 = getStudentMarkVal(s.id, `Internal 4 / ${sub.id}`) || (autoFromExams?"5":"");
 
             const v1 = p1Auto && p1Auto !== "AB" ? p1Auto : p1Saved;
             const v2 = p2Auto && p2Auto !== "AB" ? p2Auto : p2Saved;
             const corrected=mainCorrection9(s.id, "Internal / "+sub.id);
-            const tot = corrected ? corrected.after : (v1 !== "" && v2 !== "" && p3 !== "" && p4 !== "")
+            const tot = corrected ? corrected.after : [v1,v2,p3,p4].includes("AB") ? "AB" : (v1 !== "" && v2 !== "" && p3 !== "" && p4 !== "")
               ? String(Math.round(Number(v1) + Number(v2) + Number(p3) + Number(p4)))
               : "–";
 
@@ -694,15 +714,14 @@ function onInternalPartChange(inp) {
   setStudentMarkVal(sid, `Internal ${part} / ${subId}`, v);
 
   const sub = getClassSubjects().find(s => s.id === subId);
-  const isTen = String(appData.teacher.std) === "10";
-  const auto = isTen || sub?.kind === "core";
+  const auto = sub?.kind === "core";
   const p1A = auto ? calcFiveFromExam(sid, sub, "First") : null;
   const p2A = auto ? calcFiveFromExam(sid, sub, "Second") : null;
   const v1 = p1A && p1A !== "AB" ? p1A : getStudentMarkVal(sid, `Internal 1 / ${subId}`);
   const v2 = p2A && p2A !== "AB" ? p2A : getStudentMarkVal(sid, `Internal 2 / ${subId}`);
-  const v3 = getStudentMarkVal(sid, `Internal 3 / ${subId}`) || "5";
-  const v4 = getStudentMarkVal(sid, `Internal 4 / ${subId}`) || "5";
-  const tot = (v1 !== "" && v2 !== "" && v3 !== "" && v4 !== "")
+  const v3 = getStudentMarkVal(sid, `Internal 3 / ${subId}`) || (auto?"5":"");
+  const v4 = getStudentMarkVal(sid, `Internal 4 / ${subId}`) || (auto?"5":"");
+  const tot = [v1,v2,v3,v4].includes("AB") ? "AB" : (v1 !== "" && v2 !== "" && v3 !== "" && v4 !== "")
     ? String(Math.round(Number(v1) + Number(v2) + Number(v3) + Number(v4))) : "";
   setStudentMarkVal(sid, `Internal / ${subId}`, tot);
   const tEl = document.getElementById("intTot-" + sid);
@@ -711,20 +730,18 @@ function onInternalPartChange(inp) {
 
 async function saveInternalTotalsAndSync(subId) {
   const sub = getClassSubjects().find(s => s.id === subId);
-  const isTen = String(appData.teacher.std) === "10";
-  if (sub) {
-    const auto = isTen || sub.kind === "core";
+  if (sub && sub.kind==="core") {
     sub.students.forEach(s => {
       if(mainCorrection9(s.id,"Internal / "+subId))return;
-      const p1A = auto ? calcFiveFromExam(s.id, sub, "First") : null;
-      const p2A = auto ? calcFiveFromExam(s.id, sub, "Second") : null;
+      const p1A = calcFiveFromExam(s.id, sub, "First");
+      const p2A = calcFiveFromExam(s.id, sub, "Second");
       const v1 = p1A && p1A !== "AB" ? p1A : getStudentMarkVal(s.id, `Internal 1 / ${subId}`);
       const v2 = p2A && p2A !== "AB" ? p2A : getStudentMarkVal(s.id, `Internal 2 / ${subId}`);
       const v3 = getStudentMarkVal(s.id, `Internal 3 / ${subId}`) || "5";
       const v4 = getStudentMarkVal(s.id, `Internal 4 / ${subId}`) || "5";
       setStudentMarkVal(s.id, `Internal 3 / ${subId}`, v3);
       setStudentMarkVal(s.id, `Internal 4 / ${subId}`, v4);
-      if (v1 !== "" && v2 !== "") {
+      if ([v1,v2,v3,v4].every(v=>v!=="")) {
         setStudentMarkVal(s.id, `Internal / ${subId}`, String(Math.round(Number(v1) + Number(v2) + Number(v3) + Number(v4))));
       }
     });
@@ -847,16 +864,21 @@ function bindBoardInputs(ws,student,subs){
     let total=0,max=0;
     rows.forEach((row,i)=>{
       const sub=subs[i];
-      if(sub.kind==='opt')return;
+      if(sub.kind!=="core"){
+        const {th,pr,fail}=electiveGrades(sid,sub);
+        row.cells[4].textContent=th||"–";
+        row.cells[5].textContent=pr||"–";
+        row.classList.toggle("text-rose-700",fail);
+        return;
+      }
       const read=part=>getStudentMarkVal(sid,part+' / '+sub.id);
       const bd=read('Board'),rev=read('Revised'),internal=rev!==''?rev:read('Internal');
-      if(sub.kind==='trade')row.querySelector('[data-combined]').textContent=bd||'–';
       let sum='–',grade='–';
       if(bd==='AB')sum=grade='AB';
       else if(bd!==''&&internal!==''){
         sum=Number(bd)+Number(internal);
-        grade=sub.kind!=='trade'&&Number(bd)<26&&sum>20?'E1':mkCalcGrade(sum,100);
-        if(sub.kind!=='trade'){total+=sum;max+=100;}
+        grade=Number(bd)<26&&sum>20?'E1':mkCalcGrade(sum,100);
+        total+=sum;max+=100;
       }
       row.cells[4].textContent=sum;
       row.cells[5].textContent=grade;
@@ -886,10 +908,6 @@ function bindBoardInputs(ws,student,subs){
           }else return;
         }
         setStudentMarkVal(sid,key,input.value.trim().toUpperCase());
-        if(sub.kind==='trade'&&part!=='Revised'){
-          const [a,b]=['Theory','Practical'].map(p=>getStudentMarkVal(sid,'Board '+p+' / '+sub.id));
-          setStudentMarkVal(sid,'Board / '+sub.id,[a,b].includes('')?'':[a,b].includes('AB')?'AB':Number(a)+Number(b));
-        }
         totals();
         if(valid)advanceMarkEntry(input,event);
       };
@@ -909,32 +927,19 @@ function renderClassBoardEntry(student, allSubs) {
   const seatNo = appData.classSettings?.seatNos?.[student.id] || "";
 
   const rowsHtml = studentSubs.map(sub => {
-    if (sub.kind === "opt") {
-      const th = getStudentMarkVal(student.id, `Board Theory / ${sub.id}`);
-      const pr = getStudentMarkVal(student.id, `Board Practical / ${sub.id}`);
-      const gOpt = cur => `<option value="">–</option>` + MK_GRADES.map(g => `<option value="${g}" ${g === cur ? "selected" : ""}>${g}</option>`).join("");
-      return `
-        <tr>
-          <td class="py-2 px-3 text-left font-bold text-slate-800">${sub.name} (વૈકલ્પિક)</td>
-          <td colspan="2" class="py-2 px-2">
-            <select onchange="setStudentMarkVal('${student.id}','Board Theory / ${sub.id}',this.value)" class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold">${gOpt(th)}</select>
-            <span class="text-[10px] text-slate-500 ml-1">Th</span>
-          </td>
-          <td colspan="2" class="py-2 px-2">
-            <select onchange="setStudentMarkVal('${student.id}','Board Practical / ${sub.id}',this.value)" class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold">${gOpt(pr)}</select>
-            <span class="text-[10px] text-slate-500 ml-1">Pr</span>
-          </td>
-          <td class="py-2 px-2 text-slate-400">–</td>
-        </tr>`;
-    }
-
     const intr=getStudentMarkVal(student.id,'Internal / '+sub.id);
+    if(sub.kind!=="core"){
+      const cell=(part,max)=>`<td class="p-1">${part} /${max}<br>${boardInput("Board "+part,max)}<button data-absent type="button" class="ml-1 text-xs">AB</button></td>`;
+      return `<tr><td>${sub.name}<br><small>શાળા કક્ષા · ગ્રેડ Th / Pr</small></td>
+        ${cell("Theory",50)}<td>Int /20<br>${intr||"–"}</td>${cell("Practical",splitLimits(sub,false)[1])}
+        <td title="Theory + Internal /70"></td><td title="Practical"></td></tr>`;
+    }
     const entry=(part,limit)=>boardInput(part,limit)+'<button type="button" data-absent class="ml-1 py-2 px-1 text-xs text-indigo-800 font-bold" aria-label="ગેરહાજર">AB</button>';
     return `
       <tr>
         <td class="py-2 px-3 text-left font-bold text-slate-800">${sub.name}</td>
         <td class="py-2 px-1.5">
-          ${sub.kind==="trade"?`<div>Theory ${entry('Board Theory',50)}</div><div>Practical ${entry('Board Practical',30)}</div> = <span data-combined></span>`:entry('Board',80)}
+          ${entry('Board',80)}
         </td>
         <td class="py-2 px-1.5 font-bold text-slate-600">${intr || "–"}</td>
         <td class="py-2 px-1.5">${boardInput('Revised',20)}</td>
@@ -964,11 +969,11 @@ function renderClassBoardEntry(student, allSubs) {
         <thead class="bg-indigo-900 text-white">
           <tr>
             <th class="py-2.5 px-3 text-left">વિષય</th>
-            <th class="py-2.5 px-2">Board /80</th>
+            <th class="py-2.5 px-2">Board /80<br>અથવા Th /50</th>
             <th class="py-2.5 px-2">Int. /20</th>
-            <th class="py-2.5 px-2">Revised</th>
-            <th class="py-2.5 px-2">કુલ /100</th>
-            <th class="py-2.5 px-2">ગ્રેડ</th>
+            <th class="py-2.5 px-2">Revised / Pr</th>
+            <th class="py-2.5 px-2">કુલ /100 અથવા Th ગ્રેડ</th>
+            <th class="py-2.5 px-2">ગ્રેડ / Pr ગ્રેડ</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
@@ -1005,10 +1010,9 @@ async function saveMarksToDrive() {
 // PART 2: SUBJECT TEACHER MARKSHEET + INTERNAL 20 + EDIT/DELETE + A4 PDF
 // =========================================================
 function tradeBook(b) {return b.subject==="Trade" || VOCATIONAL_TRADES.includes(b.subject);}
+function electiveBook(book){return tradeBook(book)||MK_OPT_SUBJECT_NAMES.includes(book.subject);}
 function getSbExamList(book) {
-  if (String(book.std)==="9" && ["P.T.","Computer","Drawing","Music"].includes(book.subject))
-    return ["Annual","Internal",...SB_UNIT_TESTS];
-  if (tradeBook(book)) return String(book.std)==="9" ? ["Annual","Internal"] : ["First","Second","Annual","Internal"];
+  if(electiveBook(book))return ["Annual","Internal"];
   return String(book.std) === "9"
     ? ["First", "Second", "Annual", "Internal", ...SB_UNIT_TESTS]
     : ["First", "Second", "Internal", ...SB_UNIT_TESTS];
@@ -1029,7 +1033,7 @@ function ensureBookInternal(book) {
   ["p1", "p2", "p3", "p4"].forEach(k => {
     if (!Array.isArray(book.internal[k])) book.internal[k] = [];
     while (book.internal[k].length < book.n) {
-      book.internal[k].push((k === "p3" || k === "p4") ? "5" : "");
+      book.internal[k].push(!electiveBook(book) && (k === "p3" || k === "p4") ? "5" : "");
     }
   });
   return book.internal;
@@ -1051,14 +1055,14 @@ function getSbInternalRow(book, idx) {
   const src1 = isNine ? intr.ut1 : "First";
   const src2 = isNine ? intr.ut2 : "Second";
 
-  const p1Auto = getSbTestFive(book, src1, idx);
-  const p2Auto = getSbTestFive(book, src2, idx);
+  const p1Auto = electiveBook(book)?"":getSbTestFive(book, src1, idx);
+  const p2Auto = electiveBook(book)?"":getSbTestFive(book, src2, idx);
   const isLeft = p1Auto === "LEFT" && p2Auto === "LEFT";
 
   const v1 = (p1Auto !== "" && p1Auto !== "AB" && p1Auto !== "LEFT") ? p1Auto : (intr.p1[idx] ?? "");
   const v2 = (p2Auto !== "" && p2Auto !== "AB" && p2Auto !== "LEFT") ? p2Auto : (intr.p2[idx] ?? "");
-  const v3 = intr.p3[idx] === undefined ? "5" : intr.p3[idx];
-  const v4 = intr.p4[idx] === undefined ? "5" : intr.p4[idx];
+  const v3 = intr.p3[idx] === undefined ? (electiveBook(book)?"":"5") : intr.p3[idx];
+  const v4 = intr.p4[idx] === undefined ? (electiveBook(book)?"":"5") : intr.p4[idx];
 
   const tot = (!isLeft && v1 !== "" && v2 !== "" && v3 !== "" && v4 !== "")
     ? String(Math.round(Number(v1) + Number(v2) + Number(v3) + Number(v4)))
@@ -1265,8 +1269,8 @@ async function deleteSubjectBook(bookId) {
 
 function getOrCreateTest(book, title) {
   let t = book.tests.find(x => x.title === title);
-  const tradeSplit = tradeBook(book) && ["First","Second","Annual"].includes(title) ? (String(book.std)==="9"?"40+40":"50+30") : "";
-  const autoSplit50 = isSbStd10OptSplit(book, title);
+  const tradeSplit = title==="Annual" && (tradeBook(book)?"50+30":String(book.std)==="9"&&electiveBook(book)?"40+40":"");
+  const autoSplit50 = title==="Annual" && !tradeSplit && electiveBook(book);
   if (!t) {
     const defMax = tradeSplit ? 80 : autoSplit50 ? 100 : (title.startsWith("Unit") ? 25 : (title === "Annual" || book.std === "10" ? 80 : 50));
     const defSplit = tradeSplit || (autoSplit50 ? "50+50" : "");
@@ -1297,6 +1301,14 @@ function sbRowTotal(t, row) {
   return String(Number(row[0]) + Number(row[1]));
 }
 
+function subjectBookGrade(book,t,idx){
+  const row=t.rows[idx],written=sbRowTotal(t,row);
+  if(!electiveBook(book)||t.title!=="Annual")return mkCalcGrade(written,t.max);
+  const internal=getSbInternalRow(book,idx).tot;
+  if(String(book.std)==="9")return annualGrade(written,internal);
+  const pair=gradePair(row[0],internal,row[1]??"",tradeBook(book)?30:50);
+  return (pair.th||"–")+"/"+(pair.pr||"–");
+}
 function renderSubjectBookEntry(book) {
   const ws = document.getElementById("sbWorkspace");
   const exams = getSbExamList(book);
@@ -1316,7 +1328,7 @@ function renderSubjectBookEntry(book) {
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-500 mb-1">પેટર્ન (Theory + Practical)</label>
-        <select ${tradeBook(book) && t.split ? "disabled":""} onchange="changeSubjectBookSplit('${book.id}','${t.title}',this.value)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold min-h-[42px]">
+        <select ${electiveBook(book) && t.split ? "disabled":""} onchange="changeSubjectBookSplit('${book.id}','${t.title}',this.value)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold min-h-[42px]">
           <option value="" ${!t.split ? "selected" : ""}>એક જ કુલ ગુણ</option>
           <option value="50+50" ${t.split === "50+50" ? "selected" : ""}>50 + 50 (100)</option>
           <option value="50+30" ${t.split === "50+30" ? "selected" : ""}>50 + 30 (80)</option>
@@ -1347,7 +1359,7 @@ function renderSubjectBookEntry(book) {
           <tr>
             <th class="py-2 px-2">Roll</th>
             ${limits ? `<th class="py-2 px-2">Th /${limits[0]}</th><th class="py-2 px-2">Pr /${limits[1]}</th><th class="py-2 px-2">Total</th>` : `<th class="py-2 px-2">ગુણ /${t.max}</th>`}
-            <th class="py-2 px-2">Grade</th>
+            <th class="py-2 px-2">${electiveBook(book)&&String(book.std)==="10"?"Th / Pr Grade":"Grade"}</th>
             <th class="py-2 px-2">AB / LEFT</th>
           </tr>
         </thead>
@@ -1356,8 +1368,8 @@ function renderSubjectBookEntry(book) {
             const row = t.rows[i];
             const isLeft = (t.left || []).includes(i);
             const tot = sbRowTotal(t, row);
-            const grade = isLeft ? "LEFT" : mkCalcGrade(tot, t.max);
-            const fail = !isLeft && mkIsFail(tot, t.max);
+            const grade = isLeft ? "LEFT" : subjectBookGrade(book,t,i);
+            const fail = !isLeft && failedGrade(grade);
             return `
               <tr class="${isLeft ? "bg-slate-100 text-slate-400" : fail ? "bg-rose-50/50" : ""}">
                 <td class="py-1.5 px-2 font-extrabold">${i + 1}</td>
@@ -1395,10 +1407,10 @@ function renderSubjectBookInternal(book) {
   const isNine = String(book.std) === "9";
   sbExam = "Internal";
 
-  const lbl1 = isNine ? intr.ut1.replace("Unit ", "UT ") : "First";
-  const lbl2 = isNine ? intr.ut2.replace("Unit ", "UT ") : "Second";
-  const lbl3 = isNine ? "ભાગ 3" : "H.W.";
-  const lbl4 = isNine ? "ભાગ 4" : "ACT.";
+  const lbl1 = electiveBook(book)?"ભાગ 1":isNine ? intr.ut1.replace("Unit ", "UT ") : "First";
+  const lbl2 = electiveBook(book)?"ભાગ 2":isNine ? intr.ut2.replace("Unit ", "UT ") : "Second";
+  const lbl3 = electiveBook(book)?"ભાગ 3":isNine ? "ભાગ 3" : "H.W.";
+  const lbl4 = electiveBook(book)?"ભાગ 4":isNine ? "ભાગ 4" : "ACT.";
 
   ws.innerHTML = `
     <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs max-w-xs">
@@ -1412,7 +1424,7 @@ function renderSubjectBookInternal(book) {
       <div class="font-extrabold">
         🧮 આંતરિક માર્કશીટ (20 ગુણ) — ધો. ${book.std}-${book.div} • ${book.subject}
       </div>
-      ${isNine ? `
+      ${electiveBook(book)?"ચારેય ભાગમાં 0 થી 5 ગુણ જાતે ભરો.":isNine ? `
         <p class="text-[11px] font-semibold text-indigo-800">
           ધોરણ 9 નિયમ: પહેલા બે (5 + 5) માટે Unit Test 1 થી 5 માંથી કોઈ પણ બે પસંદ કરો (ગુણ આપમેળે 5 માંથી convert થશે). છેલ્લા બે (5 + 5) આપમેળે ભરેલા છે, જે તમે બદલી શકો છો.
         </p>
@@ -1542,10 +1554,10 @@ function setSbVal(bookId, title, idx, part, val, inp) {
   row[part] = v === "AB" ? "AB" : (v === "" ? "" : String(Number(v)));
   if (!inp) { renderSubjectBookUI(); return; }
   inp.value = row[part];
-  const tr = inp.closest("tr"), total = sbRowTotal(t,row), fail = mkIsFail(total,t.max);
+  const tr = inp.closest("tr"), total = sbRowTotal(t,row), fail = failedGrade(subjectBookGrade(b,t,idx));
   if (t.split) tr.cells[3].textContent = total || "–";
   const grade = tr.cells[tr.cells.length - 2];
-  grade.textContent = mkCalcGrade(total,t.max) || "–";
+  grade.textContent = subjectBookGrade(b,t,idx) || "–";
   grade.classList.toggle("text-rose-600",fail);
   grade.classList.toggle("text-emerald-700",!fail);
   tr.classList.toggle("bg-rose-50/50",fail);
@@ -1667,8 +1679,10 @@ async function downloadSubjectBookPDF(bookId, title) {
   if (!b || !t) return;
 
   showToast("A4 માર્કશીટ PDF તૈયાર થઈ રહ્યું છે...", "⏳");
-  const present = t.rows.filter((r, i) => !(t.left || []).includes(i) && !["", "AB"].includes(sbRowTotal(t, r)));
-  const passCount = present.filter(r => !mkIsFail(sbRowTotal(t, r), t.max)).length;
+  const paired=electiveBook(b)&&String(b.std)==="10"&&t.title==="Annual";
+  const grades=t.rows.map((r,i)=>(t.left||[]).includes(i)?"":subjectBookGrade(b,t,i));
+  const present=grades.filter(g=>g&&!g.includes("–")&&!g.includes("AB"));
+  const passCount=present.filter(g=>!failedGrade(g)).length;
   const imgs = [];
   const red = "#cf1535", pink = "#e11d48";
 
@@ -1700,7 +1714,7 @@ async function downloadSubjectBookPDF(bookId, title) {
     box(822, 98, 282, 38, `Total Marks: ${t.max}`);
 
     const head = t.split
-      ? ["Roll No", "Th/" + t.split.split("+")[0], "Pr/" + t.split.split("+")[1], "Total", "Grade", "5-Mk"]
+      ? ["Roll No", "Th/" + t.split.split("+")[0], "Pr/" + t.split.split("+")[1], "Total", paired?"Th/Pr":"Grade", electiveBook(b)?"Int/20":"5-Mk"]
       : ["Roll No", "Marks", "GRADE", "Out of 5"];
     const w = 552 / head.length, h = 34;
 
@@ -1712,8 +1726,8 @@ async function downloadSubjectBookPDF(bookId, title) {
         const gone = (t.left || []).includes(ix);
         const v = sbRowTotal(t, r);
         const five = (v === "" || v === "AB" || gone) ? "" : ((5 * Number(v)) / t.max).toFixed(2);
-        const cells = !r ? [ix + 1] : gone ? [ix + 1, "LEFT"] : [ix + 1, ...(t.split ? r : []), v, mkCalcGrade(v, t.max), five];
-        const fail = !gone && !!r && mkIsFail(v, t.max);
+        const cells = !r ? [ix + 1] : gone ? [ix + 1, "LEFT"] : [ix + 1, ...(t.split ? r : []), v, grades[ix], electiveBook(b)?getSbInternalRow(b,ix).tot:five];
+        const fail = !gone && !!r && failedGrade(grades[ix]);
         head.forEach((_, j) => box(k * 552 + j * w, 172 + i * h, w, h, cells[j] ?? "", 20, j === 0, fail ? red : "#000"));
       }
     }
@@ -1730,7 +1744,7 @@ async function downloadSubjectBookPDF(bookId, title) {
       gradeGrid[i].forEach((gr, j) => {
         if (gr) {
           cell(2 * j, 1, gr);
-          cell(2 * j + 1, 1, present.filter(r => mkCalcGrade(sbRowTotal(t, r), t.max) === gr).length);
+          cell(2 * j + 1, 1, paired?[0,1].map(n=>present.filter(g=>g.split("/")[n]===gr).length).join("/"):present.filter(g=>g===gr).length);
         }
       });
     }
@@ -1752,7 +1766,7 @@ async function downloadSubjectBookInternalPDF(bookId) {
   const isNine = String(b.std) === "9";
 
   showToast("આંતરિક (20) A4 PDF તૈયાર થઈ રહ્યું છે...", "⏳");
-  const head = isNine
+  const head = electiveBook(b)?["Roll","P-1 (5)","P-2 (5)","P-3 (5)","P-4 (5)","TOT (20)"]:isNine
     ? ["Roll", intr.ut1.replace("Unit ", "UT ") + " (5)", intr.ut2.replace("Unit ", "UT ") + " (5)", "P-3 (5)", "P-4 (5)", "TOT (20)"]
     : ["Roll", "FIRST (5)", "SEC (5)", "H.W. (5)", "ACT. (5)", "TOT (20)"];
 
