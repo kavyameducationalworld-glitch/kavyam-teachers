@@ -1054,13 +1054,13 @@ function printInternalHTML(htmlContent, orientation = "landscape", title = "Inte
       .sub-int-page:last-child { page-break-after: auto; break-after: auto; }
       @media print {
         @page { size: A4 ${orientation}; margin: 7mm; }
-          ${portalPrintFooterCSS}
+          ${schoolCreditCSS}
         body { padding: 0; }
       }
     </style>
-  </head><body>${portalBrandHTML}${finalHtml}<script>
+  </head><body>${schoolCreditHTML}${finalHtml}<script>
     (function () {
-      function go() { document.querySelector(".portalBrand img").decode().catch(()=>{}).then(()=>window.print()); }
+      function go() { window.print(); }
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => setTimeout(go, 250));
       } else {
@@ -1444,13 +1444,13 @@ function printAllSubjectsInternal() {
 
         @media print {
           @page { size: A4 ${orientation}; margin: 6mm; }
-          ${portalPrintFooterCSS}
+          ${schoolCreditCSS}
           body { padding: 0; }
         }
       </style>
-    </head><body>${portalBrandHTML}${clone.outerHTML}<script>
+    </head><body>${schoolCreditHTML}${clone.outerHTML}<script>
       (function () {
-        function trigger() { document.querySelector(".portalBrand img").decode().catch(()=>{}).then(()=>window.print()); }
+        function trigger() { window.print(); }
         if (document.fonts && document.fonts.ready) {
           document.fonts.ready.then(() => setTimeout(trigger, 250));
         } else {

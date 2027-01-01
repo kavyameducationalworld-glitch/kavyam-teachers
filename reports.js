@@ -22,7 +22,7 @@ const ReportCentre = (() => {
     const w=window.open('','_blank');
     if(!w)return alert('પ્રિન્ટ માટે Pop-ups ચાલુ કરો.');
     w.document.write(`<!doctype html><html><head><meta charset="UTF-8"><title>${esc(title)}</title>
-      <style>${portalPrintFooterCSS}
+      <style>${schoolCreditCSS}
         @page{size:A4 portrait}
         body{margin:auto;color:#152744;font:10pt/1.25 Arial,system-ui,sans-serif}
         section+section{break-before:page}
@@ -35,7 +35,7 @@ const ReportCentre = (() => {
         .dense table{font-size:8pt}.dense td,.dense th{padding:1mm .5mm}
         .dense :is(th,td):first-child{text-align:left}
         @media screen{section{max-width:196mm;margin:20px auto;padding:20px;box-shadow:0 2px 14px #15274422}}
-      </style></head><body>${portalBrandHTML}${html}
+      </style></head><body>${schoolCreditHTML}${html}
       <script>window.addEventListener("load",()=>window.print(),{once:true})<\/script></body></html>`);
     w.document.close();
   }

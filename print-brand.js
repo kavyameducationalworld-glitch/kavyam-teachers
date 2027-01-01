@@ -62,3 +62,24 @@ function drawPrintBrand(ctx,x,y,w,h,page) {
   ctx.fillStyle="#984414";ctx.fillText("◆",w*.055,h/2);
   ctx.restore();
 }
+
+// School marksheets and results have no portal logo or promotional footer.
+const schoolCredit = "Created with Kavyam Educational World";
+const schoolCreditHTML = "CSSMarginRule" in window ? "" : '<div class="schoolCredit">'+schoolCredit+'</div>';
+const schoolCreditCSS = `
+  @page {
+    margin:7mm 7mm 16mm;
+    @bottom-left {content:" "}
+    @bottom-center {content:" "}
+    @bottom-right {
+      content:"${schoolCredit}";
+      text-align:right; white-space:nowrap;
+      font:italic 7pt "Times New Roman",serif; color:#666; print-color-adjust:exact; -webkit-print-color-adjust:exact;
+    }
+  }
+  .schoolCredit {display:none}
+  @media print {
+    .schoolCredit {display:block;position:fixed;bottom:-9mm;right:0;
+      font:italic 7pt "Times New Roman",serif;color:#666;print-color-adjust:exact}
+  }
+`;
