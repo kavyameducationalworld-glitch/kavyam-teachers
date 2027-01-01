@@ -108,6 +108,7 @@ with sync_playwright() as pw:
         host.locator('[name=end]').fill(end)
         if half:host.locator('[name=half]').check()
         host.locator('[name=reason]').fill('Example')
+        if kind=='Special':host.locator('[name=leaveNote]').fill('રમતોત્સવ')
         host.locator('form button').first.click()
     def totals():
         return host.locator('.leaveBar b').all_text_contents()
@@ -126,6 +127,11 @@ with sync_playwright() as pw:
     host.locator('form button').last.click()
     host.locator('[data-duty=delete]').first.click()
     assert totals()[2]=='0.5'
+    host.locator('tr').filter(has_text='Special').locator('[data-duty=edit]').click()
+    expect(host.locator('[name=leaveNote]')).to_have_value('રમતોત્સવ')
+    host.locator('[name=leaveNote]').fill('રમતોત્સવ <રાજ્ય> & તાલીમ')
+    host.locator('form button').first.click()
+    expect(host.locator('.dc-leaveNote')).to_contain_text(['રમતોત્સવ <રાજ્ય> & તાલીમ'])
     for w in (360,390,768,1440):
         p.set_viewport_size(dict(width=w,height=840))
         assert host.evaluate('e=>e.scrollWidth<=innerWidth')
@@ -141,6 +147,8 @@ with sync_playwright() as pw:
     page=win.value
     expect(page.locator('body')).to_contain_text('CL બાકી 0.5')
     expect(page.locator('tbody tr')).to_have_count(5)
+    expect(page.locator('.dc-leaveNote')).to_contain_text(['રમતોત્સવ <રાજ્ય> & તાલીમ'])
+    expect(page.locator('.dc-remarks')).to_have_text(['Example']*5)
     page.close()
     p.evaluate("clearDutyView()")
     expect(host).to_be_empty()

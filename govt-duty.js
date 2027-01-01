@@ -218,6 +218,7 @@ function leaveForm(r) {
     <label>દિવસ <output name="count">${dutyEsc(r?.days || '–')}</output>
     <span><input type="checkbox" name="half" ${Number(r?.days)%1 ? 'checked':''}> <b>½ દિવસ</b> <small>(એકથી વધુ દિવસ હોય તો કુલમાંથી ½ ઓછો)</small></span></label>
     <label>કારણ<input name="reason" required maxlength="500" value="${dutyEsc(r?.remarks)}"></label>
+    <label>Remarks (વૈકલ્પિક)<input name="leaveNote" maxlength="500" placeholder="દા.ત. Special રજા શેના માટે હતી?" value="${dutyEsc(r?.leaveNote)}"></label>
     <div role="alert"></div><div><button>સાચવો</button> <button type="button" onclick="toggleDutyForm()">રદ કરો</button></div>
   </form>`;
 }
@@ -248,7 +249,7 @@ async function saveLeave(event) {
   const used = items.reduce((n,r)=>n+(r!==old && r.role==="CL" ? Number(r.days):0),0);
   if (role==="CL" && used+days>clLimit) return error("કુલ CL 15 દિવસથી વધુ થઈ શકતી નથી.");
   const record = old || {id:crypto.randomUUID(),category:"leave",createdAt:new Date().toISOString()};
-  Object.assign(record,{role,fromDate:f.start.value,toDate:f.end.value,days,remarks});
+  Object.assign(record,{role,fromDate:f.start.value,toDate:f.end.value,days,remarks,leaveNote:f.leaveNote.value.trim()});
   if (!old) ensureGovtDutyStore().push(record);
   switchDutySubTab("leave");
   await syncWithDrive(true);
@@ -650,7 +651,7 @@ function buildDutyFormHTML(cat, editing) {
 const dutyDates = [["fromDate","From Date"],["toDate","To Date"]];
 const trainingColumns = [["role","Role"], ...dutyDates, ["days","Days"], ["subject","વિષય"], ["venue","સ્થળ"]];
 const dutyColumns = {
-  leave: [["role","પ્રકાર"], ...dutyDates, ["days","દિવસ"], ["remarks","કારણ"]],
+  leave: [["role","પ્રકાર"], ...dutyDates, ["days","દિવસ"], ["remarks","કારણ"], ["leaveNote","Remarks"]],
   training: trainingColumns,
   assessment: trainingColumns,
   election: [["electionType","Election Type"], ["role","Role"], ...dutyDates, ["venue","સ્થળ / બૂથ"]],
