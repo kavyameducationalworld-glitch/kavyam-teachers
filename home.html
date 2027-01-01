@@ -216,7 +216,13 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
 }
 @media(max-width:380px){#top #portals .ke-teachers{padding:12px}#top #portals .grid a p{font-size:14px}#top #portals .grid a p:last-child{font-size:13px}}
 
-</style></head>
+</style><style>
+    .guide-links {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:10px;margin:12px 0;background:#edf6ff;color:#14294d;border-radius:14px;font:600 14px/1.55 "Noto Sans Gujarati",sans-serif}
+    .guide-links a {display:inline-block;padding:10px 12px;border-radius:10px;background:#123665;color:white;text-decoration:none}
+    .guide-links a:last-child {background:#08665e}
+    .guide-links a:hover {text-decoration:underline}
+  </style>
+</head>
 <body class="bg-slate-100 text-slate-800 antialiased">
 
 
@@ -400,6 +406,11 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
 
           <a data-link="teacherPortal" href="#" target="_blank" rel="noopener noreferrer" class="ke-enter">પોર્ટલ ખોલો →</a>
         </div>
+        <div class="guide-links">
+            <b>શિક્ષક માર્ગદર્શિકા</b>
+            <a href="https://kavyameducationalworld-glitch.github.io/kavyam-teachers/teacher-guide.html" target="_blank" rel="noopener noreferrer">ઑનલાઇન વાંચો ↗</a>
+            <a href="https://kavyameducationalworld-glitch.github.io/kavyam-teachers/teacher-guide.pdf" download target="_blank" rel="noopener noreferrer">PDF ડાઉનલોડ ↓</a>
+          </div>
         <div class="ke-filter" role="group" aria-label="શિક્ષક પ્રમાણે સુવિધાઓ">
           <button type="button" data-group="" aria-pressed="true">બધી સુવિધાઓ</button>
           <button type="button" data-group="Teacher" aria-pressed="false">વિષય શિક્ષક</button>
@@ -584,7 +595,7 @@ body:not(.ready) :is(#top,footer),#homeStatus[hidden],#retryHome[hidden]{display
       const url = new URL(value,document.baseURI);
       if (url.origin === 'https://kavyameducationalworld-glitch.github.io' &&
           ['/kavyam-teachers/', '/kavyam-teachers/index.html'].includes(url.pathname)) {
-        url.searchParams.set('v','portal22');
+        url.searchParams.set('v','portal24');
       }
       return url.href;
     }
