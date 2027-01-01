@@ -41,6 +41,10 @@ function escapeNoticeHtml(value){
       const rate=s.roll===1?1:s.roll===2?.15:.42+((s.roll*13)%55)/100;
       const mark=max=>s.roll===3?'AB':String(Math.round(max*rate));
       for(const sub of subjects.filter(x=>x.match(s))){
+        if(nine && ['HINDI','SANSKRIT'].includes(sub.id)){
+          for(const [key,value] of Object.entries(languageExample(s.roll,sub.id)))setStudentMarkVal(s.id,key,value);
+          continue;
+        }
         const put=(exam,v)=>setStudentMarkVal(s.id,exam+' / '+sub.id,v);
         for(const exam of ['First','Second',nine?'Annual':'Board']){
           if(!nine&&sub.kind==='opt'&&exam==='Board'){
@@ -64,6 +68,7 @@ function escapeNoticeHtml(value){
     for(const [roll,value] of [[4,0],[5,''],[6,'AB'],[7,nine?16:25],[8,nine?17:26]]){
       setStudentMarkVal('demo_'+roll,'First / MATHS',value);
     }
+    if(nine)ensureMarksStore().bothLanguages9=true;
     const book={id:'demo_math',std,div:'A',subject:'Maths',n:50,tests:[],internal:{ut1:'Unit 1',ut2:'Unit 2',p1:[],p2:[],p3:[],p4:[]}};
     ensureBookInternal(book);
     for(const title of getSbExamList(book)){
@@ -72,6 +77,42 @@ function escapeNoticeHtml(value){
     }
     ensureMarksStore().subjectBooks.push(book);
   }
+  // Only the sandbox's numbered sample students receive generated marks.
+  function languageExample(roll,subject){
+    const rate=roll===1?1:roll===2?.15:.42+((roll*13)%55)/100;
+    const offset=roll<=3?0:subject==='HINDI'?2:-2;
+    const first=Math.min(50,Math.round(50*rate)+offset);
+    const second=Math.min(50,Math.round(50*rate)-offset);
+    const part=Math.round(5*rate);
+    const values={First:first,Second:second,Annual:Math.min(80,Math.round(80*rate)+offset),
+      'Internal 1':first/10,'Internal 2':second/10,'Internal 3':part,'Internal 4':part,
+      Internal:Math.round((first+second)/10+2*part)};
+    return Object.fromEntries(Object.entries(values).map(([key,value])=>
+      [key+' / '+subject,roll===3?'AB':String(value)]));
+  }
+
+  function upgradeDemoLanguages(){
+    if(String(appData.teacher.std)!=='9')return 0;
+    const store=ensureMarksStore();
+    if(store.bothLanguages9)return 0;
+    let added=0;
+    for(const student of appData.students){
+      const match=/^demo_([1-9]|[1-4]\d|50)$/.exec(student.id);
+      const marks=store.classMarks[student.id];
+      if(!match||!marks)continue;
+      const keys=Object.keys(marks);
+      for(const subject of ['HINDI','SANSKRIT']){
+        // A partially entered subject may include intentionally blank cells.
+        if(keys.some(key=>key.endsWith(' / '+subject)))continue;
+        if(!keys.some(key=>/ \/ (HINDI|SANSKRIT)$/.test(key)))continue;
+        Object.assign(marks,languageExample(Number(match[1]),subject));
+        added++;
+      }
+    }
+    store.bothLanguages9=true;
+    return added;
+  }
+
   function checks(section,rows){
     sample(section);
     const students=getActiveStudents(),[top,low,absent]=students;
@@ -95,6 +136,15 @@ function escapeNoticeHtml(value){
       const trades=subs.filter(x=>x.kind==='trade'&&x.match(s));
       return trades.length===1&&trades[0].name===s.vocationalTrade;
     }).length);
+    if(nine){
+      for(const exam of ['First','Second']){
+        check(exam+' • દરેકને હિન્દી અને સંસ્કૃત સહિત 7 વિષય',50,students.filter(s=>{
+          const parts=result(s,exam).subjects;
+          return parts.length===7 && parts.every(x=>x.kind==='core') &&
+            ['HINDI','SANSKRIT'].every(id=>getStudentMarkVal(s.id,exam+' / '+id)!=='');
+        }).length);
+      }
+    }
     const finalMax=((nine?7:6)+Number(voc))*100;
     if(nine){
       const preview=values=>computeStudentResult(top,subs,final,values);
@@ -290,6 +340,11 @@ function escapeNoticeHtml(value){
       const note=document.createElement('details');
       note.style.cssText='padding:10px;background:#fffbeb;color:#713805;font-size:13px';
       note.innerHTML='<summary style="cursor:pointer;font-weight:bold">પ્રથમ પરીક્ષા • નમૂનાના રોલ નંબર અને ગુણ</summary><p>1 પૂરા ગુણ · 2 નાપાસ · 3 બધા AB · 4 ગણિતમાં 0 · 5 ગણિત ખાલી · 6 ગણિત AB · 7 અને 8 ગણિતમાં '+(std==='9'?'16 અને 17':'25 અને 26')+'. ગુણ બદલીને Save Demo કરો. Reset કરવાથી મૂળ નમૂનો પાછો આવશે.</p>';
+      if(String(std)==='9'){
+        const languages=document.createElement('p');
+        languages.textContent='હિન્દી અને સંસ્કૃત બંને ફરજિયાત છે. પ્રથમ અને બીજી પરીક્ષામાં 7 વિષય × 50 = 350 ગુણ. વૈકલ્પિક વિષય અને ટ્રેડ વાર્ષિક તથા આંતરિકમાં જ છે.';
+        note.append(languages);
+      }
       $('view-register').prepend(note);
     }
     $('attendanceDate').value=currentDate;
@@ -310,8 +365,14 @@ function escapeNoticeHtml(value){
         started=true;group=m.group;
         if(!group)run(m.groups);
         else{
-          if(m.data)applySavedPayload(m.data);else sample(group);
+          let added=0;
+          if(m.data){
+            applySavedPayload(m.data);
+            added=upgradeDemoLanguages();
+          }else sample(group);
           display();
+          send('loaded',{added});
+          return;
         }
         send('loaded');
       }else if(m.type==='saved'&&resolveSave){
