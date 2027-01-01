@@ -52,6 +52,7 @@ function mkPad(v) {
 
 // --- Get Class Subjects based on Std 9/10 & General/Vocational ---
 function getClassSubjects() {
+  const isNine = String(appData.teacher.std) === "9";
   const isTen = String(appData.teacher.std) === "10";
   const isVoc = appData.teacher.stream === "Vocational";
   const students = getActiveStudents();
@@ -63,8 +64,8 @@ function getClassSubjects() {
     { id: "MATHS", name: "ગણિત", kind: "core", match: () => true },
     { id: "SCIENCE", name: "વિજ્ઞાન", kind: "core", match: () => true },
     { id: "SOCIAL_SCIENCE", name: "સામાજિક વિજ્ઞાન", kind: "core", match: () => true },
-    { id: "HINDI", name: "હિન્દી", kind: "core", match: s => (s.thirdLang || "હિન્દી") === "હિન્દી" },
-    { id: "SANSKRIT", name: "સંસ્કૃત", kind: "core", match: s => s.thirdLang === "સંસ્કૃત" },
+    { id: "HINDI", name: "હિન્દી", kind: "core", match: s => isNine || (s.thirdLang || "હિન્દી") === "હિન્દી" },
+    { id: "SANSKRIT", name: "સંસ્કૃત", kind: "core", match: s => isNine || s.thirdLang === "સંસ્કૃત" },
     { id: "P_T", name: "P.T.", kind: "opt", match: s => (s.optionalSub || "P.T.") === "P.T." },
     { id: "COMPUTER", name: "Computer", kind: "opt", match: s => s.optionalSub === "Computer" },
     { id: "DRAWING", name: "Drawing", kind: "opt", match: s => s.optionalSub === "Drawing" },
@@ -990,6 +991,8 @@ async function saveMarksToDrive() {
 // =========================================================
 function tradeBook(b) {return b.subject==="Trade" || VOCATIONAL_TRADES.includes(b.subject);}
 function getSbExamList(book) {
+  if (String(book.std)==="9" && ["P.T.","Computer","Drawing","Music"].includes(book.subject))
+    return ["Annual","Internal",...SB_UNIT_TESTS];
   if (tradeBook(book)) return String(book.std)==="9" ? ["Annual","Internal"] : ["First","Second","Annual","Internal"];
   return String(book.std) === "9"
     ? ["First", "Second", "Annual", "Internal", ...SB_UNIT_TESTS]
@@ -1597,7 +1600,7 @@ function renderSubjectBookPDFList(books) {
         </button>
       </div>`);
 
-    b.tests.forEach(t => {
+    b.tests.filter(t => String(b.std)!=="9" || getSbExamList(b).includes(t.title)).forEach(t => {
       cards.push(`
         <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs flex items-center justify-between gap-2">
           <div>

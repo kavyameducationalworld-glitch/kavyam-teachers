@@ -407,7 +407,7 @@ function buildConsolidatedSummaryFirstPageHTML(computed, subsList, examTitle) {
     .slice(0, 5);
 
   const finalExam = ["Annual","Board"].includes(resExam);
-  const maxOutOf = computed.find(r => r.max)?.max || (6 + (t.stream==="Vocational" && (String(t.std)==="10" || finalExam) ? 1:0)) * (finalExam?100:String(t.std)==="9"?50:80);
+  const maxOutOf = computed.find(r => r.max)?.max || ((String(t.std)==="9"?7:6) + (t.stream==="Vocational" && (String(t.std)==="10" || finalExam) ? 1:0)) * (finalExam?100:String(t.std)==="9"?50:80);
 
   return `
     <div class="res-summary-page ${resExam === "Board" ? "res-board-summary" : ""} bg-white rounded-2xl border-2 border-slate-800 p-3 space-y-2.5 text-[11px]">
