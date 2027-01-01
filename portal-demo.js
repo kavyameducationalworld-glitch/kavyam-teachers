@@ -62,7 +62,7 @@ const PortalDemo = (() => {
     const policy=doc.createElement('meta');policy.httpEquiv='Content-Security-Policy';
     policy.content="connect-src https://docs.google.com https://fonts.googleapis.com; form-action 'none'; object-src 'none'";
     doc.head.prepend(policy,base);
-    const child=doc.createElement('script');child.src='./demo-frame.js?v=std9both';doc.body.append(child);
+    const child=doc.createElement('script');child.src='./demo-frame.js?v=demo9marks';doc.body.append(child);
     return '<!doctype html>'+doc.documentElement.outerHTML;
   }
   function leave(){
@@ -87,6 +87,10 @@ const PortalDemo = (() => {
     if(type==='loaded'&&s.group)s.buttons[0].hidden=s.buttons[1].hidden=false;
     if(type==='error')s.note.textContent='તપાસ અટકી • '+String(data).slice(0,160);
     if(type==='loaded')s.note.textContent=s.group?(s.data?'Driveમાંથી ખોલ્યું':'નવો નમૂનો • સેવ કરો'):'તપાસ પૂર્ણ';
+    if(type==='loaded'&&data?.added){
+      s.dirty=true;
+      s.note.textContent='બંને ભાષાના નમૂના ગુણ ઉમેર્યા • Save Demo દબાવો';
+    }
     if(type==='dirty'&&s.group){s.dirty=true;s.note.textContent='સેવ બાકી'}
     if(type!=='save'||!s.group||s.saving)return;
     s.saving=s.dirty=true;
