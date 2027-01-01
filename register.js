@@ -44,7 +44,8 @@ const RegisterDesk = (() => {
       ['MINORITY',s.minority],['Minority Type',s.minorityType],['Child of Widow',s.childOfWidow],
       ['Permanent Address',s.address],['District',s.district],['Tal/Mun/Corp:*',s.taluka],['City/Village:*',s.village],
       ['Pincode:*',s.pincode],['Is Disabled:',s.disability],['PERCENTAGE',s.disabilityPct],
-      ['Second Language',lang],['Maths',maths],['Optional-I',opt],['Optional-II',trade]
+      ...(String(appData.teacher.std)==='9'?ninthNames(s).map((name,i)=>['Subject '+(i+1),name]):
+        [['Second Language',lang],['Maths',maths],['Optional-I',opt],['Optional-II',trade]])
     ].map(([label,val],i)=>[label,i<3?String(val||'').toUpperCase():String(val??'')]);
   }
   function board(list){

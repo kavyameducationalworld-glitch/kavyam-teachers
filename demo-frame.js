@@ -26,6 +26,7 @@ function escapeNoticeHtml(value){
         category:CATEGORIES[i%4],primarySchoolType:PRIMARY_TYPES[i%3],
         thirdLang:i%2?'હિન્દી':'સંસ્કૃત',mathsType:i%2?'Basic':'Standard',
         optionalSub:['P.T.','Computer','Music','Drawing'][i%4],
+        tradeSlot9:nine&&voc?(i%2?10:8):0,
         vocationalTrade:voc?(i%2?'Retail':'IT/ITES'):''
       }));
       if(std==='10')appData.classSettings.seatNos[id]=String(10001+i);
@@ -68,7 +69,7 @@ function escapeNoticeHtml(value){
     for(const [roll,value] of [[4,0],[5,''],[6,'AB'],[7,nine?16:25],[8,nine?17:26]]){
       setStudentMarkVal('demo_'+roll,'First / MATHS',value);
     }
-    if(nine)ensureMarksStore().bothLanguages9=true;
+    if(nine)Object.assign(ensureMarksStore(),{bothLanguages9:true,tenSlots9:true});
     const book={id:'demo_math',std,div:'A',subject:'Maths',n:50,tests:[],internal:{ut1:'Unit 1',ut2:'Unit 2',p1:[],p2:[],p3:[],p4:[]}};
     ensureBookInternal(book);
     for(const title of getSbExamList(book)){
@@ -113,6 +114,30 @@ function escapeNoticeHtml(value){
     return added;
   }
 
+  function upgradeDemoSlots(){
+    if(String(appData.teacher.std)!=='9')return 0;
+    const store=ensureMarksStore();
+    if(store.tenSlots9)return 0;
+    let added=0;
+    for(const s of appData.students){
+      const match=/^demo_([1-9]|[1-4]\d|50)$/.exec(s.id);
+      const row=store.classMarks[s.id];
+      if(!match||!row)continue;
+      const roll=Number(match[1]);
+      for(const [slot,id] of [[8,'DRAWING'],[9,'P_T'],[10,'COMPUTER']]){
+        if(ninthSlot(s)===slot||Object.keys(row).some(k=>k.endsWith(' / '+id)))continue;
+        const rate=roll===1?1:roll===2?.15:.42+((roll*13)%55)/100;
+        const part=roll===3?'AB':String(Math.round(5*rate));
+        row['Annual / '+id]=roll===3?'AB':String(Math.round(80*rate));
+        for(let n=1;n<=4;n++)row['Internal '+n+' / '+id]=part;
+        row['Internal / '+id]=roll===3?'AB':String(4*Number(part));
+        added++;
+      }
+    }
+    store.tenSlots9=true;
+    return added;
+  }
+
   function checks(section,rows){
     sample(section);
     const students=getActiveStudents(),[top,low,absent]=students;
@@ -131,7 +156,7 @@ function escapeNoticeHtml(value){
     const subs=getClassSubjects(),final=nine?'Annual':'Board';
     const result=(student,exam)=>computeStudentResult(student,subs,exam);
     check(nine?'દરેકને 7 મુખ્ય વિષય સાથે હિન્દી અને સંસ્કૃત':'દરેકને 6 મુખ્ય વિષય અને એક જ ત્રીજી ભાષા',50,students.filter(s=>subs.filter(x=>x.kind==='core'&&x.match(s)).length===(nine?7:6)&&subs.filter(x=>['SANSKRIT','HINDI'].includes(x.id)&&x.match(s)).length===(nine?2:1)).length);
-    check('વૈકલ્પિક વિષય ધરાવતા વિદ્યાર્થીઓ',nine&&voc?0:50,students.filter(s=>subs.filter(x=>x.kind==='opt'&&x.match(s)).length===1).length);
+    check('વૈકલ્પિક વિષય ધરાવતા વિદ્યાર્થીઓ',50,students.filter(s=>subs.filter(x=>x.kind==='opt'&&x.match(s)).length===(nine?(voc?2:3):1)).length);
     check('વિદ્યાર્થીની પસંદગીનો એક જ Trade',voc?50:0,students.filter(s=>{
       const trades=subs.filter(x=>x.kind==='trade'&&x.match(s));
       return trades.length===1&&trades[0].name===s.vocationalTrade;
@@ -152,7 +177,7 @@ function escapeNoticeHtml(value){
       check('Correction • ગણિત પ્રથમ 50ને બદલે 0 • 150/200',75,maths({'First / MATHS':'0'}));
       check('Correction • ગણિત પ્રથમ 1 • 151/200',76,maths({'First / MATHS':'1'}));
       check('Correction • સુધારો દૂર કર્યા પછી મૂળ ગુણ',100,maths({}));
-      const extra=subs.find(x=>x.kind!=='core'&&x.match(top));
+      const extra=subs.find(x=>x.kind===(voc?'trade':'opt')&&x.match(top));
       const revised=preview({['Annual / '+extra.id]:'10'});
       check('Correction • '+extra.name+' 10 + 20, ગ્રેસ પહેલાં',30,revised.subjects.find(x=>x.id===extra.id).mark);
       check('Correction • '+extra.name+'ના સુધારાથી મુખ્ય કુલ',voc?730:700,revised.total);
@@ -367,8 +392,14 @@ function escapeNoticeHtml(value){
         else{
           let added=0;
           if(m.data){
+            if(group.startsWith('9 ')&&!m.data.marks?.tenSlots9){
+              for(const s of m.data.students){
+                if(/^demo_\d+$/.test(s.id)&&s.vocationalTrade&&!s.tradeSlot9)
+                  s.tradeSlot9=Number(s.id.slice(5))%2?8:10;
+              }
+            }
             applySavedPayload(m.data);
-            added=upgradeDemoLanguages();
+            added=upgradeDemoLanguages()+upgradeDemoSlots();
           }else sample(group);
           display();
           send('loaded',{added});
