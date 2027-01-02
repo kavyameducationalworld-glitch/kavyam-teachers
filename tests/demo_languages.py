@@ -113,4 +113,30 @@ with sync_playwright() as pw:
         assert before==frame.locator('#seniorPreview li').all_text_contents()
         p.evaluate('PortalDemo.close()')
         print(group,'mock save reopen PASS')
+    # Separate private comparison file. Simulate replacing an existing mock copy.
+    import json
+    def row(roll):
+        return dict(roll=roll,left=roll==2,names=['Test','Sample','Demo'],opt='Computer',grades=['C1','B2'],
+                    marks=[[40]*6,[42]*6],internal=[16]*6,bd=[55]*6,rev=['']*6,
+                    grace=[False]*6,school=[34,37,17])
+    pkg=dict(format='kavyam-10-general-v1',rows=[row(1),row(2)])
+    assert p.evaluate("""pkg=>{const old=appData;
+        try{loadComparison({...pkg,rows:[pkg.rows[0],pkg.rows[0]]},'10 General')}
+        catch{return appData===old}return false}""",pkg)
+    saved={'format':'kavyam-demo-v1','section':'10 General','data':p.evaluate("()=>{sample('10 General');return appData}")}
+    writes.clear()
+    p.once('dialog',lambda d:d.accept())
+    p.locator('#privateMarks10').set_input_files(dict(name='fixture.json',mimeType='application/json',buffer=json.dumps(pkg).encode()))
+    expect(status).to_contain_text('ગુણ લોડ',timeout=15000)
+    frame=p.locator('#demoPanel iframe').element_handle().content_frame()
+    assert not writes
+    frame.evaluate("setStudentMarkVal('past_1','First / GUJARATI','22')")
+    p.get_by_text('Save Demo',exact=True).click()
+    expect(status).to_contain_text('✓')
+    p.evaluate('PortalDemo.close()')
+    p.get_by_text('સેવ કરેલી નકલ ખોલો',exact=True).last.evaluate('b=>b.click()')
+    expect(status).to_contain_text('Driveમાંથી',timeout=15000)
+    frame=p.locator('#demoPanel iframe').element_handle().content_frame()
+    assert frame.evaluate("[getActiveStudents().length,appData.students.length,getStudentMarkVal('past_1','First / GUJARATI'),appData.classSettings.privateComparison]")==[1,2,'22',True]
+    print('Private 10 General mock save reopen PASS')
     b.close()

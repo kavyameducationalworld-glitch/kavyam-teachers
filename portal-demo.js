@@ -62,7 +62,7 @@ const PortalDemo = (() => {
     const policy=doc.createElement('meta');policy.httpEquiv='Content-Security-Policy';
     policy.content="connect-src https://docs.google.com https://fonts.googleapis.com; form-action 'none'; object-src 'none'";
     doc.head.prepend(policy,base);
-    const child=doc.createElement('script');child.src='./demo-frame.js?v=senior33';doc.body.append(child);
+    const child=doc.createElement('script');child.src='./demo-frame.js?v=private34';doc.body.append(child);
     return '<!doctype html>'+doc.documentElement.outerHTML;
   }
   function leave(){
@@ -79,14 +79,21 @@ const PortalDemo = (() => {
     const {type,data}=e.data||{};
     if(type==='ready'&&!s.started){
       s.started=true;
-      s.send({type:'start',group:s.group,data:s.data,groups});
+      s.send({type:'start',group:s.group,data:s.data,groups,comparison:s.pkg});
     }
     if(type==='exit')leave();
     if(type==='restart'&&!s.dirty&&s.group){close();start(s.group,s.verify);return}
     if(type==='error'||type==='loaded')clearTimeout(s.timer);
-    if(type==='loaded'&&s.group)s.buttons[0].hidden=s.buttons[1].hidden=false;
+    if(type==='loaded'&&s.group){
+      s.buttons[0].hidden=false;
+      s.buttons[1].hidden=s.privateMode;
+    }
     if(type==='error')s.note.textContent='તપાસ અટકી • '+String(data).slice(0,160);
     if(type==='loaded')s.note.textContent=s.group?(s.data?'Driveમાંથી ખોલ્યું':'નવો નમૂનો • સેવ કરો'):'તપાસ પૂર્ણ';
+    if(type==='loaded'&&s.pkg){
+      s.dirty=true;
+      s.note.textContent='ખાનગી ગુણ લોડ થયા • Save Demo દબાવો';
+    }
     if(type==='loaded'&&data?.added){
       s.dirty=true;
       s.note.textContent='નવા વિષયના નમૂના ગુણ ઉમેર્યા • Save Demo દબાવો';
@@ -106,14 +113,16 @@ const PortalDemo = (() => {
       if(active(s))s.send({type:'saved',ok});
     }
   });
-  async function start(group,verify){
+  async function start(group,verify,privateMode=false,file=null){
     if(current||!isAdminUser()||!accessToken||group&&!groups.includes(group))return;
     const panel=document.createElement('div');
     panel.id='demoPanel';
     panel.innerHTML='<div class="demoBar"><strong></strong><span role="status">તૈયાર થાય છે…</span><button>Save Demo</button><button>Reset Demo Data</button><button>Exit Testing Mode</button></div><iframe title="Teacher Portal Demo" sandbox="allow-scripts allow-modals allow-popups allow-downloads"></iframe>';
     const frame=panel.querySelector('iframe'),buttons=panel.querySelectorAll('button');
     const s=current={group,verify,token:accessToken,panel,frame,buttons,note:panel.querySelector('span'),file:'kavyam_demo_v1_'+group.replace(' ','_')+'.json',send:m=>frame.contentWindow.postMessage(m,'*')};
-    panel.querySelector('strong').textContent='TESTING MODE • '+(group||'Run All Tests');
+    s.privateMode=privateMode;
+    if(privateMode)s.file='kavyam_private_comparison_'+parseInt(group)+'_general_v1.json';
+    panel.querySelector('strong').textContent=privateMode?group+' • ખાનગી':'TESTING MODE • '+(group||'Run All Tests');
     buttons[0].hidden=buttons[1].hidden=true;
     buttons[0].onclick=()=>s.send({type:'saveNow'});
     buttons[1].onclick=()=>{
@@ -127,7 +136,16 @@ const PortalDemo = (() => {
       if(!active(s))return;
       const [page,data]=await Promise.all([framePage(),group?read(s):null]);
       if(!active(s))return;
-      s.data=data;
+      if(privateMode){
+        if(file){
+          if(data&&!confirm('Save Demo કરવાથી અગાઉની ખાનગી સરખામણી બદલાશે. ફાઇલ ખોલવી છે?'))return close();
+          if(file.size>1000000)throw Error('ફાઇલ ખૂબ મોટી છે.');
+          try{s.pkg=JSON.parse(await file.text())}catch{throw Error('JSON ફાઇલ તપાસો.')}
+          if(!active(s))return;
+          if(!s.pkg)throw Error('ખાલી ફાઇલ.');
+        }else if(!data)throw Error('પહેલી વાર Exit કરીને ખાનગી ગુણ ફાઇલ પસંદ કરો.');
+      }
+      s.data=file?null:data;
       s.timer=setTimeout(()=>{s.note.textContent='લોડ થવામાં વિલંબ. નેટવર્ક તપાસીને ફરી ખોલો.'},25000);
       frame.srcdoc=page;
     }catch(err){
@@ -143,6 +161,19 @@ const PortalDemo = (() => {
       b.innerHTML='<b>ધોરણ '+group+'</b><small>'+(Number(group.split(' ')[0])<=10?'રજિસ્ટર, હાજરી, ગુણ અને પરિણામ':'રજિસ્ટર, વિષય પસંદગી અને હાજરી')+'</small>';
       b.onclick=()=>start(group,verify);
       body.querySelector('#demoGrid').append(b);
+    }
+    for(const std of [9,10]){
+      const group=std+' General';
+      const area=document.createElement('div');
+      area.className='comparison';
+      area.innerHTML='<h3>'+group+' • ખાનગી સરખામણી</h3><p>ગુજરાતી માધ્યમ · '+(std===9?'2024–25':'હિન્દી · Basic Maths · 2025–26')+' · ફક્ત અધિકૃત ફાઇલ વાપરો. Save Demo પછી આ નકલ Admin Driveમાં સામાન્ય ડેમોથી અલગ રહેશે.</p><button>સેવ કરેલી નકલ ખોલો</button> <label>ખાનગી ગુણ ફાઇલ પસંદ કરો <input type="file" accept=".json" id="privateMarks'+std+'"></label>';
+      area.querySelector('button').onclick=()=>start(group,verify,true);
+      area.querySelector('input').onchange=e=>{
+        const file=e.target.files[0];
+        e.target.value='';
+        if(file)start(group,verify,true,file);
+      };
+      body.querySelector('.demoHome').append(area);
     }
   }
   return {dashboard,close};

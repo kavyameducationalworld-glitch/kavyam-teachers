@@ -889,6 +889,15 @@ function bindBoardInputs(ws,student,subs){
   }
   rows.forEach((row,i)=>{
     const sub=subs[i];
+    for(const select of row.querySelectorAll('select[data-grade]')){
+      const key=select.dataset.grade+' / '+sub.id;
+      select.value=getStudentMarkVal(sid,key);
+      select.onchange=()=>{
+        setStudentMarkVal(sid,key,select.value);
+        totals();
+        saveLocalBackup();
+      };
+    }
     for(const input of row.querySelectorAll('input[data-lane]')){
       const part=input.dataset.part,key=part+' / '+sub.id;
       const restore=()=>{input.value=getStudentMarkVal(sid,key)};
@@ -930,6 +939,11 @@ function renderClassBoardEntry(student, allSubs) {
   const rowsHtml = studentSubs.map(sub => {
     const intr=getStudentMarkVal(student.id,'Internal / '+sub.id);
     if(sub.kind!=="core"){
+      if(appData.classSettings.privateComparison){
+        const grade=part=>`<td class="p-1">${part}<br><select aria-label="${part} Grade" class="p-2 rounded-lg border" data-grade="Board ${part}">
+          <option value="">–</option>${['A1','A2','B1','B2','C1','C2','D','E1','E2','AB'].map(g=>`<option>${g}</option>`).join('')}</select></td>`;
+        return `<tr><td>${sub.name}<br>બોર્ડ ગ્રેડ</td>${grade('Theory')}<td>${intr||'–'}</td>${grade('Practical')}<td></td><td></td></tr>`;
+      }
       const cell=(part,max)=>`<td class="p-1">${part} /${max}<br>${boardInput("Board "+part,max)}<button data-absent type="button" class="ml-1 text-xs">AB</button></td>`;
       return `<tr><td>${sub.name}<br><small>શાળા કક્ષા · ગ્રેડ Th / Pr</small></td>
         ${cell("Theory",50)}<td>Int /20<br>${intr||"–"}</td>${cell("Practical",splitLimits(sub,false)[1])}
@@ -970,7 +984,7 @@ function renderClassBoardEntry(student, allSubs) {
         <thead class="bg-indigo-900 text-white">
           <tr>
             <th class="py-2.5 px-3 text-left">વિષય</th>
-            <th class="py-2.5 px-2">Board /80<br>અથવા Th /50</th>
+            <th class="py-2.5 px-2">Board /80<br>અથવા ${appData.classSettings.privateComparison?"Th ગ્રેડ":"Th /50"}</th>
             <th class="py-2.5 px-2">Int. /20</th>
             <th class="py-2.5 px-2">Revised / Pr</th>
             <th class="py-2.5 px-2">કુલ /100 અથવા Th ગ્રેડ</th>
