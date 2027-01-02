@@ -155,7 +155,7 @@ function escapeNoticeHtml(value){
       Object.assign(appData.teacher,{roleConfirmed:true,school:'DEMO • 10-D',email:'demo@example.invalid',name:'Demo Teacher',div:'D',year:'2025-26'});
       if(nine)Object.assign(appData.teacher,{std:'9',div:'C',year:'2024-25',school:'DEMO • 9-C'});
       appData.classSettings.privateComparison=true;
-      appData.classSettings.comparisonRefs={};
+      appData.classSettings.sheetRegister=true;
       for(const r of pkg.rows){
         if(!Number.isSafeInteger(r?.roll)||r.roll<1||rolls.has(r.roll)||typeof r.left!=='boolean'||
           !list(r.names,3)||!r.names.every(n=>typeof n==='string'&&/^[\p{L}\p{M} .’'()-]{0,100}$/u.test(n))||
@@ -164,11 +164,19 @@ function escapeNoticeHtml(value){
           !list(r.grace,6)||!r.grace.every(g=>typeof g==='boolean')))fail();
         rolls.add(r.roll);
         const [surname,firstName,fatherName]=r.names,id='past_'+r.roll;
-        if(list(r.ref,3)&&r.ref.every(Array.isArray)){
-          appData.classSettings.comparisonRefs[id]=r.ref.map(a=>a.slice(0,6).map(v=>
-            typeof v==='string'&&/^[A-Z0-9.%# /]{1,16}$/i.test(v)?v:''));
+        const info=r.profile;
+        const fields=['grNo','birthDate','gender','religion','category','subCaste','uid','whatsapp','address','seat'];
+        if(!info||fields.some(k=>info[k]!=null&&(typeof info[k]!=='string'||!/^[-\p{L}\p{M}\d .,()/]{0,500}$/u.test(info[k]))))fail();
+        if(!/^\d+$/.test(info.grNo||'')||!CATEGORIES.includes(info.category)||
+           (info.birthDate&&!/^\d{4}-\d\d-\d\d$/.test(info.birthDate)))fail();
+        const {grNo,birthDate,gender,religion,category,subCaste,uid,whatsapp,address,seat}=info;
+        if(!nine&&seat){
+          if(!/^B-\d{7}$/.test(seat))fail();
+          appData.classSettings.seatPrefix='B-';
+          appData.classSettings.seatNos[id]=seat.slice(2);
         }
         appData.students.push(normalizeStudentRecord({id,roll:r.roll,surname,firstName,fatherName,
+          grNo,birthDate,gender,religion,category,subCaste,uid,whatsapp,address,
           thirdLang:'હિન્દી',mathsType:'Basic',optionalSub:nine?'P.T.':r.opt,status:r.left?'Left':'Active'}));
         const put=(exam,key,v,max)=>setStudentMarkVal(id,exam+' / '+key,score(v,max));
         const exams=[['First',r.marks[0],nine?50:80],['Second',r.marks[1],nine?50:80],['Internal',r.internal,20]];
@@ -191,6 +199,16 @@ function escapeNoticeHtml(value){
           ensureResultStore().boardGrace[id]=ids.filter((_,i)=>r.grace[i]);
           const opt=r.opt==='Computer'?'COMPUTER':'P_T';
           put('Internal',opt,r.school[2],20);
+          if(r.parts){
+            if(!list(r.parts,7))fail();
+            [...ids,opt].forEach((key,i)=>{
+              if(!list(r.parts[i],4))fail();
+              r.parts[i].forEach((v,j)=>{
+                if(!Number.isFinite(v)||v<0||v>5)fail();
+                setStudentMarkVal(id,'Internal '+(j+1)+' / '+key,v);
+              });
+            });
+          }
           ['Board Theory','Board Practical'].forEach((exam,i)=>{
             const grade=r.grades[i];
             if(typeof grade!=='string'||!/^([ABCE][12]|D|AB)?$/.test(grade))fail();
@@ -409,38 +427,6 @@ function escapeNoticeHtml(value){
       }
     }};
   };
-  function comparisonTable(){
-    const details=document.createElement('details');
-    details.style.cssText='padding:12px;background:#f0fdfa;color:#134e4a;overflow:auto;border-radius:12px';
-    details.innerHTML='<summary style="cursor:pointer;font-weight:700">મૂળ શીટ અને ડેમોનું પરિણામ સરખાવો</summary><p>ગુણ બદલ્યા પછી આ યાદી બંધ કરીને ફરી ખોલો. અધૂરા ગુણની ગણતરી બાકી રહેશે.</p><table style="width:100%;white-space:nowrap;text-align:left"></table>';
-    details.ontoggle=()=>{
-      if(!details.open)return;
-      const table=details.querySelector('table'),subjects=getClassSubjects();
-      table.replaceChildren();
-      const row=values=>{
-        const tr=table.insertRow();
-        for(const value of values){
-          const td=tr.insertCell();
-          td.style.cssText='padding:7px;border-bottom:1px solid #cbd5e1';
-          td.textContent=value;
-        }
-        return tr;
-      };
-      const exams=['First','Second',group==='9 General'?'Annual':'Board'];
-      row(['રોલ','નામ',...exams.flatMap(e=>[e+' • શીટ',e+' • ડેમો'])]).style.fontWeight='bold';
-      for(const student of getActiveStudents()){
-        const refs=appData.classSettings.comparisonRefs?.[student.id];
-        row([student.roll,student.name,...exams.flatMap((exam,i)=>{
-          const x=computeStudentResult(student,subjects,exam);
-          const ref=refs?.[i]||[];
-          const status=ref[5]||(/^[0-9.]+%?$/.test(ref[1])?'PASS':ref[1]);
-          return [[ref[0],status,ref[2]].filter(Boolean).join(' · ')||'–',
-            x.status==='PENDING'?'ગુણ બાકી':[x.total,x.status,x.grade].join(' · ')];
-        })]);
-      }
-    };
-    $('view-register').prepend(details);
-  }
   function display(){
     const {std,stream}=appData.teacher;
     googleUser={email:appData.teacher.email};
@@ -469,7 +455,7 @@ function escapeNoticeHtml(value){
       }
       $('view-register').prepend(note);
     }
-    if(appData.classSettings.privateComparison)comparisonTable();
+
     $('attendanceDate').value=currentDate;
     $('displayDateText').textContent=formatDDMMYYYY(currentDate);
     hydrateProfileUI();
@@ -507,8 +493,13 @@ function escapeNoticeHtml(value){
             added=upgradeDemoLanguages()+upgradeDemoSlots();
           }else sample(group);
           if(appData.classSettings.privateComparison){
+            delete appData.classSettings.comparisonRefs;
             for(const student of appData.students.filter(s=>/^past_/.test(s.id))){
-              for(const field of ['gender','category','religion','prevSchoolType','childOfWidow','bpl'])student[field]='';
+              if(!appData.classSettings.sheetRegister)student.category='';
+              if(!appData.classSettings.sheetRegister||group==='9 General'){
+                student.religion=m.data?.students?.find(s=>s.id===student.id)?.religion||'';
+              }
+              for(const field of ['prevSchoolType','childOfWidow','bpl','disability'])student[field]=m.data?.students?.find(s=>s.id===student.id)?.[field]||'';
             }
           }
           display();
@@ -519,7 +510,7 @@ function escapeNoticeHtml(value){
       }else if(m.type==='saved'&&resolveSave){
         const done=resolveSave;resolveSave=null;done(m.ok);
       }else if(m.type==='saveNow'&&group)await syncWithDrive();
-      else if(m.type==='reset'&&group&&!resolveSave&&!resetting){
+      else if(m.type==='reset'&&!appData.classSettings.privateComparison&&group&&!resolveSave&&!resetting){
         resetting=true;
         const old=appData;
         sample(group);

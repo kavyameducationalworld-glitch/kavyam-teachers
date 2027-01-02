@@ -634,6 +634,27 @@ function applyClassExcelPaste(subId, max, isSplit = false) {
 function renderClassInternalEntry(sub) {
   const ws = document.getElementById("mkClassWorkspace");
   if (!sub) return;
+  if(appData.classSettings.sheetRegister&&String(appData.teacher.std)==='9'){
+    // Historical register supplies a single internal score, without the four components.
+    ws.innerHTML='<div class="p-3 bg-white rounded-xl"><table class="w-full text-sm"><thead><tr><th>રોલ</th><th>નામ</th><th>આંતરિક /20</th></tr></thead><tbody></tbody></table></div><button class="p-3 bg-indigo-700 text-white rounded-xl" onclick="syncWithDrive(true)">Save Demo</button>';
+    const body=ws.querySelector('tbody');
+    for(const student of sub.students){
+      const row=body.insertRow(),key='Internal / '+sub.id;
+      row.insertCell().textContent=student.roll;
+      row.insertCell().textContent=student.name;
+      const input=document.createElement('input');
+      input.className='border rounded p-2 w-16';input.inputMode='numeric';input.maxLength=2;
+      input.value=getStudentMarkVal(student.id,key);
+      input.oninput=()=>{
+        if(!/^(?:[01]?\d|20|AB)?$/i.test(input.value)){
+          input.value=getStudentMarkVal(student.id,key);return;
+        }
+        setStudentMarkVal(student.id,key,input.value.toUpperCase());saveLocalBackup();
+      };
+      row.insertCell().append(input);
+    }
+    return;
+  }
   const autoFromExams = sub.kind === "core";
 
   ws.innerHTML = `
