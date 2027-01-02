@@ -858,6 +858,9 @@ function calcSubjectInternalRow(student, sub) {
   const maxF = typeof sub.maxFor === "function" ? sub.maxFor("First") : (std === "9" ? 50 : 80);
   const maxS = typeof sub.maxFor === "function" ? sub.maxFor("Second") : (std === "9" ? 50 : 80);
 
+  if(std==="9"&&appData.classSettings.sheetRegister){
+    return {f5:"–",s5:"–",hw:"–",act:"–",total:getStudentMarkVal(student.id,"Internal / "+sub.id)};
+  }
   if(mainCorrection9(student.id,"Internal / "+sub.id)){
     return {f5:"–",s5:"–",hw:"–",act:"–",total:getStudentMarkVal(student.id,"Internal / "+sub.id),corrected:true};
   }

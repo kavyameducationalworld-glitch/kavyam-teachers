@@ -62,7 +62,7 @@ const PortalDemo = (() => {
     const policy=doc.createElement('meta');policy.httpEquiv='Content-Security-Policy';
     policy.content="connect-src https://docs.google.com https://fonts.googleapis.com; form-action 'none'; object-src 'none'";
     doc.head.prepend(policy,base);
-    const child=doc.createElement('script');child.src='./demo-frame.js?v=private34';doc.body.append(child);
+    const child=doc.createElement('script');child.src='./demo-frame.js?v=register35';doc.body.append(child);
     return '<!doctype html>'+doc.documentElement.outerHTML;
   }
   function leave(){
@@ -113,7 +113,8 @@ const PortalDemo = (() => {
       if(active(s))s.send({type:'saved',ok});
     }
   });
-  async function start(group,verify,privateMode=false,file=null){
+  async function start(group,verify,file=null){
+    const privateMode=['9 General','10 General'].includes(group);
     if(current||!isAdminUser()||!accessToken||group&&!groups.includes(group))return;
     const panel=document.createElement('div');
     panel.id='demoPanel';
@@ -138,12 +139,24 @@ const PortalDemo = (() => {
       if(!active(s))return;
       if(privateMode){
         if(file){
-          if(data&&!confirm('Save Demo કરવાથી અગાઉની ખાનગી સરખામણી બદલાશે. ફાઇલ ખોલવી છે?'))return close();
+          if(data&&!confirm('Save Demo કરવાથી અગાઉની ડેમો નોંધ બદલાશે. ફાઇલ ખોલવી છે?'))return close();
           if(file.size>1000000)throw Error('ફાઇલ ખૂબ મોટી છે.');
           try{s.pkg=JSON.parse(await file.text())}catch{throw Error('JSON ફાઇલ તપાસો.')}
           if(!active(s))return;
           if(!s.pkg)throw Error('ખાલી ફાઇલ.');
-        }else if(!data)throw Error('પહેલી વાર Exit કરીને ખાનગી ગુણ ફાઇલ પસંદ કરો.');
+        }else if(!data){
+          s.note.textContent='પહેલી વાર '+parseInt(group)+'-General-Register.json પસંદ કરો અને Save Demo દબાવો.';
+          const input=document.createElement('input');
+          input.type='file';input.accept='.json';input.id='privateMarks'+parseInt(group);
+          input.onchange=()=>{
+            const chosen=input.files[0];
+            if(!chosen||!active(s))return;
+            close();start(group,verify,chosen);
+          };
+          frame.replaceWith(input);
+          input.style.cssText='margin:24px;max-width:90%;color:#142b50';
+          return;
+        }
       }
       s.data=file?null:data;
       s.timer=setTimeout(()=>{s.note.textContent='લોડ થવામાં વિલંબ. નેટવર્ક તપાસીને ફરી ખોલો.'},25000);
@@ -154,7 +167,7 @@ const PortalDemo = (() => {
   }
   function dashboard(body,verify){
     if(!isAdminUser())return;
-    body.innerHTML='<div class="demoHome"><h2>વર્ગ પસંદ કરો</h2><p>દરેક વિભાગમાં 50 કાલ્પનિક વિદ્યાર્થીઓ છે. ફોર્મમાં પહેલાં તે વિભાગનું Save દબાવો. ગુણ બદલ્યા પછી Save Demo દબાવો. ફાઇલ Adminની Google Driveના ખાનગી App Dataમાં અલગ સચવાશે. સાચી વિદ્યાર્થી માહિતી અહીં દાખલ કરશો નહીં.</p><button id="demoRun">Run All Tests</button><p>આ તપાસ નવા નમૂના પર ચાલે છે. સાચવેલો ડેટા બદલાતો નથી. પ્રિન્ટ અને મોબાઇલ દેખાવ જાતે ચકાસો.</p><div id="demoGrid"></div></div>';
+    body.innerHTML='<div class="demoHome"><h2>વર્ગ પસંદ કરો</h2><p>9 General અને 10 General માટે પહેલી વાર વર્ગની Register ફાઇલ પસંદ કરો. Save Demo પછી એ જ વર્ગ Adminની ખાનગી Driveમાંથી ખૂલશે. બીજા વિભાગોમાં નમૂનાના વિદ્યાર્થીઓ છે.</p><button id="demoRun">Run All Tests</button><p>આ તપાસ નવા નમૂના પર ચાલે છે. સાચવેલો ડેટા બદલાતો નથી. પ્રિન્ટ અને મોબાઇલ દેખાવ જાતે ચકાસો.</p><div id="demoGrid"></div></div>';
     body.querySelector('#demoRun').onclick=()=>start('',verify);
     for(const group of groups){
       const b=document.createElement('button');
@@ -162,19 +175,22 @@ const PortalDemo = (() => {
       b.onclick=()=>start(group,verify);
       body.querySelector('#demoGrid').append(b);
     }
+    const area=document.createElement('details');
+    area.className='comparison';
+    area.innerHTML='<summary>9 અથવા 10 Generalની ફાઇલ બદલવી</summary>';
     for(const std of [9,10]){
-      const group=std+' General';
-      const area=document.createElement('div');
-      area.className='comparison';
-      area.innerHTML='<h3>'+group+' • ખાનગી સરખામણી</h3><p>ગુજરાતી માધ્યમ · '+(std===9?'2024–25':'હિન્દી · Basic Maths · 2025–26')+' · ફક્ત અધિકૃત ફાઇલ વાપરો. Save Demo પછી આ નકલ Admin Driveમાં સામાન્ય ડેમોથી અલગ રહેશે.</p><button>સેવ કરેલી નકલ ખોલો</button> <label>ખાનગી ગુણ ફાઇલ પસંદ કરો <input type="file" accept=".json" id="privateMarks'+std+'"></label>';
-      area.querySelector('button').onclick=()=>start(group,verify,true);
-      area.querySelector('input').onchange=e=>{
-        const file=e.target.files[0];
-        e.target.value='';
-        if(file)start(group,verify,true,file);
+      const label=document.createElement('label');
+      label.textContent=std+' General ';
+      const input=document.createElement('input');
+      input.type='file';input.accept='.json';input.id='replaceMarks'+std;
+      input.onchange=()=>{
+        const file=input.files[0];
+        input.value='';
+        if(file)start(std+' General',verify,file);
       };
-      body.querySelector('.demoHome').append(area);
+      label.append(input);area.append(label);
     }
+    body.querySelector('.demoHome').append(area);
   }
   return {dashboard,close};
 })();
