@@ -103,6 +103,13 @@ const StudioMath=(()=>{
   if(!html||!/(annotation|data-math|data-latex|data-tex|math\/tex)/i.test(html))return '';
   const template=document.createElement('template');template.innerHTML=html;
   const root=template.content;
+  const count=replaceMath(root);
+  if(!count)return '';
+  for(const n of root.querySelectorAll('script,style,svg,button,noscript'))n.remove();
+  for(const n of root.querySelectorAll('br,p,div,li,h1,h2,h3,tr'))n.after('\n');
+  return root.textContent.replace(/\n{3,}/g,'\n\n').trim()
+ }
+ function replaceMath(root){
   let count=0;
   for(const node of root.querySelectorAll('annotation[encoding="application/x-tex"],[data-math],[data-latex],[data-tex],script[type^="math/tex"]')){
    if(!root.contains(node))continue;
@@ -112,10 +119,105 @@ const StudioMath=(()=>{
    const display=wrap.matches('.katex-display,math[display="block"]');
    wrap.replaceWith(document.createTextNode(/^(\$|\\[[(])/.test(tex)?tex:display?'\\['+tex+'\\]':'\\('+tex+'\\)'));count++
   }
-  if(!count)return '';
-  for(const n of root.querySelectorAll('script,style,svg,button,noscript'))n.remove();
-  for(const n of root.querySelectorAll('br,p,div,li,h1,h2,h3,tr'))n.after('\n');
-  return root.textContent.replace(/\n{3,}/g,'\n\n').trim()
+  return count
+ }
+ // Read an inert clipboard tree. Only text, list markers and typed style values
+ // reach the studio model. Never mount source nodes or apply source CSS directly.
+ function formatted(html,baseSize){
+  if(!html||html.length>2000000)return null;
+  const template=document.createElement('template');
+  template.innerHTML=html;
+  const root=template.content;
+  replaceMath(root);
+  root.querySelectorAll('script,style,svg,iframe,object,embed,button,noscript,template,[hidden],[aria-hidden="true"]').forEach(el=>el.remove());
+  const palette=document.createElement('canvas').getContext('2d');
+  function color(value){
+   if(!value||!/^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgba?|hsla?|oklch|oklab|color)\([a-z0-9.,% /+-]+\))$/i.test(value)||
+      /^(inherit|initial|unset|currentcolor|transparent)$/i.test(value))return;
+   palette.fillStyle='#010203';palette.fillStyle=value;
+   const parsed=palette.fillStyle;
+   palette.fillStyle='#040506';palette.fillStyle=value;
+   if(parsed===palette.fillStyle&&!/, 0\)$/.test(parsed))return parsed
+  }
+  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+  function length(v,parent){
+   const m=/^([.\d]+)(px|pt|rem|em|%)$/.exec(v);
+   if(!m)return;
+   return Number(m[1])*({px:1,pt:4/3,rem:16,em:parent,'%':parent/100})[m[2]]
+  }
+  let text='',pending=0,markerEnd=-1;
+  const styles={};
+  function push(value,st){
+   if(!value)return;
+   if(pending&&text)text+='\n'.repeat(pending);
+   pending=0;
+   if(text.length+value.length>80000)throw Error('લખાણને નાના ભાગમાં પેસ્ટ કરો.');
+   if(Object.keys(st).length)for(let i=text.length;i<text.length+value.length;i++)styles[i]=st;
+   text+=value
+  }
+  function walk(node,style,px,pre,depth,list){
+   if(depth>100)throw Error('લખાણ સાદા સ્વરૂપે પેસ્ટ કરો.');
+   if(node.nodeType===3){
+    let v=node.data.replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ');
+    if(!pre){
+     v=v.replace(/[ \t\r\n]+/g,' ');
+     if(pending||!text||/[ \n]$/.test(text))v=v.trimStart()
+    }
+    push(v,style);return
+   }
+   if(node.nodeType!==1)return;
+   const tag=node.localName,css=node.style;
+   if(!css||css.display==='none'||css.visibility==='hidden')return;
+   if(tag==='br'){push('\n',style);return}
+   const heading=/^h[1-6]$/.test(tag);
+   const block=heading||/^(p|div|section|article|blockquote|pre|tr|ul|ol|li|header|footer|hr)$/.test(tag);
+   const st={...style};
+   const ratio=heading?[2,1.6,1.35,1.2,1.1,1][+tag[1]-1]:tag==='small'?0.83:tag==='big'?1.2:1;
+   const size=length(css.fontSize,px)||px*ratio;
+   if(css.fontSize||ratio!==1)st.size=clamp(Math.round(baseSize*size/16),20,120);
+   if(heading||tag==='b'||tag==='strong'||tag==='th')st.bold=true;
+   if(css.fontWeight)st.bold=/bold/.test(css.fontWeight)||Number(css.fontWeight)>=600;
+   if(tag==='em'||tag==='i'||/italic|oblique/.test(css.fontStyle))st.italic=true;
+   if(tag==='u'||css.textDecorationLine.includes('underline'))st.underline=true;
+   const fg=color(css.color||node.getAttribute('color')),bg=color(css.backgroundColor);
+   if(fg)st.color=fg;
+   if(bg||tag==='mark')st.highlight=bg||'#fff198';
+   if(css.lineHeight&&css.lineHeight!=='normal'){
+    const line=Number(css.lineHeight)||length(css.lineHeight,size)/size;
+    if(line)st.line=clamp(line,1.25,2.5)
+   }
+   if(block&&text&&text.length!==markerEnd&&!text.endsWith('\n'))pending=Math.max((length(css.marginTop,size)||0)>=size*.75?2:1,pending);
+   if(tag==='ol'||tag==='ul'){
+    list={level:(list?.level||0)+1,ordered:tag==='ol',next:node.start??1}
+   }
+   if(tag==='li'){
+    if(list?.ordered&&node.hasAttribute('value'))list.next=node.value;
+    const prefix=list?.ordered?(list.next++)+'. ':list?.level>1?'◦ ':'• ';
+    push('  '.repeat(Math.min(6,(list?.level||1)-1))+prefix,st);markerEnd=text.length
+   }
+   if((tag==='td'||tag==='th')&&node.previousElementSibling)push('\t',st);
+   for(const child of node.childNodes)walk(child,st,size,pre||tag==='pre'||css.whiteSpace.startsWith('pre'),depth+1,list);
+   if(block&&text&&!text.endsWith('\n')){
+    pending=Math.max(pending,(length(css.marginBottom,size)||0)>=size*.75?2:1)
+   }
+  }
+  const initial=root.querySelector('h1,h2,h3,h4,h5,h6,strong,b')?{bold:false}:{};
+  for(const child of root.childNodes)walk(child,initial,16,false,0,null);
+  return text.trim()?{text,styles}:null
+ }
+ // Some chat copy buttons supply Markdown without a rich clipboard flavor.
+ function chatText(value,baseSize){
+  if(!value||value.length>80000||value.includes('```')||
+     !/^(?:#{1,6} |[-*] \S)|\*\*[^*\n]+\*\*/m.test(value))return null;
+  const escaped=value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const html=escaped.replace(/\r\n?/g,'\n').split('\n').map(line=>{
+   const title=/^(#{1,6}) +/.exec(line);
+   const tag=title?'h'+title[1].length:'div';
+   const body=(title?line.slice(title[0].length):line.replace(/^([-*]) +/,'• '))
+     .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+   return '<'+tag+' style="white-space:pre-wrap">'+(body||'<br>')+'</'+tag+'>'
+  }).join('');
+  return formatted(html,baseSize)
  }
  function attach(area,insert){
   const box=document.createElement('details');
@@ -155,5 +257,5 @@ const StudioMath=(()=>{
    if(text){e.preventDefault();insert(area.selectionStart,area.selectionEnd,text)}
   })
  }
- return {tokens,session,attach,spans}
+ return {tokens,session,attach,spans,formatted,chatText}
 })();

@@ -431,8 +431,8 @@ const Publishing=(()=>{
    pages.at(-1).push({y,h,fn,continued,inAnswer});y+=h
   }
   function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
-  function font(n,b){g.font=(b?'bold ':'')+n+'px "Noto Sans Gujarati",Shruti,Arial,sans-serif'}
-  function text(t,x,y,n,b,color,w){font(n,b);g.fillStyle=color;g.fillText(t,x,y,w)}
+  function font(n,b,italic=false){g.font=(italic?'italic ':'')+(b?'bold ':'')+n+'px "Noto Sans Gujarati",Shruti,Arial,sans-serif'}
+  function text(t,x,y,n,b,color,w,italic){font(n,b,italic);g.fillStyle=color;g.fillText(t,x,y,w)}
   function lines(t,w,n,b){
     font(n,b);const out=[];
     for(const para of t.split('\n')){
@@ -487,7 +487,8 @@ const Publishing=(()=>{
     let runs=[],used=0,max=0,indent=0,point=0,nextPoint=0,height=0,width=column,first=true;
     function flush(newParagraph=false){
      // Keep clearance for tall equations even at the tightest setting.
-     const extra=max*.775*(scale-1);
+     const line=runs.reduce((t,r)=>Math.max(t,r.line||0),0)||1.55;
+     const extra=max*(line*scale-1.55)/2;
      let base=max*1.14+extra,depth=max*.41+extra;
      for(const r of runs)if(r.math){
       base=Math.max(base,r.up+r.px*.18);depth=Math.max(depth,r.height-r.up+r.px*.18)
@@ -502,8 +503,8 @@ const Publishing=(()=>{
     }
     function run(s,style={}){
      const px=size(style.size??b.size),bold=style.bold??b.bold;
-     font(px,bold);
-     return {s,px,bold,color:style.color||b.color,w:g.measureText(s).width}
+     font(px,bold,style.italic);
+     return {...style,s,px,bold,color:style.color||b.color,w:g.measureText(s).width}
     }
     function add(r){runs.push(r);used+=r.w;max=Math.max(max,r.px)}
     if(inline){
@@ -513,8 +514,8 @@ const Publishing=(()=>{
     }
     // Tokens retain source offsets. Measure the actual gap instead of inferring one space.
     let previousEnd=0;
-    function spacing(value){
-     return run(value.replace(/\t/g,'    ').replace(/\s/g,' '))
+    function spacing(value,style){
+     return run(value.replace(/\t/g,'    ').replace(/\s/g,' '),style)
     }
     function placeGap(gap,itemWidth,display=false){
      if(used&&!runs.at(-1).label&&(display||used+gap.w+itemWidth>width)){
@@ -526,7 +527,7 @@ const Publishing=(()=>{
     }
     for(const m of StudioMath.tokens(source,L===9)){
      const leading=m.formula?m[0].match(/^[ \t]*/)[0]:'';
-     const gap=spacing(source.slice(previousEnd,m.index)+leading);
+     const gap=spacing(source.slice(previousEnd,m.index)+leading,b.styles?.[offset+previousEnd]);
      previousEnd=m.index+m[0].length;
      if(m.formula){
       const style=b.styles?.[offset+m.index]||{},px=size(style.size??b.size);
@@ -545,7 +546,7 @@ const Publishing=(()=>{
      let prev,chunk='',i=m.index+offset;
      for(const item of segmenter?segmenter.segment(word):word){
       const c=item.segment||item,style=b.styles?.[i];
-      if(chunk&&(style?.color!==prev?.color||style?.size!==prev?.size||style?.bold!==prev?.bold)){
+      if(chunk&&(style?.color!==prev?.color||style?.size!==prev?.size||style?.bold!==prev?.bold||style?.italic!==prev?.italic||style?.underline!==prev?.underline||style?.highlight!==prev?.highlight||style?.line!==prev?.line)){
        parts.push(run(chunk,prev));chunk=''
       }
       chunk+=c;prev=style;i+=c.length
@@ -565,7 +566,7 @@ const Publishing=(()=>{
       let piece='';
       for(const item of segmenter?segmenter.segment(r.s):r.s){
        const c=item.segment||item;
-       font(r.px,r.bold);
+       font(r.px,r.bold,r.italic);
        if(used+g.measureText(piece+c).width>width){
         if(piece)add({...r,s:piece,w:g.measureText(piece).width});
         flush();piece=''
@@ -606,8 +607,9 @@ const Publishing=(()=>{
       g.restore();x+=r.w;continue
      }
      if(r.label)rect(x,base-r.px,7,r.px+6,accent);
-     text(r.s,x+(r.label?24:0),base,r.px,r.bold,r.color,r.w);
-     if(b.under&&!r.label)rect(x,base+r.px*.18,r.w,3,r.color);
+     if(r.highlight)rect(x,base-r.px,r.w,r.px*1.32,r.highlight);
+     text(r.s,x+(r.label?24:0),base,r.px,r.bold,r.color,r.w,r.italic);
+     if((b.under||r.underline)&&!r.label)rect(x,base+r.px*.18,r.w,3,r.color);
      x+=r.w
     }
    }
@@ -883,6 +885,7 @@ const Publishing=(()=>{
   }
   const kind=()=>Number(v('kind')),target=()=>folderTabs[kind()]?.[v('tab')]||kinds[kind()];
   const math=StudioMath.session($('formulaStatus'),preview);
+  let pasteMode='formatted';
   let lineSpacing=100;
   function setSpacing(value){
    if(!design)return;
@@ -965,6 +968,9 @@ const Publishing=(()=>{
         <button data-point="">બુલેટ દૂર કરો</button>
        </div>
        <div>Enter દબાવી નવો મુદ્દો ઉમેરો. ખાલી મુદ્દા પર Enter દબાવી યાદી પૂરી કરો.</div>
+       ${design?`<div class="row"><select aria-label="Paste mode" class="pasteMode" style="width:auto;max-width:100%;color:#243a84;background:#eff4ff">
+        <option value="formatted">Paste with Formatting</option><option value="plain">Paste as Plain Text</option>
+       </select><span>અહીં લખાણ સુધારો. ફોર્મેટિંગ Preview માં જુઓ.</span></div><div class="pasteNote" role="status"></div>`:''}
        <textarea class="${b.section?'answerText':''}" aria-label="લખાણ ${i+1}" placeholder="ગુજરાતીમાં લખો કે પેસ્ટ કરો…" data-k="body"></textarea>
        <div class="row">
         <span>શબ્દો પસંદ કરો અથવા આખા લખાણ માટે પસંદગી ખાલી રાખો.</span>
@@ -1022,6 +1028,46 @@ const Publishing=(()=>{
       };
       const area=d.querySelector('textarea');
       if(design)imageSources(pics.querySelector('input[type=file]'),area);
+      if(design){
+       const choice=d.querySelector('.pasteMode');
+       choice.value=pasteMode;
+       choice.onchange=()=>{
+        pasteMode=choice.value;
+        for(const select of $('blocks').querySelectorAll('.pasteMode'))select.value=pasteMode;
+        area.focus({preventScroll:true})
+       };
+       area.addEventListener('paste',e=>{
+        const data=e.clipboardData;
+        if(!data||e.defaultPrevented)return;
+        const plain=data.getData('text/plain'),html=data.getData('text/html');
+        if(!plain&&!html)return;
+        let rich;
+        try{
+         if(html&&(pasteMode==='formatted'||!plain))rich=StudioMath.formatted(html,b.size)
+         else if(pasteMode==='formatted')rich=StudioMath.chatText(plain,b.size)
+        }catch(err){msg(err.message,true)}
+        const value=(pasteMode==='formatted'?rich?.text:null)||plain||rich?.text;
+        if(!value)return;
+        e.preventDefault();e.stopImmediatePropagation();
+        const start=area.selectionStart,end=area.selectionEnd;
+        const inserted=value.replace(/\r\n?/g,'\n');
+        const styles={},delta=inserted.length-(end-start);
+        for(const [key,style] of Object.entries(b.styles||{})){
+         const i=Number(key);
+         if(i<start)styles[i]=style;
+         else if(i>=end)styles[i+delta]=style
+        }
+        if(pasteMode==='formatted'&&rich){
+         for(const [key,v] of Object.entries(rich.styles))styles[start+Number(key)]=v
+        }
+        mark();
+        area.setRangeText(inserted,start,end,'end');
+        b.styles=styles;b.body=area.value;
+        preview();
+        d.querySelector('.pasteNote').textContent=pasteMode==='plain'?'સાદું લખાણ પેસ્ટ થયું.':
+          rich&&Object.keys(rich.styles).length?'ફોર્મેટિંગ સાથે પેસ્ટ થયું. Preview જુઓ.':'લખાણ પેસ્ટ થયું. ક્લિપબોર્ડમાં ઓળખી શકાય તેવી શૈલી મળી નથી.'
+       },true)
+      }
       StudioMath.attach(area,(start,end,text)=>{
        mark();replaceText(start,end,text);area.focus();preview()
       });
