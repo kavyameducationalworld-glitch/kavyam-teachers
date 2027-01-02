@@ -57,6 +57,7 @@ function getClassSubjects() {
   const isVoc = appData.teacher.stream === "Vocational";
   const students = getActiveStudents();
   const cs = appData.classSettings?.subjectTeachers || {};
+  if(SeniorSubjects.active())return SeniorSubjects.subjects(students,cs);
 
   const subs = [
     { id: "GUJARATI", name: "ગુજરાતી", kind: "core", match: () => true },

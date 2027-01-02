@@ -1,4 +1,4 @@
-// students.js — Kavyam Educational World (Std 9-10 General & Vocational + Clean Excel Import/Export)
+// students.js — Kavyam Educational World (Std 9–12 + Clean Excel Import/Export)
 
 const VOCATIONAL_TRADES = [
   "Beauty & Wellness", "Health Care", "Retail", "Tourism & Hospitality", "Automotive",
@@ -137,6 +137,7 @@ function normalizeStudentRecord(s) {
     taluka: s.taluka || "",
     district: s.district || "",
     pincode: s.pincode || "",
+    ...(SeniorSubjects.active()?SeniorSubjects.normalize(s):{}),
     thirdLang: s.thirdLang || "હિન્દી",
     mathsType: s.mathsType || "Basic",
     firstLang: s.firstLang === "English" ? "English" : "Gujarati",
@@ -192,7 +193,7 @@ function renderStudentMasterList() {
           <div class="flex flex-wrap items-center gap-1 mt-1 text-[10px] font-bold text-slate-500">
             <span class="px-1.5 py-0.5 rounded bg-slate-100">GR: ${s.grNo || "-"}</span>
             <span class="px-1.5 py-0.5 rounded bg-slate-100">${s.gender || "લિંગ બાકી"} • ${s.category}</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-100">${String(appData.teacher.std)==="9" ? escapeNoticeHtml(ninthNames(s).slice(7).join(", ")) : s.thirdLang || ""}${String(appData.teacher.std) === "10" ? " • " + (s.mathsType || "Basic") : ""}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-100">${SeniorSubjects.active()?escapeNoticeHtml((s.scienceGroup?s.scienceGroup+" · ":"")+SeniorSubjects.labels(s).join(", ")):String(appData.teacher.std)==="9" ? escapeNoticeHtml(ninthNames(s).slice(7).join(", ")) : s.thirdLang || ""}${String(appData.teacher.std) === "10" ? " • " + (s.mathsType || "Basic") : ""}</span>
             ${ageTxt ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">🎂 ${ageTxt}</span>` : ""}
             ${inactive ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">${s.status}</span>` : ""}
           </div>
@@ -213,6 +214,9 @@ function tenthNames(s){
     ({"P.T.":"P_T",Computer:"COMPUTER",Music:"MUSIC",Drawing:"DRAWING"})[s.optionalSub]||"P_T"];
   if(appData.teacher.medium==="English") [ids[0],ids[1]]=[ids[1],ids[0]];
   const names=ids.map(id=>studentSubjectLabel(s,{id}));
+  if(!s.thirdLang)names[2]="ભાષા પસંદ કરો";
+  if(!s.mathsType)names[3]="ગણિત પસંદ કરો";
+  if(!s.optionalSub)names[6]="વિષય પસંદ કરો";
   if(appData.teacher.stream==="Vocational")names.push(s.vocationalTrade||"Trade પસંદ કરો");
   return names;
 }
@@ -235,9 +239,9 @@ function openStudentFormModal(id = null) {
   const nine=String(appData.teacher.std)==="9";
   const nextRoll = appData.students.reduce((m, x) => Math.max(m, Number(x.roll) || 0), 0) + 1;
 
-  document.getElementById("studentModalTitle").textContent = s ? `વિદ્યાર્થી સુધારો (રોલ ${s.roll})` : "નવો વિદ્યાર્થી નોંધણી (ધો. ૯–૧૦)";
+  document.getElementById("studentModalTitle").textContent = s ? `વિદ્યાર્થી સુધારો (રોલ ${s.roll})` : "નવો વિદ્યાર્થી નોંધણી (ધો. ૯–૧૨)";
 
-  const opt = (arr, cur) => arr.map(v => `<option value="${v}" ${v === cur ? "selected" : ""}>${v}</option>`).join("");
+  const opt = (arr, cur) => arr.map(v => `<option value="${v}" ${v === cur ? "selected" : ""}>${v||"પસંદ કરો"}</option>`).join("");
   const inp = (id, lbl, val = "", type = "text", req = false, extra = "") => `
     <div>
       <label class="block text-[11px] font-bold text-slate-600 mb-0.5">${lbl}${req ? " *" : ""}</label>
@@ -305,18 +309,15 @@ function openStudentFormModal(id = null) {
         <div id="tenSelection" class="space-y-2" onchange="refreshTenthSubjects()">
           <div class="text-xs font-bold text-indigo-800">${appData.teacher.medium==="English"?"English":"Gujarati"} Medium · ${isVoc?"Vocational":"Regular"}</div>
           <div class="grid grid-cols-2 gap-2">
-            ${sel("fThirdLang","3 · તૃતીય ભાષા",["સંસ્કૃત","હિન્દી"],s?.thirdLang||"હિન્દી")}
-            ${sel("fMathsType","4 · ગણિત",["Basic","Standard"],s?.mathsType||"Basic")}
-            ${sel("fOptionalSub","7 · વૈકલ્પિક વિષય",["P.T.","Music","Drawing","Computer"],s?.optionalSub||"P.T.")}
+            ${sel("fThirdLang","3 · તૃતીય ભાષા",["","સંસ્કૃત","હિન્દી"],s?.thirdLang||"")}
+            ${sel("fMathsType","4 · ગણિત",["","Basic","Standard"],s?.mathsType||"")}
+            ${sel("fOptionalSub","7 · વૈકલ્પિક વિષય",["","P.T.","Music","Drawing","Computer"],s?.optionalSub||"")}
             ${isVoc?sel("fVocTrade","8 · Vocational Trade *",["",...VOCATIONAL_TRADES,...LEGACY_TRADES.filter(x=>x===s?.vocationalTrade)],s?.vocationalTrade||""):""}
           </div>
           <ol id="tenthPreview" class="grid grid-cols-2 gap-1.5"></ol>
           ${isVoc?'<p class="text-xs text-slate-600">શાળા કક્ષાએ ટ્રેડના ગુણ 50 થિયરી + 30 પ્રેક્ટિકલ + 20 આંતરિક. પરિણામમાં માત્ર ગ્રેડ.</p>':""}
         </div>
-      ` : `
-        ${sel("fThirdLang","તૃતીય ભાષા",["હિન્દી","સંસ્કૃત"],s?.thirdLang||"હિન્દી")}
-        ${isVoc?sel("fVocTrade","7 · Vocational Trade *",["",...VOCATIONAL_TRADES,...LEGACY_TRADES.filter(x=>x===s?.vocationalTrade)],s?.vocationalTrade||""):sel("fOptionalSub","વૈકલ્પિક વિષય",["P.T.","Computer","Drawing","Music"],s?.optionalSub||"P.T.")}
-      `}
+      ` : SeniorSubjects.form(s)}
     </details>
 
     <details class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2.5">
@@ -390,6 +391,7 @@ function openStudentFormModal(id = null) {
 
   if(nine)refreshNinthSubjects();
   else if(isTen) refreshTenthSubjects();
+  else if(SeniorSubjects.active())SeniorSubjects.refresh();
   const modal = document.getElementById("studentModal");
   modal.classList.remove("hidden");
   modal.classList.add("flex");
@@ -412,13 +414,17 @@ async function handleSaveStudentMaster(e) {
   const v = id => (document.getElementById(id)?.value || "").trim();
   const nine=String(appData.teacher.std)==="9";
   const vocational=nine?v("fTrack9")==="Vocational":appData.teacher.stream==="Vocational";
+  if(String(appData.teacher.std)==="10"&&["fThirdLang","fMathsType","fOptionalSub"].some(k=>!v(k)))return showToast("વિષય 3, 4 અને 7 પસંદ કરો","⚠️");
   if (vocational && !v("fVocTrade")) return showToast("Vocational વિષય પસંદ કરો", "⚠️");
   if (!studentGender(v("fGender"))) return showToast("લિંગ પસંદ કરો", "⚠️");
   const roll = parseInt(v("fRoll"), 10);
   const dup = appData.students.find(x => Number(x.roll) === roll && x.id !== editingStudentId);
   if (dup) { showToast(`રોલ નંબર ${roll} પહેલેથી નોંધાયેલ છે!`, "⚠️"); return; }
 
+  const choices=SeniorSubjects.active()?SeniorSubjects.read():{};
+  if(SeniorSubjects.active()&&SeniorSubjects.validate(choices))return showToast(SeniorSubjects.validate(choices),"⚠️");
   const rec = normalizeStudentRecord({
+    ...choices,
     id: editingStudentId || undefined,
     roll, grNo: v("fGr"), firstName: v("fFirstName"), fatherName: v("fFatherName"),
     surname: v("fSurname"), motherName: v("fMotherName"),
@@ -532,7 +538,7 @@ function renderStrengthSummary() {
     subRows.push(["ગણિત (Basic)", list.filter(s => s.mathsType === "Basic")]);
     subRows.push(["ગણિત (Standard)", list.filter(s => s.mathsType === "Standard")]);
   }
-  if (bothLanguages) {
+  if (bothLanguages || SeniorSubjects.active()) {
     subRows.splice(0,subRows.length,...getClassSubjects().map(sub=>[sub.name,list.filter(sub.match)]));
   } else if (appData.teacher.stream === "Vocational") {
     const trades = [...new Set(list.map(s => s.vocationalTrade).filter(Boolean))];
@@ -559,6 +565,19 @@ function shareStrengthSummary(toWhatsApp) {
   txt += `*કુલ:* ${counts(list)}\n\n*🕌 લઘુમતી:* કુલ ${list.filter(isMinor).length}`;
   if (toWhatsApp) window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank");
   else { copyTextFallback(txt); showToast("સંખ્યા પત્રક કોપી થઈ ગયું!", "📋"); }
+}
+
+function studentColumns(){
+  const std=String(appData.teacher.std),voc=appData.teacher.stream==="Vocational";
+  const common=EXCEL_COLS.filter(c=>!["thirdLang","optionalSub","mathsType","firstLang","musicSlot9","tradeSlot9","vocationalTrade"].includes(c.key));
+  if(SeniorSubjects.active())return [...common,...SeniorSubjects.fields()];
+  const extra=EXCEL_COLS.filter(c=>std==="9"?["tradeSlot9","musicSlot9","vocationalTrade"].includes(c.key):
+    ["thirdLang","optionalSub","mathsType"].includes(c.key)||(voc&&c.key==="vocationalTrade"));
+  return [...common,...extra.map(c=>({...c,req:std==="10",...(c.key==="vocationalTrade"?{opts:VOCATIONAL_TRADES}:{})}))];
+}
+function studentSubjects(s){
+  if(SeniorSubjects.active())return SeniorSubjects.labels(s);
+  return String(appData.teacher.std)==="9"?ninthNames(s):tenthNames(s);
 }
 
 const EXCEL_COLS = [
@@ -629,10 +648,25 @@ async function downloadStudentExcel(mode) {
     showToast("Excel ફાઇલ તૈયાર થઈ રહી છે...", "⏳");
     const wb = await loadExcelJS();
     const sh = wb.addWorksheet("Students", { views: [{ state: "frozen", xSplit: 2, ySplit: 1 }] });
-    const columns = EXCEL_COLS.filter(c => String(appData.teacher.std)==="9" ? !["thirdLang","optionalSub","mathsType","firstLang"].includes(c.key) : c.key!=="musicSlot9" && c.key!=="tradeSlot9" && !(String(appData.teacher.std)==="10" && c.key==="firstLang"));
+    const columns = studentColumns();
+    const roster=getActiveStudents();
+    if(mode==="filled"){
+      const count=roster.reduce((n,s)=>Math.max(n,studentSubjects(s).length),0);
+      for(let i=0;i<count;i++)columns.push({key:"preview"+i,header:"Subject "+(i+1)+" (Preview)",preview:i,note:"Auto • બદલવા માટે પસંદગીની કૉલમ વાપરો"});
+    }
     sh.columns = columns.map(c => ({ header: c.header, key: c.key, width: Math.max(15, c.header.length + 5), style: { numFmt: "@" } }));
     sh.getRow(1).height = 26;
 
+    if (mode === "filled") {
+      roster.forEach(s => sh.addRow(columns.map(c => c.preview!=null?studentSubjects(s)[c.preview]||"":c.key==="musicSlot9"?musicSlot(s)||"":c.key==="tradeSlot9" ? ninthSlot(s)||"" : c.note==="DD-MM-YYYY" ? portalDay(s[c.key]) : s[c.key] || "")));
+    }
+
+    // A range keeps commas inside trade names and avoids Excel's 255-character inline list limit.
+    if(columns.some(c=>c.key==="vocationalTrade")){
+      const trades=wb.addWorksheet("Trades");
+      VOCATIONAL_TRADES.forEach(name=>trades.addRow([name]));
+      wb.definedNames.add("Trades!$A$1:$A$"+VOCATIONAL_TRADES.length,"TradeChoices");
+    }
     const pinkFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE4E6" } };
     const headFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } };
 
@@ -642,24 +676,20 @@ async function downloadStudentExcel(mode) {
       hCell.fill = c.req ? pinkFill : headFill;
       hCell.alignment = { vertical: "middle", horizontal: "center" };
 
-      if (mode === "blank") {
+      if (mode === "blank" || c.opts) {
         for (let r = 2; r <= 301; r++) {
           const cell = sh.getCell(r, idx + 1);
           if (c.note==="DD-MM-YYYY") cell.numFmt="dd-mm-yyyy";
-          if (c.req) {
+          if (mode==="blank" && c.req) {
             cell.fill = pinkFill;
             cell.border = { bottom: { style: "thin", color: { argb: "FFFDA4AF" } }, right: { style: "thin", color: { argb: "FFFDA4AF" } } };
           }
           if (c.opts) {
-            cell.dataValidation = { type: "list", allowBlank: !c.req, formulae: ['"' + c.opts.join(",") + '"'], showErrorMessage: true };
+            cell.dataValidation = { type: "list", allowBlank: !c.req, formulae: c.key==="vocationalTrade"?["TradeChoices"]:['"' + c.opts.join(",") + '"'], showErrorMessage: true };
           }
         }
       }
     });
-
-    if (mode === "filled") {
-      getActiveStudents().forEach(s => sh.addRow(columns.map(c => c.key==="musicSlot9"?musicSlot(s)||"":c.key==="tradeSlot9" ? ninthSlot(s)||"" : c.note==="DD-MM-YYYY" ? portalDay(s[c.key]) : s[c.key] || "")));
-    }
 
     const g = wb.addWorksheet("Guide");
     g.columns = [{ width: 26 }, { width: 16 }, { width: 48 }];
@@ -669,6 +699,11 @@ async function downloadStudentExcel(mode) {
       g.addRow([c.header, c.req ? "ફરજિયાત (Required)" : "વૈકલ્પિક", c.opts ? c.opts.join(" / ") : (c.note || "Text")]);
     });
 
+    if(SeniorSubjects.active()){
+      g.addRow(["વિષય પસંદગી",SeniorSubjects.science()?"A / B / AB":"Arts & Commerce",
+        SeniorSubjects.science()?"A માટે Maths, B માટે Biology, AB માટે બંને. ABમાં પહેલો વિષય પસંદ કરો.":"વિષય 3–4 માટે બે અને 5–7 માટે ત્રણ અલગ વિષય પસંદ કરો."]);
+      SeniorSubjects.catalogue().forEach(name=>g.addRow(["વિષય",name]));
+    }
     const buf = await wb.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const a = document.createElement("a");
@@ -735,11 +770,12 @@ async function importStudentExcel(repair = false) {
     const sh = wb.getWorksheet("Students") || wb.worksheets[0];
     if (!sh) throw new Error("Excel માં Students શીટ મળી નથી.");
 
+    const columns=studentColumns();
     const colMap = {};
     for (let c = 1; c <= sh.columnCount; c++) {
       const h = String(sh.getCell(1, c).value ?? "").trim().toLowerCase();
       if (!h) continue;
-      const match = EXCEL_COLS.find(col => col.header.toLowerCase() === h || (col.aliases && col.aliases.includes(h)));
+      const match = columns.find(col => col.header.toLowerCase() === h || (col.aliases && col.aliases.includes(h)));
       if (match && !colMap[match.key]) colMap[match.key] = c;
     }
 
@@ -781,7 +817,7 @@ async function importStudentExcel(repair = false) {
     sh.eachRow((row, rowNum) => {
       if (rowNum === 1) return;
       const obj = {};
-      EXCEL_COLS.forEach(c => {
+      columns.forEach(c => {
         const colIdx = colMap[c.key];
         if (!colIdx) return;
         let val = row.getCell(colIdx).value;
@@ -796,7 +832,16 @@ async function importStudentExcel(repair = false) {
       if (existingRolls.has(roll)) { skippedDup++; return; }
 
       const nine=String(appData.teacher.std)==="9";
-      if(String(appData.teacher.std)==="10")obj.firstLang=appData.teacher.medium;
+      if(SeniorSubjects.active()){
+        const problem=SeniorSubjects.validate(obj);
+        if(problem)throw Error("Roll "+roll+" · "+problem);
+      }
+      if(String(appData.teacher.std)==="10"){
+        obj.firstLang=appData.teacher.medium;
+        for(const c of columns.filter(c=>["thirdLang","optionalSub","mathsType"].includes(c.key))){
+          if(!c.opts.includes(obj[c.key]))throw Error("Roll "+roll+" · "+c.header+" તપાસો");
+        }
+      }
       if(nine && obj.musicSlot9 && !musicSlot(obj))throw Error("Roll "+roll+" માટે Music નો ક્રમ 8, 9 કે 10 રાખો અને Trade થી અલગ રાખો");
       if(nine && obj.tradeSlot9 && (!["8","10"].includes(obj.tradeSlot9)||!obj.vocationalTrade))
         throw Error("Roll "+roll+" માટે ટ્રેડ અને ક્રમ 8 અથવા 10 તપાસો");
@@ -831,10 +876,10 @@ async function importStudentExcel(repair = false) {
 
 function openClassSettingsModal() {
   const isTen = String(appData.teacher.std) === "10";
-  const subjects = ["ગુજરાતી", "અંગ્રેજી", "ગણિત", "વિજ્ઞાન", "સામાજિક વિજ્ઞાન", "હિન્દી", "સંસ્કૃત", "P.T.", "Computer", "Drawing", "Music"];
+  const subjects = SeniorSubjects.active()?SeniorSubjects.catalogue():["ગુજરાતી", "અંગ્રેજી", "ગણિત", "વિજ્ઞાન", "સામાજિક વિજ્ઞાન", "હિન્દી", "સંસ્કૃત", "P.T.", "Computer", "Drawing", "Music"];
   if (String(appData.teacher.std)==="9" || appData.teacher.stream==="Vocational") {
     if (String(appData.teacher.std)==="9") {
-      subjects.splice(7,subjects.length,"Drawing","P.T.","Computer");
+      subjects.splice(7,subjects.length,"Drawing","P.T.","Computer","Music");
       subjects.splice(2,0,...subjects.splice(5,2));
       if(appData.teacher.medium==="English")[subjects[0],subjects[1]]=[subjects[1],subjects[0]];
     }

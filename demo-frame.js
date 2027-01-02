@@ -20,6 +20,7 @@ function escapeNoticeHtml(value){
     for(let i=0;i<50;i++){
       const id='demo_'+(i+1);
       appData.students.push(normalizeStudentRecord({
+        ...(Number(std)>10?SeniorSubjects.sample(i):{}),
         id,roll:i+1,grNo:String(5000+(i*17)%50),gender:i<25?'Girl':'Boy',
         firstName:names[i%5+(i<25?0:5)],fatherName:'Test',surname:'Demo '+(i+1),motherName:'Sample',
         birthDate:(new Date().getFullYear()-Number(std)-5)+'-04-'+String(i%28+1).padStart(2,'0'),
@@ -146,7 +147,11 @@ function escapeNoticeHtml(value){
     students[49].status='Left';
     check('એક વિદ્યાર્થી શાળા છોડે પછી સક્રિય સંખ્યા',49,getActiveStudents().length);
     students[49].status='Active';
-    if(+std>10)return;
+    if(+std>10){
+      check('દરેક વિદ્યાર્થીની વિષય પસંદગી',50,students.filter(s=>!SeniorSubjects.validate(s)).length);
+      check('વિષયવાર યાદી',50,students.filter(s=>getClassSubjects().filter(sub=>sub.match(s)).length===(stream==='Science'?(s.scienceGroup==='AB'?6:5):7)).length);
+      return;
+    }
     const subs=getClassSubjects(),final=nine?'Annual':'Board';
     const result=(student,exam)=>computeStudentResult(student,subs,exam);
     check(nine?'દરેકને 7 મુખ્ય વિષય સાથે હિન્દી અને સંસ્કૃત':'દરેકને 6 મુખ્ય વિષય અને એક જ ત્રીજી ભાષા',50,students.filter(s=>subs.filter(x=>x.kind==='core'&&x.match(s)).length===(nine?7:6)&&subs.filter(x=>['SANSKRIT','HINDI'].includes(x.id)&&x.match(s)).length===(nine?2:1)).length);
@@ -281,7 +286,7 @@ function escapeNoticeHtml(value){
       block.open=!!failed;
       const summary=document.createElement('summary');
       summary.style.cssText='padding:14px;cursor:pointer;font-weight:bold;background:'+(failed?'#fee2e2':partial?'#fff3d6':'#dbf7ed');
-      summary.textContent=section+' • '+(rows.length-failed)+'/'+rows.length+' સફળ'+(failed?' • ખામી '+failed:'')+(partial?' • માત્ર સામાન્ય તપાસ. વિષય, ગુણ અને પરિણામ બાકી.':'');
+      summary.textContent=section+' • '+(rows.length-failed)+'/'+rows.length+' સફળ'+(failed?' • ખામી '+failed:'')+(partial?' • ગુણ અને પરિણામ બાકી.':'');
       block.append(summary);
       const table=document.createElement('table');
       table.style.cssText='width:100%;font-size:13px;overflow-wrap:anywhere;table-layout:fixed';
@@ -346,16 +351,12 @@ function escapeNoticeHtml(value){
     $('appShell').inert=false;
     if(+std>10){
       document.body.classList.add('demoSenior');
-      $('subBtn-teachers')?.remove();
-      $('subjectSummaryBody').closest('table').parentElement.hidden=true;
-      $('tStd').add(new Option(std,std));
-      if(stream==='Science')$('tStream').add(new Option(stream,stream));
-      for(const tab of ['teachers','vargMarksheet','anyaMarksheet','result']){
+      for(const tab of ['vargMarksheet','anyaMarksheet','result']){
         for(const prefix of ['sideBtn-','navBtn-'])$(prefix+tab)?.remove();
       }
       const info=document.createElement('p');
       info.style.cssText='padding:10px;background:#fff4d6;color:#744300;font-size:14px';
-      info.textContent='ધોરણ '+std+' • સામાન્ય રજિસ્ટર અને હાજરીની તપાસ માટે. વિષય અને પરિણામના નિયમો બાકી છે.';
+      info.textContent='ધોરણ '+std+' • વિદ્યાર્થી યાદીમાં વિષયો પસંદ કરો. ગુણ અને પરિણામની સુવિધા બાકી છે.';
       $('view-register').prepend(info);
     }
     if(+std<=10){
@@ -393,6 +394,12 @@ function escapeNoticeHtml(value){
               for(const s of m.data.students){
                 if(/^demo_\d+$/.test(s.id)&&s.vocationalTrade&&!s.tradeSlot9)
                   s.tradeSlot9=Number(s.id.slice(5))%2?8:10;
+              }
+            }
+            if(parseInt(group)>10){
+              for(const s of m.data.students){
+                const sampleId=/^demo_([1-9]|[1-4]\d|50)$/.exec(s.id);
+                if(sampleId&&!('choice2' in s || 'choice3' in s))Object.assign(s,SeniorSubjects.sample(Number(sampleId[1])-1,group.endsWith('Science')));
               }
             }
             applySavedPayload(m.data);
