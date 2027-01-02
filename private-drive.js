@@ -12,6 +12,7 @@ function privateDrive(user,token,signal) {
   }
   async function request(path,options={}){
     guard();
+    if(options.method&&window.AccountSettings){await AccountSettings.checkWrite(user);guard();}
     const res=await fetch('https://www.googleapis.com'+path,{
       ...options,signal,cache:'no-store',redirect:'error',
       headers:{...options.headers,Authorization:'Bearer '+token}

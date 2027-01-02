@@ -89,7 +89,7 @@ const Master=(()=>{
      if(pending)$('mDest').value=pending;
    }else{
      body.innerHTML=`<article><div class="bar"><input id="mSearch" type="search" placeholder="નામ, શાળા, મોબાઇલ, ઈમેલ કે UDISE" aria-label="શોધો">
-     ${tab==='schools'?'':`<select id="mRole" aria-label="ભૂમિકા">${options(['બંને ભૂમિકા','વર્ગશિક્ષક','વિષય શિક્ષક'])}</select><select id="mStatus" aria-label="સ્થિતિ">${options(['બધી સ્થિતિ','Active','Suspended'])}</select>${teachers.some(t=>t.stream)?'<select id="mStream" aria-label="વિભાગ">'+options(['બધા વિભાગ','General','Vocational'])+'</select>':''}`}
+     ${tab==='schools'?'':`<select id="mRole" aria-label="ભૂમિકા">${options(['બંને ભૂમિકા','વર્ગશિક્ષક','વિષય શિક્ષક'])}</select><select id="mStatus" aria-label="સ્થિતિ">${options(['બધી સ્થિતિ','Active','Inactive','Suspended'])}</select>${teachers.some(t=>t.stream)?'<select id="mStream" aria-label="વિભાગ">'+options(['બધા વિભાગ','General','Vocational'])+'</select>':''}`}
      <button data-act="csv">CSV ↓</button></div>${school?`<button data-go="teachers">${html(school)} ×</button>`:''}<div id="mRows"></div></article>`;list();
    }
  }
@@ -107,7 +107,7 @@ const Master=(()=>{
    });
    $('mRows').innerHTML='<p>કુલ નોંધો · '+rows.length+'</p>'+rows.map((t,i)=>`<div class="line row"><div><b>${html(t.name||'—')}</b><p>${html(schools?'UDISE '+t.udise:(t.school||'')+' · '+(t.udise||''))}</p>
    ${schools?'':html([t.email,t.mobile].filter(Boolean).join(' · '))}</div><div>${schools?'શિક્ષકો '+html(t.total)+' · સક્રિય '+html(t.active)+' · આજે '+html(t.today):html([t.role,t.std,t.div,t.stream,t.status].filter(Boolean).join(' · '))}<p>છેલ્લું લૉગિન · ${html(portalDay(t.lastLogin)||'—')}</p></div>
-   ${schools?`<button data-school="${i}">શિક્ષકો જુઓ →</button>`:`<button data-status="${i}" class="${t.status==='Active'?'danger':''}">${t.status==='Active'?'સ્થગિત કરો':'સક્રિય કરો'}</button>`}</div>`).join('');
+   ${schools?`<button data-school="${i}">શિક્ષકો જુઓ →</button>`:t.status==='Inactive'?'Inactive':`<button data-status="${i}" class="${t.status==='Active'?'danger':''}">${t.status==='Active'?'સ્થગિત કરો':'સક્રિય કરો'}</button>`}</div>`).join('');
  }
  function csv(){
    if(!rows.length)return;

@@ -56,7 +56,7 @@ const PortalDemo = (() => {
     if(!r.ok)throw Error('પોર્ટલ લોડ થયું નથી.');
     const doc=new DOMParser().parseFromString(await r.text(),'text/html');
     for(const node of doc.querySelectorAll('script[src]')){
-      if(/accounts\.google\.com|\/(teacher-pin|publishing|creator|formulas|admin|portal-demo)\.js/.test(node.src))node.remove();
+      if(/accounts\.google\.com|\/(account-settings|teacher-pin|publishing|creator|formulas|admin|portal-demo)\.js/.test(node.src))node.remove();
     }
     const base=doc.createElement('base');base.href=new URL('./',location.href).href;
     const policy=doc.createElement('meta');policy.httpEquiv='Content-Security-Policy';
