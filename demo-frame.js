@@ -133,6 +133,73 @@ function escapeNoticeHtml(value){
     return added;
   }
 
+  // Private Gujarati-medium, Hindi / Basic comparison set. Never seed the public samples.
+  function loadComparison(pkg,section){
+    const nine=section==="9 General";
+    if(!nine&&section!=="10 General")throw Error("વિભાગ તપાસો.");
+    const fail=()=>{throw Error(section+' માટે માન્ય ગુણ ફાઇલ પસંદ કરો.')};
+    const list=(a,n)=>Array.isArray(a)&&a.length===n;
+    if(pkg?.format!==(nine?'kavyam-9-general-v1':'kavyam-10-general-v1')||!Array.isArray(pkg.rows)||!pkg.rows.length||pkg.rows.length>500)fail();
+    const ids=['GUJARATI','ENGLISH','HINDI','MATHS','SCIENCE','SOCIAL_SCIENCE'];
+    if(nine)ids.splice(3,0,'SANSKRIT');
+    const rolls=new Set();
+    const score=(v,max)=>{
+      if(v==null||v==='')return '';
+      if(typeof v==='string'&&/^ab$/i.test(v))return 'AB';
+      if(!['number','string'].includes(typeof v)||!/^\d{1,2}$/.test(String(v))||Number(v)>max)fail();
+      return String(Number(v));
+    };
+    const old=appData;
+    try{
+      appData=structuredClone(initialData);
+      Object.assign(appData.teacher,{roleConfirmed:true,school:'DEMO • 10-D',email:'demo@example.invalid',name:'Demo Teacher',div:'D',year:'2025-26'});
+      if(nine)Object.assign(appData.teacher,{std:'9',div:'C',year:'2024-25',school:'DEMO • 9-C'});
+      appData.classSettings.privateComparison=true;
+      appData.classSettings.comparisonRefs={};
+      for(const r of pkg.rows){
+        if(!Number.isSafeInteger(r?.roll)||r.roll<1||rolls.has(r.roll)||typeof r.left!=='boolean'||
+          !list(r.names,3)||!r.names.every(n=>typeof n==='string'&&/^[\p{L}\p{M} .’'()-]{0,100}$/u.test(n))||
+          !list(r.marks,2)||!list(r.school,3))fail();
+        if(!nine&&(!['Computer','P.T.'].includes(r.opt)||!list(r.grades,2)||
+          !list(r.grace,6)||!r.grace.every(g=>typeof g==='boolean')))fail();
+        rolls.add(r.roll);
+        const [surname,firstName,fatherName]=r.names,id='past_'+r.roll;
+        if(list(r.ref,3)&&r.ref.every(Array.isArray)){
+          appData.classSettings.comparisonRefs[id]=r.ref.map(a=>a.slice(0,6).map(v=>
+            typeof v==='string'&&/^[A-Z0-9.%# /]{1,16}$/i.test(v)?v:''));
+        }
+        appData.students.push(normalizeStudentRecord({id,roll:r.roll,surname,firstName,fatherName,
+          thirdLang:'હિન્દી',mathsType:'Basic',optionalSub:nine?'P.T.':r.opt,status:r.left?'Left':'Active'}));
+        const put=(exam,key,v,max)=>setStudentMarkVal(id,exam+' / '+key,score(v,max));
+        const exams=[['First',r.marks[0],nine?50:80],['Second',r.marks[1],nine?50:80],['Internal',r.internal,20]];
+        if(nine)exams.push(['Annual',r.annual,80]);
+        else exams.push(['Board',r.bd,80],['Revised',r.rev,20]);
+        for(const [exam,values,max] of exams){
+          if(!list(values,ids.length))fail();
+          ids.forEach((key,i)=>put(exam,key,values[i],max));
+        }
+        if(nine){
+          ['P_T','DRAWING','COMPUTER'].forEach((key,i)=>{
+            if(!list(r.school[i],3))fail();
+            const [th,pr,int]=r.school[i].map((v,j)=>score(v,j===2?20:40));
+            put('Annual Theory',key,th,40);
+            put('Annual Practical',key,pr,40);
+            put('Internal',key,int,20);
+            if(th&&pr)put('Annual',key,[th,pr].includes('AB')?'AB':Number(th)+Number(pr),80);
+          });
+        }else{
+          ensureResultStore().boardGrace[id]=ids.filter((_,i)=>r.grace[i]);
+          const opt=r.opt==='Computer'?'COMPUTER':'P_T';
+          put('Internal',opt,r.school[2],20);
+          ['Board Theory','Board Practical'].forEach((exam,i)=>{
+            const grade=r.grades[i];
+            if(typeof grade!=='string'||!/^([ABCE][12]|D|AB)?$/.test(grade))fail();
+            setStudentMarkVal(id,exam+' / '+opt,grade);
+          });
+        }
+      }
+    }catch(e){appData=old;fail()}
+  }
   function checks(section,rows){
     sample(section);
     const students=getActiveStudents(),[top,low,absent]=students;
@@ -342,6 +409,38 @@ function escapeNoticeHtml(value){
       }
     }};
   };
+  function comparisonTable(){
+    const details=document.createElement('details');
+    details.style.cssText='padding:12px;background:#f0fdfa;color:#134e4a;overflow:auto;border-radius:12px';
+    details.innerHTML='<summary style="cursor:pointer;font-weight:700">મૂળ શીટ અને ડેમોનું પરિણામ સરખાવો</summary><p>ગુણ બદલ્યા પછી આ યાદી બંધ કરીને ફરી ખોલો. અધૂરા ગુણની ગણતરી બાકી રહેશે.</p><table style="width:100%;white-space:nowrap;text-align:left"></table>';
+    details.ontoggle=()=>{
+      if(!details.open)return;
+      const table=details.querySelector('table'),subjects=getClassSubjects();
+      table.replaceChildren();
+      const row=values=>{
+        const tr=table.insertRow();
+        for(const value of values){
+          const td=tr.insertCell();
+          td.style.cssText='padding:7px;border-bottom:1px solid #cbd5e1';
+          td.textContent=value;
+        }
+        return tr;
+      };
+      const exams=['First','Second',group==='9 General'?'Annual':'Board'];
+      row(['રોલ','નામ',...exams.flatMap(e=>[e+' • શીટ',e+' • ડેમો'])]).style.fontWeight='bold';
+      for(const student of getActiveStudents()){
+        const refs=appData.classSettings.comparisonRefs?.[student.id];
+        row([student.roll,student.name,...exams.flatMap((exam,i)=>{
+          const x=computeStudentResult(student,subjects,exam);
+          const ref=refs?.[i]||[];
+          const status=ref[5]||(/^[0-9.]+%?$/.test(ref[1])?'PASS':ref[1]);
+          return [[ref[0],status,ref[2]].filter(Boolean).join(' · ')||'–',
+            x.status==='PENDING'?'ગુણ બાકી':[x.total,x.status,x.grade].join(' · ')];
+        })]);
+      }
+    };
+    $('view-register').prepend(details);
+  }
   function display(){
     const {std,stream}=appData.teacher;
     googleUser={email:appData.teacher.email};
@@ -359,7 +458,7 @@ function escapeNoticeHtml(value){
       info.textContent='ધોરણ '+std+' • વિદ્યાર્થી યાદીમાં વિષયો પસંદ કરો. ગુણ અને પરિણામની સુવિધા બાકી છે.';
       $('view-register').prepend(info);
     }
-    if(+std<=10){
+    if(+std<=10&&!appData.classSettings.privateComparison){
       const note=document.createElement('details');
       note.style.cssText='padding:10px;background:#fffbeb;color:#713805;font-size:13px';
       note.innerHTML='<summary style="cursor:pointer;font-weight:bold">પ્રથમ પરીક્ષા • નમૂનાના રોલ નંબર અને ગુણ</summary><p>1 પૂરા ગુણ · 2 નાપાસ · 3 બધા AB · 4 ગણિતમાં 0 · 5 ગણિત ખાલી · 6 ગણિત AB · 7 અને 8 ગણિતમાં '+(std==='9'?'16 અને 17':'25 અને 26')+'. ગુણ બદલીને Save Demo કરો. Reset કરવાથી મૂળ નમૂનો પાછો આવશે.</p>';
@@ -370,6 +469,7 @@ function escapeNoticeHtml(value){
       }
       $('view-register').prepend(note);
     }
+    if(appData.classSettings.privateComparison)comparisonTable();
     $('attendanceDate').value=currentDate;
     $('displayDateText').textContent=formatDDMMYYYY(currentDate);
     hydrateProfileUI();
@@ -389,7 +489,8 @@ function escapeNoticeHtml(value){
         if(!group)run(m.groups);
         else{
           let added=0;
-          if(m.data){
+          if(m.comparison)loadComparison(m.comparison,group);
+          else if(m.data){
             if(group.startsWith('9 ')&&!m.data.marks?.tenSlots9){
               for(const s of m.data.students){
                 if(/^demo_\d+$/.test(s.id)&&s.vocationalTrade&&!s.tradeSlot9)
@@ -405,6 +506,11 @@ function escapeNoticeHtml(value){
             applySavedPayload(m.data);
             added=upgradeDemoLanguages()+upgradeDemoSlots();
           }else sample(group);
+          if(appData.classSettings.privateComparison){
+            for(const student of appData.students.filter(s=>/^past_/.test(s.id))){
+              for(const field of ['gender','category','religion','prevSchoolType','childOfWidow','bpl'])student[field]='';
+            }
+          }
           display();
           send('loaded',{added});
           return;
