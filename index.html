@@ -400,6 +400,15 @@
           </div>
           <section id="payIdentity" hidden></section>
           <section id="privateProfile" hidden></section>
+          <details id="accountSettings" hidden class="mt-5 rounded-2xl border border-slate-200 bg-white p-4">
+            <summary class="cursor-pointer font-bold text-slate-800">Account Settings · ખાતાની સેટિંગ્સ</summary>
+            <p class="my-3 text-sm">પહેલાં બધા ફેરફાર સેવ કરો. બૅકઅપમાં વિદ્યાર્થીઓ અને શિક્ષકની ખાનગી માહિતી હશે. તેને સુરક્ષિત રાખો.</p>
+            <div class="flex flex-wrap gap-2">
+              <button data-account="backup" class="rounded-xl bg-indigo-700 p-3 text-white">Download My Data</button>
+              <button data-account="inactive" class="rounded-xl bg-amber-100 p-3 text-amber-950">Deactivate Account</button>
+              <button data-account="delete" class="rounded-xl bg-rose-700 p-3 text-white">Delete My Account &amp; Data</button>
+            </div>
+          </details>
         </section>
 
         <!-- ===================================================== -->
@@ -891,6 +900,7 @@
 
     let adminExpires=0;
     function logoutUser(remote=false) {
+      window.AccountSettings?.clear();
       window.clearDutyView?.();
       window.PortalMenu?.clear();
       window.TaxDesk?.clear();
@@ -931,9 +941,12 @@
       document.getElementById("attendanceDate").value = currentDate;
       document.getElementById("displayDateText").textContent = formatDDMMYYYY(currentDate);
       const account=googleUser;
+      if(!window.AccountSettings)throw Error("ખાતાની સેવા લોડ થઈ નથી.");
+      if(!await AccountSettings.enter(account))return;
       await loadFromDriveAppData(false);
       if(account!==googleUser)return;
       document.getElementById('appShell').inert = false;
+      window.AccountSettings?.mount();
       if (typeof initAdminPortal === "function") initAdminPortal();
       if (typeof applyRoleVisibility === "function") applyRoleVisibility();
 
@@ -967,6 +980,7 @@
 
     function applySavedPayload(saved) {
       if (!saved) return;
+      appData.driveLinked=!!saved.driveLinked;
       appData.teacher = { ...appData.teacher, ...(saved.teacher || {}) };
       appData.classSettings = { ageDate: "", seatPrefix: "", subjectTeachers: {}, seatNos: {}, ...(saved.classSettings || {}) };
       appData.students = Array.isArray(saved.students)
@@ -1006,13 +1020,14 @@
         }
 
         profileReady = true;
+        if(driveSaved)driveSaved.driveLinked=true;
         if (driveSaved && localSaved) {
           const dTime = new Date(driveSaved.updatedAt || 0).getTime();
           const lTime = new Date(localSaved.updatedAt || 0).getTime();
           applySavedPayload(lTime > dTime ? localSaved : driveSaved);
         } else if (driveSaved) {
           applySavedPayload(driveSaved);
-        } else if (localSaved) {
+        } else if (localSaved && !localSaved.driveLinked) {
           applySavedPayload(localSaved);
         }
 
@@ -1046,8 +1061,10 @@
       if (!profileChange) saveLocalBackup();
       try {
         setDrivePill("busy", "સેવ...");
+        if(window.AccountSettings)await AccountSettings.checkWrite(account);
         const existingId = await findAppDataFile();
         if(account!==googleUser)return false;
+        if(appData.driveLinked&&!existingId){logoutUser();return false;}
         const metadata = existingId ? { name: FILE_NAME } : { name: FILE_NAME, parents: ["appDataFolder"] };
         const boundary = "-------kavyam_boundary";
         const body =
@@ -1066,7 +1083,8 @@
         if (res.status === 403) throw new Error("Drive પરમિશન નથી — લૉગઆઉટ કરી ફરી લૉગિન કરો અને Drive ચેકબોક્સ ટીક કરો.");
         if (!res.ok) throw new Error("Drive સેવ નિષ્ફળ ગયું (" + res.status + ")");
 
-        if (profileChange) saveLocalBackup();
+        appData.driveLinked=true;
+        saveLocalBackup();
         setDrivePill("ok", "Drive સેવ");
         document.getElementById("driveLastSyncLbl").textContent = "છેલ્લો સિંક: " + new Date().toLocaleTimeString("gu-IN");
         if (notify) showToast("Google Drive માં સેવ થઈ ગયું!", "☁️");
@@ -1628,10 +1646,12 @@ const isLocked = isCurrentDateLocked();
   <!-- MODULES -->
   <link rel="stylesheet" href="./private-profile.css?v=salary1">
   <script src="./experience.js?v=duration1"></script>
-  <script src="./private-drive.js?v=1"></script>
+  <script src="./private-drive.js?v=account36"></script>
   <script src="./portal-menu.js?v=11"></script>
   <script src="./private-profile.js?v=salary1"></script>
-  <script src="./teacher-pin.js?v=1"></script>
+  <script src="./teacher-pin.js?v=account36"></script>
+  <script src="./vendor/jszip.min.js"></script>
+  <script src="./account-settings.js?v=account36"></script>
   <script src="./print-brand.js?v=credit27"></script>
   <script src="./dates.js?v=1"></script>
   <script src="./senior.js?v=senior33"></script>
@@ -1642,8 +1662,8 @@ const isLocked = isCurrentDateLocked();
   <script src="./formulas.js?v=math1"></script>
   <script src="./publishing.js?v=menu11"></script>
   <link rel="stylesheet" href="./demo.css?v=register35">
-  <script src="./portal-demo.js?v=register35"></script>
-  <script src="./admin.js?v=daily1"></script>
+  <script src="./portal-demo.js?v=account36"></script>
+  <script src="./admin.js?v=account36"></script>
   <link rel="stylesheet" href="./correction9.css?v=awards1">
   <script src="./correction9.js?v=rev9a"></script>
   <script src="./results.js?v=register35"></script>

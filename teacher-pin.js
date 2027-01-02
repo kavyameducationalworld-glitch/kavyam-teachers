@@ -331,5 +331,34 @@ const TeacherPin = (() => {
     channel?.postMessage(activeId);
     logoutUser(true);
   }
-  return {lock,googleLogin:()=>authorize('login'),signedOut};
+  async function verifyAccount(pin,user){
+    if(!db||!activeId||current?.id!==activeId||!user||user!==googleUser)
+      throw Error('પહેલાં તમારા અંગત ઉપકરણ પર Google લૉગિન સાથે PIN સેટ કરો.');
+    if(!/^[0-9]{4}$/.test(pin))throw Error('4 અંકનો PIN લખો.');
+    const turn=epoch;
+    const v=await update(current,old=>{
+      if(old.tries>=maxAttempts)throw Error('PIN લૉક છે. ફરી Google લૉગિન કરો.');
+      return {...old,tries:old.tries+1};
+    });
+    if(user!==googleUser||turn!==epoch)throw Error('ફરી લૉગિન કરો.');
+    current=v;
+    let sub;
+    try{sub=await read(await derive(pin,v),v.identity,'account:'+v.id)}catch{}
+    if(user!==googleUser||turn!==epoch)throw Error('ફરી લૉગિન કરો.');
+    if(sub!==user.sub){
+      if(v.tries>=maxAttempts)logoutUser();
+      throw Error('ખોટો PIN. બાકી પ્રયત્નો '+(maxAttempts-v.tries));
+    }
+    const clean=await update(v,old=>({...old,tries:0}));
+    if(user!==googleUser||turn!==epoch)throw Error('ફરી લૉગિન કરો.');
+    current=clean;
+  }
+  async function forgetAccount(user){
+    if(!activeId||user!==googleUser||!user?.sub)throw Error('ફરી લૉગિન કરો.');
+    const was=activeId, expected=await owner(user.sub);
+    if(user!==googleUser)throw Error('ફરી લૉગિન કરો.');
+    await record(v=>v?.id===was&&v.owner===expected?null:v);
+    channel?.postMessage(was);
+  }
+  return {verifyAccount,forgetAccount,lock,googleLogin:()=>authorize('login'),signedOut};
 })();

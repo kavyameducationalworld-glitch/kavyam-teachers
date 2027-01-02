@@ -7,6 +7,7 @@ from pathlib import Path
 from PIL import Image
 import io, json, os, re
 
+account_test=os.getenv('ACCOUNT_TEST')=='1'
 pw=sync_playwright().start()
 browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'))
 p=browser.new_page(viewport=dict(width=1280,height=900), accept_downloads=True)
@@ -31,6 +32,12 @@ def route(r):
     user=req.headers.get('authorization','').split(' ')[-1]
     if 'userinfo' in url.path:return respond(dict(sub=user,email=user+'@example.invalid',email_verified=True,name='Test '+user))
     if 'script.google.com'==url.hostname:
+        if account_test:
+            if req.method=='GET':return respond({'protocol':'teacher-account-v1' if 'offline' not in faults else ''})
+            body=req.post_data_json
+            assert body['credential']=='mock-id' and body['email']=='A@example.invalid'
+            master.append(body['mode'])
+            return respond(dict(ok=True,nonce=body['nonce'],mode=body['mode']))
         if req.method=='POST':master.append(req.post_data)
         return respond({'ok':True,'teachers':[],'schools':[]})
     if '/drive/v3/files' not in url.path:
@@ -45,6 +52,9 @@ def route(r):
         if name==private and 'load' in faults:return r.fulfill(status=503,headers=headers)
         if name==private and 'delay' in faults:
             delayed.append(r);return
+        if account_test and 'certificate-' in query['q'][0]:
+            return respond({'files':[dict(id=k,size=str(len(v)),**m) for k,(m,v) in db.items()
+                              if m['name'] in [normal,private] or m['name'].startswith('certificate-')]})
         return respond({'files':[{'id':k} for k,v in db.items() if v[0]['name']==name]})
     if req.method=='POST':
         b=req.post_data_buffer
@@ -69,7 +79,8 @@ def route(r):
         db[fid]=(meta,body)
         return respond({'id':fid})
     if req.method=='DELETE':
-        assert meta['name'].startswith('certificate-')
+        if account_test and 'interrupt' in faults and meta['name']==private:return r.abort()
+        assert meta['name'].startswith('certificate-') or account_test and meta['name'] in [normal,private,'kavyam-account-state-v1.json']
         del db[fid];return respond({})
     if 'alt' in query:return r.fulfill(body=body,content_type=meta.get('mimeType','application/json'),headers=headers)
     return respond(dict(**meta,size=str(len(body))))
@@ -87,6 +98,70 @@ def login(user):
     p.wait_for_function('()=>profileReady && !document.querySelector("#appShell").inert',timeout=12000)
     if p.locator('#roleWelcome[open]').count():p.evaluate("chooseRole('Class Teacher')")
     p.evaluate("switchMainTab('profile')")
+if account_test:
+    import zipfile
+    login('A')
+    p.evaluate('''()=>{google.accounts.id={initialize(o){this.o=o},renderButton(el){
+        const b=document.createElement('button');b.textContent='Verify mock identity';
+        b.onclick=()=>this.o.callback({credential:'mock-id'});el.append(b)}};
+        return syncWithDrive(false)}''')
+    db=files['A']
+    key='01234567-89ab-4def-8888-0123456789ab'
+    db['owned']=({'name':'certificate-'+key,'appProperties':{'certificate':key},'mimeType':'application/pdf'},b'%PDF-sample')
+    db['other']=({'name':'certificate-other'},b'untouched')
+    db['private']=({'name':private},b'{"owner":"A","schema":1,"records":{},"revision":"r"}')
+    p.locator('#accountSettings summary').click()
+    with p.expect_download() as dl:p.locator('[data-account=backup]').click()
+    with zipfile.ZipFile(dl.value.path()) as z:
+        assert len([n for n in z.namelist() if not n.endswith('/')])==4 and z.read('certificates/owned.pdf')==b'%PDF-sample'
+    d=p.locator('dialog[open]').last
+    def verify(pin='4826',delete=False):
+        d.locator('input').first.fill(pin)
+        if delete:d.locator('input').last.fill('DELETE')
+        d.locator('form button').click()
+    p.locator('[data-account=inactive]').click()
+    verify('4387')
+    expect(d.locator('[role=alert]')).to_contain_text('ખોટો')
+    faults.add('offline')
+    verify()
+    expect(d.locator('[role=alert]')).to_contain_text('તૈયાર નથી')
+    assert not master
+    faults.clear()
+    verify()
+    p.get_by_text('Verify mock identity').click()
+    expect(p.locator('#loginScreen')).to_be_visible()
+    assert master==['inactive'] and len(db)==5
+    p.click('#teacherGoogle')
+    expect(d.locator('h2')).to_contain_text('Reactivate')
+    assert not p.evaluate('profileReady')
+    verify()
+    p.get_by_text('Verify mock identity').click()
+    expect(p.locator('#loginScreen')).to_be_visible()
+    assert master[-1]=='active' and len(db)==4
+    login('A')
+    p.locator('#accountSettings summary').click()
+    p.locator('[data-account=delete]').click()
+    verify()
+    assert not p.get_by_text('Verify mock identity').count()
+    faults.add('interrupt')
+    verify(delete=True)
+    p.get_by_text('Verify mock identity').click()
+    expect(d.locator('[role=alert]')).to_contain_text('જોડાણ')
+    assert 'private' in db
+    d.locator('button').last.click()
+    faults.clear()
+    p.click('#teacherGoogle')
+    expect(d.locator('h2')).to_contain_text('Delete')
+    verify(delete=True)
+    with p.expect_navigation():
+        p.get_by_text('Verify mock identity').click()
+    expect(p.locator('#loginScreen')).to_be_visible()
+    assert list(db)==['other'] and master==['inactive','active','delete','delete']
+    assert not p.evaluate("localStorage.getItem('kavyam_data_backup_a@example.invalid')")
+    print('Mock backup, PIN, unavailable backend, deactivation, reactivation, delete interruption/retry and isolation PASS')
+    browser.close()
+    pw.stop()
+    raise SystemExit
 def tab(key):
     root.locator('[data-tab='+key+']').click()
 def save():
