@@ -62,7 +62,7 @@ const PortalDemo = (() => {
     const policy=doc.createElement('meta');policy.httpEquiv='Content-Security-Policy';
     policy.content="connect-src https://docs.google.com https://fonts.googleapis.com; form-action 'none'; object-src 'none'";
     doc.head.prepend(policy,base);
-    const child=doc.createElement('script');child.src='./demo-frame.js?v=electives32';doc.body.append(child);
+    const child=doc.createElement('script');child.src='./demo-frame.js?v=senior33';doc.body.append(child);
     return '<!doctype html>'+doc.documentElement.outerHTML;
   }
   function leave(){
@@ -140,7 +140,7 @@ const PortalDemo = (() => {
     body.querySelector('#demoRun').onclick=()=>start('',verify);
     for(const group of groups){
       const b=document.createElement('button');
-      b.innerHTML='<b>ધોરણ '+group+'</b><small>'+(Number(group.split(' ')[0])<=10?'રજિસ્ટર, હાજરી, ગુણ અને પરિણામ':'રજિસ્ટર અને હાજરી • વિષયના નિયમો બાકી')+'</small>';
+      b.innerHTML='<b>ધોરણ '+group+'</b><small>'+(Number(group.split(' ')[0])<=10?'રજિસ્ટર, હાજરી, ગુણ અને પરિણામ':'રજિસ્ટર, વિષય પસંદગી અને હાજરી')+'</small>';
       b.onclick=()=>start(group,verify);
       body.querySelector('#demoGrid').append(b);
     }

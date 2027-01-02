@@ -28,7 +28,7 @@ const BulkStudents = (() => {
   });
   function fields(){
     const voc=appData.teacher.stream==='Vocational';
-    const defs=EXCEL_COLS.filter(c=>c.key!=='roll' && c.key!=='tradeSlot9' && c.key!=='musicSlot9' &&
+    const defs=(SeniorSubjects.active()?studentColumns():EXCEL_COLS).filter(c=>c.key!=='roll' && c.key!=='tradeSlot9' && c.key!=='musicSlot9' &&
       (String(appData.teacher.std)!=='9'||!['vocationalTrade','optionalSub'].includes(c.key)) &&
       (String(appData.teacher.std)!=='9'||c.key!=='thirdLang') &&
       c.key!=='firstLang' && (isTen()||c.key!=='mathsType') &&
@@ -203,6 +203,13 @@ const BulkStudents = (() => {
           if(!changes.has(s))changes.set(s,{});
           changes.get(s)[d.k]=v;
         }
+      }
+      if(SeniorSubjects.active())for(const [s,patch] of changes){
+        if(!SeniorSubjects.fields().some(f=>f.key in patch))continue;
+        row='રોલ '+s.roll+' · ';
+        const record={...s,...patch},message=SeniorSubjects.validate(record);
+        if(message)throw Error(message);
+        Object.assign(patch,SeniorSubjects.normalize(record));
       }
       row='';
       for(const k of [seatKey,'grNo']){

@@ -187,7 +187,7 @@
           K
         </div>
         <div class="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200 text-xs font-bold">
-          ✨ ધોરણ ૯–૧૦ (General & Vocational) સ્માર્ટ પોર્ટલ
+          ✨ ધોરણ ૯–૧૨ • શિક્ષક પોર્ટલ
         </div>
         <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight leading-snug">
           કાવ્યમ એજ્યુકેશનલ વર્લ્ડ
@@ -370,11 +370,14 @@
                 <select id="tStd" onchange="onStdStreamChange()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold min-h-[42px]">
                   <option value="9">ધોરણ 9</option>
                   <option value="10" selected>ધોરણ 10</option>
+                  <option value="11">ધોરણ 11</option>
+                  <option value="12">ધોરણ 12</option>
                 </select>
                 <input type="text" id="tDiv" value="A" placeholder="વર્ગ (A/B/C/D)" maxlength="5" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold uppercase min-h-[42px]">
                 <select id="tStream" onchange="onStdStreamChange()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold min-h-[42px]">
                   <option value="General">General</option>
                   <option value="Vocational">Vocational</option>
+                  <option value="Science" hidden disabled>Science</option>
                 </select>
                 <select id="tMedium" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold min-h-[42px]">
                   <option value="Gujarati">Gujarati</option>
@@ -1109,6 +1112,7 @@
       if (document.getElementById("ageCalcDateInput")) {
         document.getElementById("ageCalcDateInput").value = appData.classSettings.ageDate || "";
       }
+      updateStreams();
       profileEditing = false; lockSection();
       toggleProfileClassFields();
       if (typeof applyRoleVisibility === "function") applyRoleVisibility();
@@ -1131,7 +1135,18 @@
       profileEditing = true;
       lockSection();
     }
-    function onStdStreamChange() { toggleProfileClassFields(); }
+    function updateStreams(){
+      const senior=Number(document.getElementById('tStd').value)>10;
+      const stream=document.getElementById('tStream'),medium=document.getElementById('tMedium');
+      for(const option of stream.options){
+        if(option.value==='General')option.textContent=senior?'General (Arts & Commerce)':'General';
+        option.hidden=option.disabled=option.value===(senior?'Vocational':'Science');
+      }
+      if(stream.selectedOptions[0]?.disabled)stream.value='General';
+      for(const option of medium.options)option.hidden=option.disabled=senior&&!['Gujarati','English'].includes(option.value);
+      if(medium.selectedOptions[0]?.disabled)medium.value='Gujarati';
+    }
+    function onStdStreamChange() { updateStreams();toggleProfileClassFields(); }
     function classKey(t) {
       return JSON.stringify([t.year, String(t.std), t.div, t.stream, t.medium || 'Gujarati']);
     }
@@ -1487,6 +1502,7 @@ const isLocked = isCurrentDateLocked();
 
     function switchMainTab(tab) {
       const isSubject = appData.teacher.role === "Subject Teacher";
+      if(SeniorSubjects.active() && ["result","vargMarksheet"].includes(tab))tab="register";
       const classOnlyTabs = ["teachers", "register", "vargMarksheet", "result"];
       if (isSubject && classOnlyTabs.includes(tab)) {
         tab = "anyaMarksheet";
@@ -1618,24 +1634,25 @@ const isLocked = isCurrentDateLocked();
   <script src="./teacher-pin.js?v=1"></script>
   <script src="./print-brand.js?v=credit27"></script>
   <script src="./dates.js?v=1"></script>
-  <script src="./students.js?v=electives32"></script>
+  <script src="./senior.js?v=senior33"></script>
+  <script src="./students.js?v=senior33"></script>
   <script src="./attendance.js?v=brand1"></script>
-  <script src="./marks.js?v=electives32"></script>
+  <script src="./marks.js?v=senior33"></script>
   <script src="./creator.js?v=qa4"></script>
   <script src="./formulas.js?v=math1"></script>
   <script src="./publishing.js?v=menu11"></script>
-  <link rel="stylesheet" href="./demo.css?v=register12">
-  <script src="./portal-demo.js?v=electives32"></script>
+  <link rel="stylesheet" href="./demo.css?v=senior33">
+  <script src="./portal-demo.js?v=senior33"></script>
   <script src="./admin.js?v=daily1"></script>
   <link rel="stylesheet" href="./correction9.css?v=awards1">
   <script src="./correction9.js?v=rev9a"></script>
-  <script src="./results.js?v=electives32"></script>
-  <script src="./reports.js?v=electives32"></script>
+  <script src="./results.js?v=senior33"></script>
+  <script src="./reports.js?v=senior33"></script>
   <script src="./tax-engine.js?v=1"></script>
   <script src="./income-tax.js?v=menu11"></script>
   <script src="./govt-duty.js?v=leave2"></script>
-  <script src="./resources.js?v=sections22"></script>
-  <script src="./bulk.js?v=electives32"></script>
-  <script src="./register.js?v=electives32"></script>
+  <script src="./resources.js?v=senior33"></script>
+  <script src="./bulk.js?v=senior33"></script>
+  <script src="./register.js?v=senior33"></script>
 </body>
 </html>

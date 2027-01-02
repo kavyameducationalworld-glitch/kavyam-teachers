@@ -13,7 +13,7 @@ function applyRoleVisibility(preview) {
   const isSubject = (preview || appData?.teacher?.role || "Class Teacher").trim() === "Subject Teacher";
 
   document.querySelectorAll(".class-only-nav").forEach(el => {
-    el.classList.toggle("hidden", isSubject);
+    el.classList.toggle("hidden", isSubject || (SeniorSubjects.active() && el.id.endsWith("-result")));
   });
 
   // Subject Teacher sees "માર્કશીટ"; Class Teacher sees "અન્ય માર્કશીટ"
@@ -192,7 +192,9 @@ function renderFullProfileCards(students) {
   box.classList.remove("hidden");
 
   box.innerHTML = students.map(s => {
-    const keys = Object.keys(s).filter(k => k !== "id" && s[k] !== "" && s[k] != null);
+    const names=studentSubjects(s);
+    const omit=['id','firstLang','thirdLang','optionalSub','mathsType','tradeSlot9','musicSlot9','vocationalTrade','abFirst','choice2','choice3','choice4','choice5','choice6','choice7'];
+    const keys = Object.keys(s).filter(k => !omit.includes(k) && s[k] !== "" && s[k] != null);
     const itemsHtml = keys.map(k => {
       const label = STUDENT_FIELD_LABELS[k] || k;
       return `
@@ -215,7 +217,7 @@ function renderFullProfileCards(students) {
           </div>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-          ${itemsHtml}
+          ${names.map((n,i)=>`<div class="p-2 rounded-lg bg-indigo-50 text-xs font-bold">${i+1} · ${escapeNoticeHtml(n)}</div>`).join("")}${itemsHtml}
         </div>
       </div>`;
   }).join("");

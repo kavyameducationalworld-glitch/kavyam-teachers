@@ -45,6 +45,7 @@ const RegisterDesk = (() => {
       ['Permanent Address',s.address],['District',s.district],['Tal/Mun/Corp:*',s.taluka],['City/Village:*',s.village],
       ['Pincode:*',s.pincode],['Is Disabled:',s.disability],['PERCENTAGE',s.disabilityPct],
       ...(String(appData.teacher.std)==='9'?ninthNames(s).map((name,i)=>['Subject '+(i+1),name]):
+        SeniorSubjects.active()?SeniorSubjects.labels(s).map((name,i)=>['Subject '+(i+1),name]):
         String(appData.teacher.std)==='10'?tenthNames(s).map((name,i)=>['Subject '+(i+1),name]):
         [['Second Language',lang],['Maths',maths],['Optional-I',opt],['Optional-II',trade]])
     ].map(([label,val],i)=>[label,i<3?String(val||'').toUpperCase():String(val??'')]);
@@ -148,7 +149,7 @@ const RegisterDesk = (() => {
     if(tab===3){
       board(list);
       const tools=$('registerFilters');
-      const buttons=['Board Form Details','Photo & Signature Maker'].map((label,i)=>{
+      const buttons=['Board Form Details','Photo & Signature Maker'].slice(0,String(appData.teacher.std)==='11'?1:2).map((label,i)=>{
         const b=document.createElement('button');
         b.type='button';b.textContent=label;
         b.onclick=()=>{

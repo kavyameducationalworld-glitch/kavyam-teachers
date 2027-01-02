@@ -84,4 +84,33 @@ with sync_playwright() as pw:
         assert frame.evaluate('appData.marks.classMarks')==marks
         p.evaluate('PortalDemo.close()')
         print(group,'upgrade and reopen PASS')
+    for group in ['11 Science','11 General','12 Science','12 General']:
+        data=p.evaluate("""g=>{
+          sample(g);
+          for(const s of appData.students)for(const f of SeniorSubjects.fields())delete s[f.key];
+          return appData;
+        }""",group)
+        saved={'format':'kavyam-demo-v1','section':group,'data':data}
+        writes.clear()
+        launch=p.locator('#demoGrid button').filter(has_text=group)
+        launch.evaluate('b=>b.click()')
+        expect(status).to_contain_text('Driveમાંથી',timeout=15000)
+        assert not writes
+        frame=p.locator('#demoPanel iframe').element_handle().content_frame()
+        assert frame.evaluate('appData.students.every(s=>!SeniorSubjects.validate(s))')
+        frame.evaluate("openStudentFormModal('demo_1')")
+        expect(frame.locator('#seniorSelection')).to_be_visible()
+        if 'Science' in group:frame.select_option('#sr-scienceGroup','AB')
+        else:frame.select_option('#sr-choice5','Economics')
+        before=frame.locator('#seniorPreview li').all_text_contents()
+        frame.evaluate('handleSaveStudentMaster({preventDefault(){}})')
+        assert len(writes)==1
+        p.evaluate('PortalDemo.close()')
+        launch.evaluate('b=>b.click()')
+        expect(status).to_contain_text('Driveમાંથી',timeout=15000)
+        frame=p.locator('#demoPanel iframe').element_handle().content_frame()
+        frame.evaluate("openStudentFormModal('demo_1')")
+        assert before==frame.locator('#seniorPreview li').all_text_contents()
+        p.evaluate('PortalDemo.close()')
+        print(group,'mock save reopen PASS')
     b.close()
